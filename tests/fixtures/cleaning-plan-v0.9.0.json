@@ -1,0 +1,1272 @@
+{
+  "id": "plan-exported-by-0-9-0-wizard-plan",
+  "metadata": {
+    "title": "Plan exported by 0.9.0",
+    "description": "Draft metadata-driven Cleaning Plan.",
+    "createdAt": "2027-01-01T18:48:02.911Z",
+    "version": "0.1.0",
+    "assumptions": [
+      "This plan was generated from imported metadata and selected rule-library recommendations.",
+      "Methodology preset: validation_outlier_review.",
+      "Generated syntax should be reviewed before production use.",
+      "The application proposes checks and syntax only; it does not execute cleaning."
+    ]
+  },
+  "variables": [
+    {
+      "name": "household_id",
+      "label": "Household",
+      "type": "identifier",
+      "role": "identifier",
+      "storageType": "identifier",
+      "valueLabels": [],
+      "declaredMissingCodes": [],
+      "sourceMetadata": {
+        "sourceName": "synthetic",
+        "sourceType": "csv",
+        "columnName": "household_id",
+        "originalType": "identifier",
+        "rowNumber": 2,
+        "originalColumns": {
+          "variable_name": "household_id",
+          "variable_label": "Household",
+          "data_type": "identifier",
+          "role": "identifier",
+          "value_labels": "",
+          "missing_codes": "",
+          "valid_min": "",
+          "valid_max": "",
+          "skip_pattern": ""
+        },
+        "unmappedColumns": {},
+        "notes": [
+          "Detected type: identifier (high) - The variable name looks like an identifier.",
+          "Detected role: identifier (high) - The dictionary declared a supported variable role."
+        ]
+      }
+    },
+    {
+      "name": "employed",
+      "label": "Employed",
+      "type": "nominal",
+      "role": "analysis",
+      "storageType": "nominal",
+      "valueLabels": [
+        {
+          "value": 1,
+          "label": "Yes"
+        },
+        {
+          "value": 2,
+          "label": "No"
+        }
+      ],
+      "declaredMissingCodes": [
+        {
+          "value": 9,
+          "label": "9",
+          "category": "other"
+        }
+      ],
+      "sourceMetadata": {
+        "sourceName": "synthetic",
+        "sourceType": "csv",
+        "columnName": "employed",
+        "originalType": "nominal",
+        "rowNumber": 3,
+        "originalColumns": {
+          "variable_name": "employed",
+          "variable_label": "Employed",
+          "data_type": "nominal",
+          "role": "analysis",
+          "value_labels": "1=Yes; 2=No",
+          "missing_codes": "9",
+          "valid_min": "",
+          "valid_max": "",
+          "skip_pattern": ""
+        },
+        "unmappedColumns": {},
+        "notes": [
+          "Detected type: binary (high) - Exactly two labelled values were provided.",
+          "Detected role: analysis (high) - The dictionary declared a supported variable role."
+        ]
+      }
+    },
+    {
+      "name": "hours_worked",
+      "label": "Hours worked",
+      "type": "count",
+      "role": "analysis",
+      "storageType": "count",
+      "valueLabels": [],
+      "validRange": {
+        "min": 0,
+        "max": 80,
+        "inclusiveMin": true,
+        "inclusiveMax": true
+      },
+      "declaredMissingCodes": [
+        {
+          "value": 99,
+          "label": "99",
+          "category": "other"
+        }
+      ],
+      "skipPatternDependencies": [
+        {
+          "sourceVariable": "",
+          "condition": "Ask if respondent is employed",
+          "description": "Ask if respondent is employed"
+        }
+      ],
+      "sourceMetadata": {
+        "sourceName": "synthetic",
+        "sourceType": "csv",
+        "columnName": "hours_worked",
+        "originalType": "count",
+        "rowNumber": 4,
+        "originalColumns": {
+          "variable_name": "hours_worked",
+          "variable_label": "Hours worked",
+          "data_type": "count",
+          "role": "analysis",
+          "value_labels": "",
+          "missing_codes": "99",
+          "valid_min": "0",
+          "valid_max": "80",
+          "skip_pattern": "Ask if respondent is employed"
+        },
+        "unmappedColumns": {},
+        "notes": [
+          "Detected type: continuous (low) - A numeric range was provided, but no stronger type metadata was available.",
+          "Detected role: analysis (high) - The dictionary declared a supported variable role."
+        ]
+      }
+    },
+    {
+      "name": "quarterly_farm_sales_total_in_local_currency",
+      "label": "Sales",
+      "type": "continuous",
+      "role": "analysis",
+      "storageType": "continuous",
+      "valueLabels": [],
+      "validRange": {
+        "min": 0,
+        "inclusiveMin": true,
+        "inclusiveMax": true
+      },
+      "declaredMissingCodes": [],
+      "sourceMetadata": {
+        "sourceName": "synthetic",
+        "sourceType": "csv",
+        "columnName": "quarterly_farm_sales_total_in_local_currency",
+        "originalType": "continuous",
+        "rowNumber": 5,
+        "originalColumns": {
+          "variable_name": "quarterly_farm_sales_total_in_local_currency",
+          "variable_label": "Sales",
+          "data_type": "continuous",
+          "role": "analysis",
+          "value_labels": "",
+          "missing_codes": "",
+          "valid_min": "0",
+          "valid_max": "",
+          "skip_pattern": ""
+        },
+        "unmappedColumns": {},
+        "notes": [
+          "Detected type: continuous (low) - A numeric range was provided, but no stronger type metadata was available.",
+          "Detected role: analysis (high) - The dictionary declared a supported variable role."
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "step_household_id_preserve_variable_label",
+      "type": "variable_label",
+      "variables": [
+        "household_id"
+      ],
+      "parameters": {
+        "ruleId": "preserve_variable_label",
+        "ruleFamily": "variable_labelling"
+      },
+      "rationale": "Survey variable labels preserve questionnaire and codebook meaning during analysis.",
+      "citationKeys": [
+        "IHSN_DDI"
+      ],
+      "severity": "info",
+      "defaultAction": "no_action",
+      "isAutomatic": true,
+      "requiresReview": false,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "partially_supported",
+          "note": "Python stores labels in metadata dictionaries."
+        }
+      }
+    },
+    {
+      "id": "step_household_id_duplicate_identifier_check",
+      "type": "duplicate_id_check",
+      "variables": [
+        "household_id"
+      ],
+      "parameters": {
+        "checkMissingIds": true,
+        "ruleId": "duplicate_identifier_check",
+        "ruleFamily": "duplicate_identifier_checks",
+        "identifierRole": "identifier"
+      },
+      "rationale": "Identifiers are audit and linkage keys; duplicates can break record linkage and should be flagged.",
+      "citationKeys": [
+        "IHSN_DDI",
+        "DE_WAAL_2011"
+      ],
+      "severity": "error",
+      "defaultAction": "flag",
+      "isAutomatic": true,
+      "requiresReview": true,
+      "rendererSupport": {
+        "r": {
+          "status": "unsupported"
+        },
+        "spss18": {
+          "status": "unsupported"
+        },
+        "stata14": {
+          "status": "unsupported"
+        },
+        "python": {
+          "status": "unsupported"
+        }
+      }
+    },
+    {
+      "id": "step_household_id_missingness_diagnosis_basic",
+      "type": "missingness_diagnosis",
+      "variables": [
+        "household_id"
+      ],
+      "parameters": {
+        "createIndicators": false,
+        "warnWhenPctMissingAtLeast": 20,
+        "ruleId": "missingness_diagnosis_basic",
+        "ruleFamily": "missingness_diagnosis",
+        "distinguishStructuralMissing": false
+      },
+      "rationale": "Missingness summaries help separate complete, item-missing and structurally missing records before treatment decisions.",
+      "citationKeys": [
+        "LITTLE_RUBIN_2019"
+      ],
+      "severity": "info",
+      "defaultAction": "no_action",
+      "isAutomatic": true,
+      "requiresReview": false,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "id": "step_employed_preserve_variable_label",
+      "type": "variable_label",
+      "variables": [
+        "employed"
+      ],
+      "parameters": {
+        "ruleId": "preserve_variable_label",
+        "ruleFamily": "variable_labelling"
+      },
+      "rationale": "Survey variable labels preserve questionnaire and codebook meaning during analysis.",
+      "citationKeys": [
+        "IHSN_DDI"
+      ],
+      "severity": "info",
+      "defaultAction": "no_action",
+      "isAutomatic": true,
+      "requiresReview": false,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "partially_supported",
+          "note": "Python stores labels in metadata dictionaries."
+        }
+      }
+    },
+    {
+      "id": "step_employed_preserve_value_labels",
+      "type": "value_label",
+      "variables": [
+        "employed"
+      ],
+      "parameters": {
+        "ruleId": "preserve_value_labels",
+        "ruleFamily": "value_labelling"
+      },
+      "rationale": "Value labels document the meaning of categorical survey codes and reduce interpretation errors.",
+      "citationKeys": [
+        "IHSN_DDI"
+      ],
+      "severity": "info",
+      "defaultAction": "no_action",
+      "isAutomatic": true,
+      "requiresReview": false,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "partially_supported",
+          "note": "Python stores value labels in dictionaries rather than native metadata."
+        }
+      }
+    },
+    {
+      "id": "step_employed_declare_missing_codes",
+      "type": "missing_value_declaration",
+      "variables": [
+        "employed"
+      ],
+      "parameters": {
+        "preserveOriginalCodesInComments": true,
+        "ruleId": "declare_missing_codes",
+        "ruleFamily": "missing_value_declaration",
+        "missingCodes": [
+          9
+        ]
+      },
+      "rationale": "Declared missing-value codes should be explicit before analysis so nonresponse is not treated as valid data.",
+      "citationKeys": [
+        "DE_WAAL_2011",
+        "IHSN_DDI"
+      ],
+      "severity": "warning",
+      "defaultAction": "set_missing",
+      "isAutomatic": true,
+      "requiresReview": true,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "id": "step_employed_domain_check_from_labels",
+      "type": "domain_check",
+      "variables": [
+        "employed"
+      ],
+      "parameters": {
+        "ruleId": "domain_check_from_labels",
+        "ruleFamily": "range_and_domain_checks",
+        "allowedValues": [
+          1,
+          2,
+          9
+        ]
+      },
+      "rationale": "Categorical variables should be checked against their documented code domain before analysis.",
+      "citationKeys": [
+        "DE_WAAL_2011",
+        "IHSN_DDI"
+      ],
+      "severity": "warning",
+      "defaultAction": "flag",
+      "isAutomatic": true,
+      "requiresReview": true,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "id": "step_employed_missingness_diagnosis_basic",
+      "type": "missingness_diagnosis",
+      "variables": [
+        "employed"
+      ],
+      "parameters": {
+        "createIndicators": false,
+        "warnWhenPctMissingAtLeast": 20,
+        "ruleId": "missingness_diagnosis_basic",
+        "ruleFamily": "missingness_diagnosis",
+        "distinguishStructuralMissing": false
+      },
+      "rationale": "Missingness summaries help separate complete, item-missing and structurally missing records before treatment decisions.",
+      "citationKeys": [
+        "LITTLE_RUBIN_2019"
+      ],
+      "severity": "info",
+      "defaultAction": "no_action",
+      "isAutomatic": true,
+      "requiresReview": false,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "id": "step_hours_worked_preserve_variable_label",
+      "type": "variable_label",
+      "variables": [
+        "hours_worked"
+      ],
+      "parameters": {
+        "ruleId": "preserve_variable_label",
+        "ruleFamily": "variable_labelling"
+      },
+      "rationale": "Survey variable labels preserve questionnaire and codebook meaning during analysis.",
+      "citationKeys": [
+        "IHSN_DDI"
+      ],
+      "severity": "info",
+      "defaultAction": "no_action",
+      "isAutomatic": true,
+      "requiresReview": false,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "partially_supported",
+          "note": "Python stores labels in metadata dictionaries."
+        }
+      }
+    },
+    {
+      "id": "step_hours_worked_declare_missing_codes",
+      "type": "missing_value_declaration",
+      "variables": [
+        "hours_worked"
+      ],
+      "parameters": {
+        "preserveOriginalCodesInComments": true,
+        "ruleId": "declare_missing_codes",
+        "ruleFamily": "missing_value_declaration",
+        "missingCodes": [
+          99
+        ]
+      },
+      "rationale": "Declared missing-value codes should be explicit before analysis so nonresponse is not treated as valid data.",
+      "citationKeys": [
+        "DE_WAAL_2011",
+        "IHSN_DDI"
+      ],
+      "severity": "warning",
+      "defaultAction": "set_missing",
+      "isAutomatic": true,
+      "requiresReview": true,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "id": "step_hours_worked_range_check_from_metadata",
+      "type": "range_check",
+      "variables": [
+        "hours_worked"
+      ],
+      "parameters": {
+        "ruleId": "range_check_from_metadata",
+        "ruleFamily": "range_and_domain_checks",
+        "min": 0,
+        "max": 80
+      },
+      "rationale": "Values outside declared valid ranges should be flagged for review without overwriting source data.",
+      "citationKeys": [
+        "DE_WAAL_2011",
+        "UNECE_GSDEM"
+      ],
+      "severity": "warning",
+      "defaultAction": "flag",
+      "isAutomatic": true,
+      "requiresReview": true,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "id": "step_hours_worked_non_negative_quantity_check",
+      "type": "range_check",
+      "variables": [
+        "hours_worked"
+      ],
+      "parameters": {
+        "min": 0,
+        "source": "non_negative_quantity_heuristic",
+        "ruleId": "non_negative_quantity_check",
+        "ruleFamily": "range_and_domain_checks",
+        "max": 80
+      },
+      "rationale": "Counts and quantity-like survey measures are usually expected to be non-negative and should be reviewed when negative.",
+      "citationKeys": [
+        "DE_WAAL_2011"
+      ],
+      "severity": "warning",
+      "defaultAction": "flag",
+      "isAutomatic": true,
+      "requiresReview": true,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "id": "step_hours_worked_skip_pattern_check",
+      "type": "skip_pattern_check",
+      "variables": [
+        "hours_worked"
+      ],
+      "parameters": {
+        "protectFromImputation": true,
+        "ruleId": "skip_pattern_check",
+        "ruleFamily": "skip_pattern_checks",
+        "skipPatternDependencies": [
+          {
+            "sourceVariable": "",
+            "condition": "Ask if respondent is employed",
+            "description": "Ask if respondent is employed"
+          }
+        ]
+      },
+      "rationale": "Skip-pattern dependencies define when a question is applicable and should be checked before treating missingness.",
+      "citationKeys": [
+        "IHSN_DDI",
+        "DE_WAAL_2011"
+      ],
+      "severity": "warning",
+      "defaultAction": "flag",
+      "isAutomatic": true,
+      "requiresReview": true,
+      "rendererSupport": {
+        "r": {
+          "status": "unsupported"
+        },
+        "spss18": {
+          "status": "unsupported"
+        },
+        "stata14": {
+          "status": "unsupported"
+        },
+        "python": {
+          "status": "unsupported"
+        }
+      }
+    },
+    {
+      "id": "step_hours_worked_missingness_diagnosis_basic",
+      "type": "missingness_diagnosis",
+      "variables": [
+        "hours_worked"
+      ],
+      "parameters": {
+        "createIndicators": false,
+        "warnWhenPctMissingAtLeast": 20,
+        "ruleId": "missingness_diagnosis_basic",
+        "ruleFamily": "missingness_diagnosis",
+        "distinguishStructuralMissing": true
+      },
+      "rationale": "Missingness summaries help separate complete, item-missing and structurally missing records before treatment decisions.",
+      "citationKeys": [
+        "LITTLE_RUBIN_2019"
+      ],
+      "severity": "info",
+      "defaultAction": "no_action",
+      "isAutomatic": true,
+      "requiresReview": false,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "id": "step_hours_worked_outlier_tukey_flag",
+      "type": "outlier_flag",
+      "variables": [
+        "hours_worked"
+      ],
+      "parameters": {
+        "method": "tukey",
+        "multiplier": 1.5,
+        "ruleId": "outlier_tukey_flag",
+        "ruleFamily": "outlier_detection"
+      },
+      "rationale": "Tukey fences provide a transparent first-pass flag for unusual numeric values without deleting or changing data.",
+      "citationKeys": [
+        "TUKEY_1977"
+      ],
+      "severity": "warning",
+      "defaultAction": "flag",
+      "isAutomatic": true,
+      "requiresReview": true,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "partially_supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "id": "step_hours_worked_outlier_mad_flag",
+      "type": "outlier_flag",
+      "variables": [
+        "hours_worked"
+      ],
+      "parameters": {
+        "method": "mad",
+        "threshold": 3.5,
+        "ruleId": "outlier_mad_flag",
+        "ruleFamily": "outlier_detection"
+      },
+      "rationale": "MAD-based flags are robust to extreme values and should be reviewed rather than automatically treated.",
+      "citationKeys": [
+        "ROUSSEEUW_CROUX_1993"
+      ],
+      "severity": "warning",
+      "defaultAction": "flag",
+      "isAutomatic": true,
+      "requiresReview": true,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "partially_supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "id": "step_quarterly_farm_sales_total_in_local_currency_preserve_variable_label",
+      "type": "variable_label",
+      "variables": [
+        "quarterly_farm_sales_total_in_local_currency"
+      ],
+      "parameters": {
+        "ruleId": "preserve_variable_label",
+        "ruleFamily": "variable_labelling"
+      },
+      "rationale": "Survey variable labels preserve questionnaire and codebook meaning during analysis.",
+      "citationKeys": [
+        "IHSN_DDI"
+      ],
+      "severity": "info",
+      "defaultAction": "no_action",
+      "isAutomatic": true,
+      "requiresReview": false,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "partially_supported",
+          "note": "Python stores labels in metadata dictionaries."
+        }
+      }
+    },
+    {
+      "id": "step_quarterly_farm_sales_total_in_local_currency_range_check_from_metadata",
+      "type": "range_check",
+      "variables": [
+        "quarterly_farm_sales_total_in_local_currency"
+      ],
+      "parameters": {
+        "ruleId": "range_check_from_metadata",
+        "ruleFamily": "range_and_domain_checks",
+        "min": 0
+      },
+      "rationale": "Values outside declared valid ranges should be flagged for review without overwriting source data.",
+      "citationKeys": [
+        "DE_WAAL_2011",
+        "UNECE_GSDEM"
+      ],
+      "severity": "warning",
+      "defaultAction": "flag",
+      "isAutomatic": true,
+      "requiresReview": true,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "id": "step_quarterly_farm_sales_total_in_local_currency_non_negative_quantity_check",
+      "type": "range_check",
+      "variables": [
+        "quarterly_farm_sales_total_in_local_currency"
+      ],
+      "parameters": {
+        "min": 0,
+        "source": "non_negative_quantity_heuristic",
+        "ruleId": "non_negative_quantity_check",
+        "ruleFamily": "range_and_domain_checks"
+      },
+      "rationale": "Counts and quantity-like survey measures are usually expected to be non-negative and should be reviewed when negative.",
+      "citationKeys": [
+        "DE_WAAL_2011"
+      ],
+      "severity": "warning",
+      "defaultAction": "flag",
+      "isAutomatic": true,
+      "requiresReview": true,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "id": "step_quarterly_farm_sales_total_in_local_currency_missingness_diagnosis_basic",
+      "type": "missingness_diagnosis",
+      "variables": [
+        "quarterly_farm_sales_total_in_local_currency"
+      ],
+      "parameters": {
+        "createIndicators": false,
+        "warnWhenPctMissingAtLeast": 20,
+        "ruleId": "missingness_diagnosis_basic",
+        "ruleFamily": "missingness_diagnosis",
+        "distinguishStructuralMissing": false
+      },
+      "rationale": "Missingness summaries help separate complete, item-missing and structurally missing records before treatment decisions.",
+      "citationKeys": [
+        "LITTLE_RUBIN_2019"
+      ],
+      "severity": "info",
+      "defaultAction": "no_action",
+      "isAutomatic": true,
+      "requiresReview": false,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "id": "step_quarterly_farm_sales_total_in_local_currency_outlier_tukey_flag",
+      "type": "outlier_flag",
+      "variables": [
+        "quarterly_farm_sales_total_in_local_currency"
+      ],
+      "parameters": {
+        "method": "tukey",
+        "multiplier": 1.5,
+        "ruleId": "outlier_tukey_flag",
+        "ruleFamily": "outlier_detection"
+      },
+      "rationale": "Tukey fences provide a transparent first-pass flag for unusual numeric values without deleting or changing data.",
+      "citationKeys": [
+        "TUKEY_1977"
+      ],
+      "severity": "warning",
+      "defaultAction": "flag",
+      "isAutomatic": true,
+      "requiresReview": true,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "partially_supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "id": "step_quarterly_farm_sales_total_in_local_currency_outlier_mad_flag",
+      "type": "outlier_flag",
+      "variables": [
+        "quarterly_farm_sales_total_in_local_currency"
+      ],
+      "parameters": {
+        "method": "mad",
+        "threshold": 3.5,
+        "ruleId": "outlier_mad_flag",
+        "ruleFamily": "outlier_detection"
+      },
+      "rationale": "MAD-based flags are robust to extreme values and should be reviewed rather than automatically treated.",
+      "citationKeys": [
+        "ROUSSEEUW_CROUX_1993"
+      ],
+      "severity": "warning",
+      "defaultAction": "flag",
+      "isAutomatic": true,
+      "requiresReview": true,
+      "rendererSupport": {
+        "r": {
+          "status": "supported"
+        },
+        "spss18": {
+          "status": "partially_supported"
+        },
+        "stata14": {
+          "status": "supported"
+        },
+        "python": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "id": "step_plan_audit_log_basic",
+      "type": "audit_log",
+      "variables": [
+        "household_id",
+        "employed",
+        "hours_worked",
+        "quarterly_farm_sales_total_in_local_currency"
+      ],
+      "parameters": {
+        "createFlagSummary": true,
+        "ruleId": "audit_log_basic",
+        "ruleFamily": "audit_logging",
+        "ruleWarnings": []
+      },
+      "rationale": "Audit fields document flags and review decisions without overwriting source values.",
+      "citationKeys": [
+        "UNECE_GSDEM",
+        "DE_WAAL_2011"
+      ],
+      "severity": "info",
+      "defaultAction": "derive",
+      "isAutomatic": true,
+      "requiresReview": false,
+      "rendererSupport": {
+        "r": {
+          "status": "unsupported"
+        },
+        "spss18": {
+          "status": "unsupported"
+        },
+        "stata14": {
+          "status": "unsupported"
+        },
+        "python": {
+          "status": "unsupported"
+        }
+      }
+    },
+    {
+      "id": "step_plan_summary_report_basic",
+      "type": "summary_report",
+      "variables": [
+        "household_id",
+        "employed",
+        "hours_worked",
+        "quarterly_farm_sales_total_in_local_currency"
+      ],
+      "parameters": {
+        "includeAssumptions": true,
+        "includeWarnings": true,
+        "ruleId": "summary_report_basic",
+        "ruleFamily": "summary_reporting",
+        "ruleWarnings": []
+      },
+      "rationale": "A plain-language summary report supports transparent survey documentation and reviewer handoff.",
+      "citationKeys": [
+        "UNECE_GSDEM"
+      ],
+      "severity": "info",
+      "defaultAction": "no_action",
+      "isAutomatic": true,
+      "requiresReview": false,
+      "rendererSupport": {
+        "r": {
+          "status": "unsupported"
+        },
+        "spss18": {
+          "status": "unsupported"
+        },
+        "stata14": {
+          "status": "unsupported"
+        },
+        "python": {
+          "status": "unsupported"
+        }
+      }
+    }
+  ],
+  "citations": [
+    {
+      "key": "UNECE_GSDEM",
+      "title": "Generic Statistical Data Editing Model (GSDEM), Version 2.0",
+      "authorOrOrganisation": "United Nations Economic Commission for Europe",
+      "year": 2019,
+      "sourceType": "official_guidance",
+      "url": "https://unece.org/statistics/documents/2019/06/gsdem-v20",
+      "note": "Verified from UNECE GSDEM v2.0 page and UNECE Statswiki summary."
+    },
+    {
+      "key": "DE_WAAL_2011",
+      "title": "Handbook of Statistical Data Editing and Imputation",
+      "authorOrOrganisation": "Ton de Waal, Jeroen Pannekoek and Sander Scholtus",
+      "year": 2011,
+      "sourceType": "book",
+      "url": "https://www.wiley-vch.de/en/areas-interest/mathematics-statistics/handbook-of-statistical-data-editing-and-imputation-978-0-470-54280-4",
+      "note": "First edition, Wiley Handbooks in Survey Methodology, John Wiley & Sons."
+    },
+    {
+      "key": "TUKEY_1977",
+      "title": "Exploratory Data Analysis",
+      "authorOrOrganisation": "John W. Tukey",
+      "year": 1977,
+      "sourceType": "book",
+      "url": "https://search.worldcat.org/title/03058187",
+      "note": "Addison-Wesley Publishing Company, Reading, Massachusetts."
+    },
+    {
+      "key": "ROUSSEEUW_CROUX_1993",
+      "title": "Alternatives to the Median Absolute Deviation",
+      "authorOrOrganisation": "Peter J. Rousseeuw and Christophe Croux",
+      "year": 1993,
+      "sourceType": "journal_article",
+      "url": "https://www.tandfonline.com/doi/abs/10.1080/01621459.1993.10476408",
+      "doi": "10.1080/01621459.1993.10476408",
+      "note": "Journal of the American Statistical Association, volume 88, issue 424, pages 1273-1283."
+    },
+    {
+      "key": "LITTLE_RUBIN_2019",
+      "title": "Statistical Analysis with Missing Data",
+      "authorOrOrganisation": "Roderick J. A. Little and Donald B. Rubin",
+      "year": 2019,
+      "sourceType": "book",
+      "url": "https://www.wiley-vch.de/en/areas-interest/mathematics-statistics/statistical-analysis-with-missing-data-978-0-470-52679-8",
+      "doi": "10.1002/9781119482260",
+      "note": "Third edition, Wiley Series in Probability and Statistics."
+    },
+    {
+      "key": "IHSN_DDI",
+      "title": "Metadata Standards and Models: Data Documentation Initiative (DDI)",
+      "authorOrOrganisation": "International Household Survey Network",
+      "year": "NEEDS_VERIFICATION",
+      "sourceType": "official_guidance",
+      "url": "https://www.ihsn.org/documentation-standards",
+      "note": "IHSN page verified for DDI metadata scope. Exact IHSN toolkit/checklist title and year remain NEEDS_VERIFICATION."
+    }
+  ],
+  "capabilityMatrix": {
+    "variable_label": {
+      "r": {
+        "status": "supported"
+      },
+      "spss18": {
+        "status": "supported"
+      },
+      "stata14": {
+        "status": "supported"
+      },
+      "python": {
+        "status": "partially_supported",
+        "note": "Python stores labels in metadata dictionaries."
+      }
+    },
+    "value_label": {
+      "r": {
+        "status": "supported"
+      },
+      "spss18": {
+        "status": "supported"
+      },
+      "stata14": {
+        "status": "supported"
+      },
+      "python": {
+        "status": "partially_supported",
+        "note": "Python stores value labels in dictionaries rather than native metadata."
+      }
+    },
+    "missing_value_declaration": {
+      "r": {
+        "status": "supported"
+      },
+      "spss18": {
+        "status": "supported"
+      },
+      "stata14": {
+        "status": "supported"
+      },
+      "python": {
+        "status": "supported"
+      }
+    },
+    "range_check": {
+      "r": {
+        "status": "supported"
+      },
+      "spss18": {
+        "status": "supported"
+      },
+      "stata14": {
+        "status": "supported"
+      },
+      "python": {
+        "status": "supported"
+      }
+    },
+    "domain_check": {
+      "r": {
+        "status": "supported"
+      },
+      "spss18": {
+        "status": "supported"
+      },
+      "stata14": {
+        "status": "supported"
+      },
+      "python": {
+        "status": "supported"
+      }
+    },
+    "skip_pattern_check": {
+      "r": {
+        "status": "unsupported"
+      },
+      "spss18": {
+        "status": "unsupported"
+      },
+      "stata14": {
+        "status": "unsupported"
+      },
+      "python": {
+        "status": "unsupported"
+      }
+    },
+    "duplicate_id_check": {
+      "r": {
+        "status": "unsupported"
+      },
+      "spss18": {
+        "status": "unsupported"
+      },
+      "stata14": {
+        "status": "unsupported"
+      },
+      "python": {
+        "status": "unsupported"
+      }
+    },
+    "missingness_diagnosis": {
+      "r": {
+        "status": "supported"
+      },
+      "spss18": {
+        "status": "supported"
+      },
+      "stata14": {
+        "status": "supported"
+      },
+      "python": {
+        "status": "supported"
+      }
+    },
+    "outlier_flag": {
+      "r": {
+        "status": "supported"
+      },
+      "spss18": {
+        "status": "partially_supported"
+      },
+      "stata14": {
+        "status": "supported"
+      },
+      "python": {
+        "status": "supported"
+      }
+    },
+    "audit_log": {
+      "r": {
+        "status": "unsupported"
+      },
+      "spss18": {
+        "status": "unsupported"
+      },
+      "stata14": {
+        "status": "unsupported"
+      },
+      "python": {
+        "status": "unsupported"
+      }
+    },
+    "summary_report": {
+      "r": {
+        "status": "unsupported"
+      },
+      "spss18": {
+        "status": "unsupported"
+      },
+      "stata14": {
+        "status": "unsupported"
+      },
+      "python": {
+        "status": "unsupported"
+      }
+    }
+  },
+  "notes": [
+    "Methodology preset: validation_outlier_review"
+  ]
+}

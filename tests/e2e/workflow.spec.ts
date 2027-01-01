@@ -565,3 +565,37 @@ function escapeXml(value: string): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;')
 }
+
+test('a condition the tool cannot read is shown as a review note in English and French', async ({
+  page,
+}) => {
+  await openMetadataStep(page)
+  await page
+    .getByLabel('Paste CSV dictionary text')
+    .fill(
+      [
+        'variable_name,variable_label,data_type,role,skip_pattern',
+        'employed,Employed,nominal,analysis,',
+        'hours,Hours worked,count,analysis,Ask if respondent is employed',
+      ].join('\n'),
+    )
+  await page.getByRole('button', { name: 'Import pasted CSV' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Variable review' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+
+  await expect(
+    page.getByText(
+      /Condition of step "step_hours_skip_pattern_check" requires adaptation: .*No check was generated/,
+    ),
+  ).toBeVisible()
+
+  await page.getByLabel('Interface language').selectOption('fr')
+  await expect(
+    page.getByText(
+      /La condition de l'étape "step_hours_skip_pattern_check" doit être adaptée : .*Aucun contrôle n'a été généré/,
+    ),
+  ).toBeVisible()
+})
