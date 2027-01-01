@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { wrapSpssSyntax } from '../../src/renderers/spss/wrapLines'
 import { renderScriptsForPlan } from '../../src/app/state/appState'
 import {
   TARGET_LANGUAGES,
@@ -209,4 +210,11 @@ describe('SPSS line length', () => {
 
     expect(inComment).toBe(false)
   })
+})
+
+it('SPSS wrapping keeps a quoted quotation mark', () => {
+  const line = `GET DATA /QUALIFIER='"' /VARIABLES=${'name F8.0 '.repeat(20)}.`
+  const wrapped = wrapSpssSyntax(line)
+
+  expect(wrapped.replace(/\n {2}/g, ' ')).toBe(line)
 })

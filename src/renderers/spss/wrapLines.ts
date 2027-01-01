@@ -67,7 +67,7 @@ function wrapCommand(line: string, command: string): string[] {
   const indent = /^\s*/.exec(line)![0]
   // Words are split at spaces outside strings.
   const words = (text: string) =>
-    text.match(/(?:"(?:[^"]|"")*"|[^\s"])+/g) ?? []
+    text.match(/(?:"(?:[^"]|"")*"|'(?:[^']|'')*'|[^\s"'])+/g) ?? []
   const lines: string[] = []
   let current = ''
 
