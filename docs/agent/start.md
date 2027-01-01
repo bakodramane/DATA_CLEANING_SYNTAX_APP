@@ -9,8 +9,16 @@ The builder costs less to run than you do, and the owner wants to spend credits 
 1. Read `docs/agent/brief.md` in full, and `docs/agent/progress.md` if it exists. Leave `docs/agent/deferred.md` alone.
 2. Work on the one package named in the owner's message. If none is named, take the first package not recorded as accepted in the progress file.
 3. Check that the working tree is clean. If it holds changes you did not make, stop and ask.
-4. Create a branch for the package, such as `wp1-scripts`, from the branch of the last accepted package, or from `docs/agent-briefs` for WP0.
+4. Create a branch for the package, such as `wp1-scripts`, from the branch the session opened on. That should be the last accepted package's branch, or `docs/agent-briefs` for WP0. If the progress file shows otherwise, stop and ask.
 5. Tell the owner the task list for the package in a few lines, then begin without waiting, unless the brief asks for the owner's agreement first.
+
+## Cloud sessions
+
+These points apply when the session runs in the cloud, where `CLAUDE_CODE_REMOTE` is `true`.
+
+- Work that has not been pushed can be lost when the session goes idle. If the owner's message allows pushing the package branch, push it after each accepted task and at the end. If the message does not mention pushing, ask before the first task.
+- Have the builder run `npm ci` first. Check that R (with dplyr, labelled, and mice) and Python (with pandas and scikit-learn) are available, and install what is missing with `apt-get` and `pip`.
+- Browser tests use the installed Chrome, through `playwright.config.ts`. Do not try to download Playwright's own browsers.
 
 ## Splitting the work
 
@@ -55,6 +63,6 @@ Never save credits by skipping an acceptance test, a failing-test-first step, or
 
 1. Have the builder update `docs/agent/progress.md`: package, branch, date, state, decisions made, open NEEDS_STATISTICAL_REVIEW items, and what comes next. Keep it under 60 lines. Record a package as accepted only after the owner accepts it.
 2. Give the owner the report in section 7 of the brief, with a line on anything you edited yourself and why.
-3. Ask whether to push the branch. The repository is public, so push only after a yes for that branch. Never push to `main`, tag, or deploy.
+3. If the owner has not already allowed pushing this package's branch, ask. The repository is public, so push only after a yes for that branch. Never push to `main`, tag, or deploy, and open a pull request only when asked.
 
 Stop during a session, and ask the owner, for the cases listed at the end of section 4 of the brief. Otherwise make the decision, note it, and continue.

@@ -81,7 +81,7 @@ Build:
 - No flag variable for a check that is only a template. Either implement it or emit a review note.
 - Design-variable protection in plan validation, matching the existing rule filters.
 - An R imputation example that runs with labelled variables.
-- An execution test harness: run generated R and Python scripts on small synthetic files and compare flag counts with expected values. Use pinned versions, and keep it separate from the fast unit tests. If R or Python is missing on this computer, ask the owner to install it.
+- An execution test harness: run generated R and Python scripts on small synthetic files and compare flag counts with expected values. Use pinned versions, and keep it separate from the fast unit tests. If R or Python is missing, install it in a cloud session, or ask the owner to install it on their own computer.
 - A manual verification kit for SPSS and Stata, which need licences: data files, expected counts, and one script per package for the owner to run. PSPP may be used as an early warning and must be labelled as PSPP, never as SPSS.
 
 Acceptance:
