@@ -575,10 +575,22 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
     const isIdentifier =
       variable.type === 'identifier' || variable.role === 'identifier'
 
+    const isDesign =
+      !isIdentifier &&
+      (variable.type === 'weight' ||
+        ['weight', 'stratum', 'psu'].includes(variable.role))
+
     if (isIdentifier) {
       const message = `Identifier variable "${variable.name}" was excluded from imputation.`
       context.warnings.push(`Step "${step.id}": ${message}`)
       lines.push(renderWarningComment(message, context.commentLanguage))
+    }
+
+    if (isDesign) {
+      const message = `Design variable "${variable.name}" was excluded from imputation.`
+      context.warnings.push(`Step "${step.id}": ${message}`)
+      lines.push(renderWarningComment(message, context.commentLanguage))
+      return false
     }
 
     if (['binary', 'nominal', 'ordinal'].includes(variable.type)) {
@@ -606,9 +618,34 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
     ...predictorVariables,
   ])
 
+  // mice needs factors for categorical variables and plain vectors for the
+  // others; labelled columns are converted in the copy only.
+  const typeConversions = imputationVariables.flatMap((name) => {
+    const variable = context.variablesByName.get(name)
+
+    if (!variable) {
+      return []
+    }
+
+    const plain = `haven::zap_labels(${variable.name})`
+    const converted =
+      variable.type === 'ordinal'
+        ? `ordered(${plain})`
+        : ['binary', 'nominal'].includes(variable.type)
+          ? `factor(${plain})`
+          : plain
+
+    return [`    ${variable.name} = ${converted}`]
+  })
+
   lines.push(
     `imputation_variables <- ${formatRCharacterVector(imputationVariables)}`,
     `imputation_data <- ${context.dataFrameName} %>% select(all_of(imputation_variables))`,
+    `# ${rendererComment(context.commentLanguage, 'comment.rImputationTypes', { dataFrameName: context.dataFrameName })}`,
+    'imputation_data <- imputation_data %>%',
+    '  mutate(',
+    typeConversions.join(',\n'),
+    '  )',
     '',
     'mice_methods <- mice::make.method(imputation_data)',
     'mice_methods[] <- ""',

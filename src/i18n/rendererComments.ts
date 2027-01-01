@@ -101,6 +101,8 @@ const en: RendererCommentDictionary = {
     'Identifier variables are excluded from imputation methods.',
   'comment.rAnalysisGuidance':
     'Example analysis and pooling guidance, to be adapted by the analyst:',
+  'comment.rImputationTypes':
+    'Categorical variables are passed to mice() as factors. Only this copy is converted; {dataFrameName} is not changed.',
   'comment.pythonVariableLabels':
     'pandas does not preserve SPSS/Stata-style variable labels natively; labels are stored in a dictionary.',
   'comment.pythonValueLabels':
@@ -230,6 +232,8 @@ const fr: RendererCommentDictionary = {
     'Les valeurs manquantes structurelles doivent être exclues avant imputation.',
   'comment.rIdentifierExclusion':
     "Les variables d'identification sont exclues des méthodes d'imputation.",
+  'comment.rImputationTypes':
+    "Les variables catégorielles sont transmises à mice() comme facteurs. Seule cette copie est convertie; {dataFrameName} n'est pas modifié.",
   'comment.rAnalysisGuidance':
     "Exemple d'analyse et de combinaison, à adapter par l'analyste :",
   'comment.pythonVariableLabels':
@@ -491,6 +495,13 @@ function translateFrenchDynamicWarning(message: string): string {
   )
   if (identifierExcluded) {
     return `La variable d'identification "${identifierExcluded[1]}" a été exclue de l'imputation.`
+  }
+
+  const designExcluded = message.match(
+    /^Design variable "([^"]+)" was excluded from imputation\.$/,
+  )
+  if (designExcluded) {
+    return `La variable de plan de sondage "${designExcluded[1]}" a été exclue de l'imputation.`
   }
 
   const categoricalMice = message.match(

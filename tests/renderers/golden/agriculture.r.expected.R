@@ -235,6 +235,15 @@ data <- data %>%
 # WARNING: Categorical variable "crop_code" uses a mice categorical method; review category prevalence and model fit before production use.
 imputation_variables <- c("production_qty", "crop_code", "parcel_area", "livestock_count", "irrigation_status")
 imputation_data <- data %>% select(all_of(imputation_variables))
+# Categorical variables are passed to mice() as factors. Only this copy is converted; data is not changed.
+imputation_data <- imputation_data %>%
+  mutate(
+    production_qty = haven::zap_labels(production_qty),
+    crop_code = factor(haven::zap_labels(crop_code)),
+    parcel_area = haven::zap_labels(parcel_area),
+    livestock_count = haven::zap_labels(livestock_count),
+    irrigation_status = factor(haven::zap_labels(irrigation_status))
+  )
 
 mice_methods <- mice::make.method(imputation_data)
 mice_methods[] <- ""

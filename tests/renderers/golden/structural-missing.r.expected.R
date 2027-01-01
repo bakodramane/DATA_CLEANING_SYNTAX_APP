@@ -247,6 +247,14 @@ data <- data %>%
 # WARNING: Categorical variable "school_attendance" uses a mice categorical method; review category prevalence and model fit before production use.
 imputation_variables <- c("wage_income", "school_attendance", "age", "employment_status")
 imputation_data <- data %>% select(all_of(imputation_variables))
+# Categorical variables are passed to mice() as factors. Only this copy is converted; data is not changed.
+imputation_data <- imputation_data %>%
+  mutate(
+    wage_income = haven::zap_labels(wage_income),
+    school_attendance = factor(haven::zap_labels(school_attendance)),
+    age = haven::zap_labels(age),
+    employment_status = factor(haven::zap_labels(employment_status))
+  )
 
 mice_methods <- mice::make.method(imputation_data)
 mice_methods[] <- ""

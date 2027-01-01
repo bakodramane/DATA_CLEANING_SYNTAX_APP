@@ -230,6 +230,15 @@ data <- data %>%
 # WARNING: Identifier variable "household_id" was excluded from imputation.
 imputation_variables <- c("income", "age", "sex", "education", "weight")
 imputation_data <- data %>% select(all_of(imputation_variables))
+# Categorical variables are passed to mice() as factors. Only this copy is converted; data is not changed.
+imputation_data <- imputation_data %>%
+  mutate(
+    income = haven::zap_labels(income),
+    age = haven::zap_labels(age),
+    sex = factor(haven::zap_labels(sex)),
+    education = ordered(haven::zap_labels(education)),
+    weight = haven::zap_labels(weight)
+  )
 
 mice_methods <- mice::make.method(imputation_data)
 mice_methods[] <- ""
