@@ -233,6 +233,18 @@ partial-support guidance use that selected language. The executable syntax,
 variable names, package names, function names, citation keys, and user-entered
 codebook text stay unchanged.
 
+**Reading the flags.** Each `flag_` variable is 1 for a breach, 0 for a pass,
+and missing when the record cannot be assessed (for example a needed value is
+blank or a declared missing code). Count breaches with `== 1` (`= 1` in SPSS)
+and use only the non-missing records as the denominator. `missing_` indicators
+and missing-identifier flags are always 1 or 0.
+
+R and Python scripts have been run on synthetic data. SPSS syntax has only been
+run in PSPP, which is not SPSS, and Stata do-files have not been run. Check them
+before use; `verification/` in the repository holds a kit for that. In Stata,
+imputation comes last in the do-file, because `mi` keeps imputed copies in the
+data.
+
 Some renderer features are intentionally partial. The syntax preview and
 downloads include warning comments when a step is a review template or needs
 analyst adaptation. See the [Renderer Support Matrix](renderer-support-matrix.md)

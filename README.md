@@ -30,6 +30,11 @@ rule manually reviewable:
   missingness diagnosis, and conservative imputation suggestions where metadata
   and protections allow them.
 
+In the generated scripts each flag is 1 for a breach, 0 for a pass and missing
+when the record cannot be assessed. R and Python scripts are run in the tests;
+SPSS syntax has only been run in PSPP and Stata do-files have not been run (see
+`verification/`).
+
 Presets are conservative. They do not add backend services, telemetry, cloud
 storage, authentication, online template fetching, script execution, or
 AI-assisted interpretation. Generated syntax must still be reviewed before

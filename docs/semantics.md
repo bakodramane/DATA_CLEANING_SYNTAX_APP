@@ -60,7 +60,7 @@ four languages treat numeric codes as ordinary values; text codes are treated as
 Stata and SPSS checks only. Conditions are translated from a checked model
 (`docs/methodology.md`); a range `a..b` is inclusive. SPSS declarations with more than three codes
 use a `THRU` range or `RECODE`. Stata text variables are not passed to `mvdecode`, which rejects
-them.
+them; the declaration blanks their declared codes instead.
 
 ## 3. Every step type in the model
 

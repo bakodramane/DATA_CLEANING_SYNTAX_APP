@@ -43,6 +43,9 @@ each rendered script carries the same list in `requiresAdaptation`.
 
 `src/renderers/outputNames.ts` derives one name map from the plan, so all four
 renderers use the same output names without storing them in the plan.
+`src/renderers/spss/wrapLines.ts` wraps the finished SPSS syntax.
+`tests/verification/kit.ts` builds `verification/`, the manual check for SPSS and
+Stata, from the renderers; `npm test` fails when the committed kit is stale.
 
 ### `src/importers`
 

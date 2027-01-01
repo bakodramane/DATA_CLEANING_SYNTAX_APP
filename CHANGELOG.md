@@ -18,6 +18,8 @@ cases are listed in `docs/semantics.md`.
 
 - `npm run test:exec` runs generated R and Python scripts on synthetic files
   (see `docs/testing-execution.md`).
+- `verification/`: data, expected counts and one script each for checking the
+  generated checks in SPSS v18 and Stata v14. Neither has been run there yet.
 
 ### Changed
 
@@ -47,6 +49,13 @@ cases are listed in `docs/semantics.md`.
 
 ### Fixed
 
+- Stata: long `inlist()` calls are split; declared codes in text variables no
+  longer go to `mvdecode`; imputation is one `mi impute chained` block after all
+  checks, with `knn()` for predictive mean matching.
+- SPSS: long lines are wrapped, well under the 256-byte batch limit.
+- Python: the summary counts blank text as missing.
+- A method that is not implemented, such as hot deck, is named in a warning with
+  what is run instead.
 - Two range rules no longer write the same flag, which lost breaches in R and
   Python and stopped SPSS and Stata.
 - SPSS scripts handle more than three missing codes, as a range where that
