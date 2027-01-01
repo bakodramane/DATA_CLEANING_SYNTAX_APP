@@ -96,7 +96,9 @@ describe('names that are reserved somewhere', () => {
       [header, 'v,V,continuous,analysis,,,,,'].join('\n'),
       'validation_outlier_review',
     )
-    const rows = [1, 2, 3, 4, 5, 6, 7, 8, 9, 500].map((v) => ({
+    // Outliers need at least 20 valid values.
+    const values = [...Array.from({ length: 24 }, (_, i) => i + 1), 500]
+    const rows = values.map((v) => ({
       v,
       v_median: 1000,
       v_upper_tukey: 0,
@@ -105,8 +107,8 @@ describe('names that are reserved somewhere', () => {
 
     for (const result of await flags({ plan, rows })) {
       expect(result).toMatchObject({
-        flag_v_outlier_tukey: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-        flag_v_outlier_mad: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        flag_v_outlier_tukey: values.map((v) => (v === 500 ? 1 : 0)),
+        flag_v_outlier_mad: values.map((v) => (v === 500 ? 1 : 0)),
       })
     }
   })

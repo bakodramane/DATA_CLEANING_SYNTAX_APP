@@ -112,7 +112,10 @@ function toCsv(rows: Row[]): string {
   ].join('\n')
 }
 
-function parseFlags(text: string): Record<string, Array<number | null>> {
+export function parseFlags(
+  text: string,
+  wanted: (name: string) => boolean = () => true,
+): Record<string, Array<number | null>> {
   const lines = text.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n')
 
   if (!lines[0]) {
@@ -123,10 +126,13 @@ function parseFlags(text: string): Record<string, Array<number | null>> {
   const names = lines[0].split(',').map(unquote)
 
   return Object.fromEntries(
-    names.map((name, column) => [
-      name,
-      lines.slice(1).map((line) => {
-        const value = unquote(line.split(',')[column])
+    names.flatMap((name, column) => {
+      if (!wanted(name)) {
+        return []
+      }
+
+      const values = lines.slice(1).map((line) => {
+        const value = unquote(line.split(',')[column].trim()).trim()
 
         if (value === '' || value === 'NA') {
           return null
@@ -139,8 +145,10 @@ function parseFlags(text: string): Record<string, Array<number | null>> {
         }
 
         return number
-      }),
-    ]),
+      })
+
+      return [[name, values]]
+    }),
   )
 }
 
@@ -193,7 +201,8 @@ export async function runScript(
         [driverPath, scriptPath, dataPath, flagPath],
         { cwd: directory, maxBuffer: 32 * 1024 * 1024 },
       )
-      stdout = result.stdout
+      // R writes message() to the error stream.
+      stdout = `${result.stdout}\n${result.stderr}`
     } catch (error) {
       const { stderr } = error as { stderr?: string }
       return { ok: false, error: stderr || String(error) }

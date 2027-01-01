@@ -13,6 +13,11 @@
 * No records are deleted and source variables are not overwritten by validation checks.
 * =============================================================================.
 
+* Flag values: 1 = breach, 0 = pass, missing = the record cannot be assessed.
+* Count breaches with = 1. The denominator is the records whose flag is not missing.
+* Missingness indicators and missing-identifier flags are always 1 or 0.
+* Skip and structural checks do not test whether a value is blank although required.
+
 * Output names created by this script (name: step; source variables):.
 * - flag_age_range: struct_age_range; age.
 * - flag_employment_status_domain: struct_employment_domain; employment_status.
@@ -21,6 +26,7 @@
 * - flag_person_id_dupid: struct_duplicate_person; person_id.
 * - flag_person_id_first: struct_duplicate_person; person_id.
 * - flag_person_id_last: struct_duplicate_person; person_id.
+* - flag_person_id_misid: struct_duplicate_person; person_id.
 * - flag_wage_income_struct: struct_wage_structural_missing; wage_income.
 * - flag_wage_income_skip_pattern: struct_wage_skip_pattern; wage_income.
 * - flag_school_attendance_skip: struct_school_skip_pattern; school_attendance.
@@ -29,6 +35,7 @@
 * - missing_wage_income: struct_missingness; wage_income.
 * - missing_school_attendance: struct_missingness; school_attendance.
 * - missing_reason_not_working: struct_missingness; reason_not_working.
+* - row_order: temporary object.
 * Columns in your data that are not in the dictionary cannot be checked for name clashes.
 
 * -----------------------------------------------------------------------------.
@@ -94,7 +101,8 @@ MISSING VALUES wage_income (-99).
 * -----------------------------------------------------------------------------.
 NUMERIC flag_age_range (F1.0).
 COMPUTE flag_age_range = 0.
-IF (NOT MISSING(age) AND (age < 0 OR age > 120)) flag_age_range = 1.
+IF (MISSING(age)) flag_age_range = $SYSMIS.
+IF ((NOT MISSING(age)) AND ((age < 0) OR (age > 120))) flag_age_range = 1.
 VARIABLE LABELS flag_age_range "Flag: age outside expected range".
 EXECUTE.
 
@@ -108,17 +116,20 @@ EXECUTE.
 * -----------------------------------------------------------------------------.
 NUMERIC flag_employment_status_domain (F1.0).
 COMPUTE flag_employment_status_domain = 0.
-IF (NOT MISSING(employment_status) AND NOT ANY(employment_status, 1, 2, 3, 9)) flag_employment_status_domain = 1.
+IF (MISSING(employment_status)) flag_employment_status_domain = $SYSMIS.
+IF ((NOT MISSING(employment_status)) AND (NOT ANY(employment_status, 1, 2, 3, 9))) flag_employment_status_domain = 1.
 VARIABLE LABELS flag_employment_status_domain "Flag: employment_status outside allowed domain".
 EXECUTE.
 NUMERIC flag_school_attendance_domain (F1.0).
 COMPUTE flag_school_attendance_domain = 0.
-IF (NOT MISSING(school_attendance) AND NOT ANY(school_attendance, 0, 1)) flag_school_attendance_domain = 1.
+IF (MISSING(school_attendance)) flag_school_attendance_domain = $SYSMIS.
+IF ((NOT MISSING(school_attendance)) AND (NOT ANY(school_attendance, 0, 1))) flag_school_attendance_domain = 1.
 VARIABLE LABELS flag_school_attendance_domain "Flag: school_attendance outside allowed domain".
 EXECUTE.
 NUMERIC flag_reason_not_working_domain (F1.0).
 COMPUTE flag_reason_not_working_domain = 0.
-IF (NOT MISSING(reason_not_working) AND NOT ANY(reason_not_working, 1, 2, 3)) flag_reason_not_working_domain = 1.
+IF (MISSING(reason_not_working)) flag_reason_not_working_domain = $SYSMIS.
+IF ((NOT MISSING(reason_not_working)) AND (NOT ANY(reason_not_working, 1, 2, 3))) flag_reason_not_working_domain = 1.
 VARIABLE LABELS flag_reason_not_working_domain "Flag: reason_not_working outside allowed domain".
 EXECUTE.
 
@@ -131,12 +142,22 @@ EXECUTE.
 * Review requirement: Requires user review.
 * -----------------------------------------------------------------------------.
 * Duplicate identifier checks sort cases to tag duplicates; no records are deleted.
+COMPUTE row_order = $CASENUM.
+NUMERIC flag_person_id_misid (F1.0).
+COMPUTE flag_person_id_misid = 0.
+IF ((RTRIM(person_id) = "")) flag_person_id_misid = 1.
+VARIABLE LABELS flag_person_id_misid "Flag: blank identifier in person_id".
+EXECUTE.
 SORT CASES BY person_id.
 MATCH FILES FILE=* /BY person_id /FIRST=flag_person_id_first /LAST=flag_person_id_last.
 NUMERIC flag_person_id_dupid (F1.0).
 COMPUTE flag_person_id_dupid = (flag_person_id_first = 0 OR flag_person_id_last = 0).
+IF (flag_person_id_misid = 1) flag_person_id_dupid = $SYSMIS.
 VARIABLE LABELS flag_person_id_dupid "Flag: duplicate identifier for person_id".
 EXECUTE.
+SORT CASES BY row_order.
+EXECUTE.
+DELETE VARIABLES row_order flag_person_id_first flag_person_id_last.
 
 * -----------------------------------------------------------------------------.
 * Step ID: struct_wage_structural_missing.
@@ -150,7 +171,8 @@ EXECUTE.
 * Structural-missing condition: employment_status != 1.
 NUMERIC flag_wage_income_struct (F1.0).
 COMPUTE flag_wage_income_struct = 0.
-IF ((employment_status <> 1) AND NOT MISSING(wage_income)) flag_wage_income_struct = 1.
+IF (MISSING(employment_status)) flag_wage_income_struct = $SYSMIS.
+IF ((NOT MISSING(wage_income)) AND ((NOT MISSING(employment_status)) AND (employment_status <> 1))) flag_wage_income_struct = 1.
 VARIABLE LABELS flag_wage_income_struct "Flag: wage_income present when structurally missing".
 EXECUTE.
 
@@ -166,7 +188,8 @@ EXECUTE.
 * Applicable when: employment_status == 1.
 NUMERIC flag_wage_income_skip_pattern (F1.0).
 COMPUTE flag_wage_income_skip_pattern = 0.
-IF (NOT (employment_status = 1) AND NOT MISSING(wage_income)) flag_wage_income_skip_pattern = 1.
+IF (MISSING(employment_status)) flag_wage_income_skip_pattern = $SYSMIS.
+IF ((NOT MISSING(wage_income)) AND ((NOT MISSING(employment_status)) AND (employment_status <> 1))) flag_wage_income_skip_pattern = 1.
 VARIABLE LABELS flag_wage_income_skip_pattern "Flag: wage_income present outside skip pattern".
 EXECUTE.
 
@@ -182,7 +205,8 @@ EXECUTE.
 * Applicable when: (age >= 6) && (age <= 24).
 NUMERIC flag_school_attendance_skip (F1.0).
 COMPUTE flag_school_attendance_skip = 0.
-IF (NOT ((age >= 6) AND (age <= 24)) AND NOT MISSING(school_attendance)) flag_school_attendance_skip = 1.
+IF (MISSING(age)) flag_school_attendance_skip = $SYSMIS.
+IF ((NOT MISSING(school_attendance)) AND (((NOT MISSING(age)) AND (age < 6)) OR ((NOT MISSING(age)) AND (age > 24)))) flag_school_attendance_skip = 1.
 VARIABLE LABELS flag_school_attendance_skip "Flag: school_attendance present outside skip pattern".
 EXECUTE.
 
@@ -198,7 +222,8 @@ EXECUTE.
 * Applicable when: employment_status != 1.
 NUMERIC flag_reason_not_working_skip (F1.0).
 COMPUTE flag_reason_not_working_skip = 0.
-IF (NOT (employment_status <> 1) AND NOT MISSING(reason_not_working)) flag_reason_not_working_skip = 1.
+IF (MISSING(employment_status)) flag_reason_not_working_skip = $SYSMIS.
+IF ((NOT MISSING(reason_not_working)) AND ((NOT MISSING(employment_status)) AND (employment_status = 1))) flag_reason_not_working_skip = 1.
 VARIABLE LABELS flag_reason_not_working_skip "Flag: reason_not_working present outside skip pattern".
 EXECUTE.
 
@@ -212,19 +237,23 @@ EXECUTE.
 * -----------------------------------------------------------------------------.
 FREQUENCIES VARIABLES=employment_status wage_income school_attendance reason_not_working /FORMAT=NOTABLE /MISSING=INCLUDE.
 NUMERIC missing_employment_status (F1.0).
-COMPUTE missing_employment_status = MISSING(employment_status).
+COMPUTE missing_employment_status = 0.
+IF (MISSING(employment_status)) missing_employment_status = 1.
 VARIABLE LABELS missing_employment_status "Indicator: employment_status is missing".
 EXECUTE.
 NUMERIC missing_wage_income (F1.0).
-COMPUTE missing_wage_income = MISSING(wage_income).
+COMPUTE missing_wage_income = 0.
+IF (MISSING(wage_income)) missing_wage_income = 1.
 VARIABLE LABELS missing_wage_income "Indicator: wage_income is missing".
 EXECUTE.
 NUMERIC missing_school_attendance (F1.0).
-COMPUTE missing_school_attendance = MISSING(school_attendance).
+COMPUTE missing_school_attendance = 0.
+IF (MISSING(school_attendance)) missing_school_attendance = 1.
 VARIABLE LABELS missing_school_attendance "Indicator: school_attendance is missing".
 EXECUTE.
 NUMERIC missing_reason_not_working (F1.0).
-COMPUTE missing_reason_not_working = MISSING(reason_not_working).
+COMPUTE missing_reason_not_working = 0.
+IF (MISSING(reason_not_working)) missing_reason_not_working = 1.
 VARIABLE LABELS missing_reason_not_working "Indicator: reason_not_working is missing".
 EXECUTE.
 

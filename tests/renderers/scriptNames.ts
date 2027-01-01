@@ -29,11 +29,19 @@ export function createdNames(
 
     if (language === 'spss18') {
       add(/^NUMERIC (\w+) /)
+      add(/^COMPUTE (\w+) =/)
+      if (line.startsWith('AGGREGATE ')) {
+        for (const match of line.matchAll(/ \/(\w+)=(?:MAX|NU)\(/g)) {
+          names.add(match[1])
+        }
+      }
       add(/\/FIRST=(\w+) \/LAST=(\w+)\./)
     } else if (language === 'stata14') {
       add(/^generate (?:byte|double) `?(\w+)'? =/)
       add(/^scalar (\w+) =/)
-      add(/^tempvar (\w+)/)
+      const temporary = /^tempvar (.+)$/.exec(line)
+      temporary?.[1].split(' ').forEach((name) => names.add(name))
+      add(/^local (\w+) "/)
       add(/^label define (\w+) /)
       add(/ generate\((\w+)\)/)
     } else if (language === 'r') {
@@ -43,6 +51,7 @@ export function createdNames(
       }
       inMutate = /mutate\($/.test(line) || (inMutate && !/^ {2}\)/.test(line))
     } else {
+      add(/^def (\w+)\(/)
       add(/^(\w+) = /)
       add(/^data\["(\w+)"\] = /)
     }

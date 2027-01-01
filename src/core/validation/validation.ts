@@ -3,6 +3,7 @@ import {
   conditionProblemMessage,
   conditionVariables,
   stepCondition,
+  stepsRequiringAdaptation,
 } from '../conditions'
 import { isCleaningStepType } from '../cleaning-plan'
 import type { SurveyVariable, VariableType } from '../models'
@@ -302,29 +303,19 @@ function validateDesignImputation(
   })
 }
 
+/** Checks that will not be generated: conditions, and checks of nothing. */
 function validateConditions(plan: CleaningPlan): ValidationIssue[] {
-  const variables = new Map(
-    plan.variables.map((variable) => [variable.name, variable]),
-  )
-
-  return plan.steps.flatMap((step, index) => {
-    if (!Array.isArray(step.variables)) {
-      return []
-    }
-
-    const result = stepCondition(step, variables)
-
-    return result.status === 'requires_adaptation'
-      ? [
-          {
-            code: 'condition_requires_adaptation',
-            severity: 'warning',
-            message: conditionProblemMessage(step.id, result.problem),
-            path: `steps[${index}]`,
-          } satisfies ValidationIssue,
-        ]
-      : []
-  })
+  return stepsRequiringAdaptation({
+    ...plan,
+    steps: plan.steps.map((step) =>
+      Array.isArray(step.variables) ? step : { ...step, variables: [] },
+    ),
+  }).map(({ stepId, problem }) => ({
+    code: 'condition_requires_adaptation',
+    severity: 'warning',
+    message: conditionProblemMessage(stepId, problem),
+    path: `steps[${plan.steps.findIndex(({ id }) => id === stepId)}]`,
+  }))
 }
 
 const READING_STEP_TYPES = new Set([

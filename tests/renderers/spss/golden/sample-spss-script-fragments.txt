@@ -20,25 +20,33 @@ VALUE LABELS sex
 MISSING VALUES income (-98, -99).
 ---
 COMPUTE flag_age_range = 0.
-IF (NOT MISSING(age) AND (age < 0 OR age > 120)) flag_age_range = 1.
+IF (MISSING(age)) flag_age_range = $SYSMIS.
+IF ((NOT MISSING(age)) AND ((age < 0) OR (age > 120))) flag_age_range = 1.
 VARIABLE LABELS flag_age_range "Flag: age outside expected range".
 ---
-IF (NOT MISSING(sex) AND NOT ANY(sex, 1, 2, 9)) flag_sex_domain = 1.
+IF (MISSING(sex)) flag_sex_domain = $SYSMIS.
+IF ((NOT MISSING(sex)) AND (NOT ANY(sex, 1, 2, 9))) flag_sex_domain = 1.
 ---
-* WARNING: SPSS v18 mad outlier thresholds are emitted as a review template; verify thresholds before running production syntax.
+* WARNING: SPSS v18 mad outlier syntax has been run in PSPP, not in IBM SPSS; verify the flags before production use.
 ---
+IF (income_n_valid >= 20 AND income_mad > 0) income_mad_ok = 1.
+NUMERIC flag_income_outlier_mad (F1.0).
 COMPUTE flag_income_outlier_mad = 0.
+IF ((income_mad_ok = 0) OR (MISSING(income))) flag_income_outlier_mad = $SYSMIS.
+IF ((income_mad_ok = 1) AND (NOT MISSING(income)) AND (ABS(income - income_median) / income_mad > 3.5)) flag_income_outlier_mad = 1.
 ---
 FREQUENCIES VARIABLES=income /FORMAT=NOTABLE /MISSING=INCLUDE.
 ---
-COMPUTE missing_income = MISSING(income).
+COMPUTE missing_income = 0.
+IF (MISSING(income)) missing_income = 1.
 ---
 MULTIPLE IMPUTATION income
   /IMPUTE METHOD=AUTO NIMPUTATIONS=5 MAXPCTMISSING=NONE
 ---
 * WARNING: SPSS structural-missing checks are rendered as review flags only; values are not recoded or imputed.
 ---
-IF ((employment_status <> 1) AND NOT MISSING(income)) flag_income_structural_missing = 1.
+IF (MISSING(employment_status)) flag_income_structural_missing = $SYSMIS.
+IF ((NOT MISSING(income)) AND ((NOT MISSING(employment_status)) AND (employment_status <> 1))) flag_income_structural_missing = 1.
 ---
 * WARNING: SPSS audit-log support is partial: this section documents review guidance but does not create a separate audit table.
 ---

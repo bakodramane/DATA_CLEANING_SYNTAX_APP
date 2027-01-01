@@ -92,7 +92,7 @@ export const RENDERER_CAPABILITY_MATRIX: RendererCapabilityMatrix<CleaningStepTy
     ),
     outlier_flag: {
       spss18: partiallySupported(
-        'SPSS v18 output emits transparent review templates for Tukey and MAD flags; advanced methods remain warnings.',
+        'SPSS v18 output computes Tukey and MAD flags; this syntax has been run in PSPP only. Advanced methods remain warnings.',
       ),
       stata14: supported(
         'Tukey and MAD flags are supported; advanced methods remain warnings.',

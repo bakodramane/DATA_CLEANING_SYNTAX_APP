@@ -30,7 +30,43 @@ const conditionReasons: Array<[RegExp, (variable: string) => string]> = [
   ],
 ]
 
+conditionReasons.push(
+  [/^no condition is given$/, () => "aucune condition n'est donnée"],
+  [
+    /^the text length of "([^"]*)" is not tested$/,
+    (v) => `la longueur du texte de "${v}" n'est pas testée`,
+  ],
+  [
+    /^the limits of "([^"]*)" can only be tested on numbers$/,
+    (v) => `les limites de "${v}" ne peuvent être testées que sur des nombres`,
+  ],
+  [
+    /^the outlier method for "([^"]*)" is not supported$/,
+    (v) =>
+      `la méthode de valeurs aberrantes pour "${v}" n'est pas prise en charge`,
+  ],
+)
+
 const messages: Array<[RegExp, (...parts: string[]) => string | undefined]> = [
+  [
+    /^Step "([^"]*)" requires adaptation: (.*)\. No check was generated\.$/,
+    (step, reason) => {
+      for (const [pattern, french] of conditionReasons) {
+        const match = reason.match(pattern)
+
+        if (match) {
+          return `L'étape "${step}" doit être adaptée : ${french(match[1])}. Aucun contrôle n'a été généré.`
+        }
+      }
+
+      return undefined
+    },
+  ],
+  [
+    /^The dictionary does not say whether "([^"]*)" is numeric or text; the SPSS syntax treats it as numeric\.$/,
+    (v) =>
+      `Le dictionnaire ne dit pas si "${v}" est numérique ou textuelle; la syntaxe SPSS la traite comme numérique.`,
+  ],
   [
     /^Condition of step "([^"]*)" requires adaptation: (.*)\. No check was generated\.$/,
     (step, reason) => {

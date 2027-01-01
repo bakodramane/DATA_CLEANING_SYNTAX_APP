@@ -13,6 +13,11 @@
 * No records are deleted and validation checks write flag variables
 * =============================================================================
 
+* Flag values: 1 = breach, 0 = pass, missing = the record cannot be assessed.
+* Count breaches with == 1. The denominator is the records whose flag is not missing.
+* Missingness indicators and missing-identifier flags are always 1 or 0.
+* Skip and structural checks do not test whether a value is blank although required.
+
 * Output names created by this script (name: step; source variables):
 * - sex_lbl: household_value_labels; sex
 * - education_lbl: household_value_labels; education
@@ -22,16 +27,22 @@
 * - flag_sex_domain: household_sex_domain; sex
 * - flag_education_domain: household_sex_domain; education
 * - flag_household_id_dupid: household_duplicate_id; household_id
+* - flag_household_id_misid: household_duplicate_id; household_id
 * - income_q1: household_income_outlier; income
 * - income_q3: household_income_outlier; income
 * - income_iqr: household_income_outlier; income
 * - income_lower_tukey: household_income_outlier; income
 * - income_upper_tukey: household_income_outlier; income
+* - income_n_valid: household_income_outlier; income
+* - income_tukey_ok: household_income_outlier; income
 * - flag_income_outlier_tukey: household_income_outlier; income
 * - missing_age: household_missingness; age
 * - missing_sex: household_missingness; sex
 * - missing_education: household_missingness; education
 * - missing_income: household_missingness; income
+* - row_order: temporary object
+* - work_copies: temporary object
+* - work_value: temporary object
 * Columns in your data that are not in the dictionary cannot be checked for name clashes.
 
 * -----------------------------------------------------------------------------
@@ -93,7 +104,9 @@ mvdecode income, mv(-98 -99)
 * Citation: DE_WAAL_2011
 * Review requirement: Requires user review
 * -----------------------------------------------------------------------------
-generate byte flag_age_range = !missing(age) & (age < 0 | age > 120)
+generate byte flag_age_range = 0
+replace flag_age_range = . if missing(age)
+replace flag_age_range = 1 if (!missing(age)) & ((age < 0) | (age > 120))
 label variable flag_age_range "Flag: age outside expected range"
 
 * -----------------------------------------------------------------------------
@@ -104,9 +117,13 @@ label variable flag_age_range "Flag: age outside expected range"
 * Citation: DE_WAAL_2011
 * Review requirement: Requires user review
 * -----------------------------------------------------------------------------
-generate byte flag_income_range = !missing(income) & (income < 0)
+generate byte flag_income_range = 0
+replace flag_income_range = . if missing(income)
+replace flag_income_range = 1 if (!missing(income)) & (income < 0)
 label variable flag_income_range "Flag: income outside expected range"
-generate byte flag_weight_range = !missing(weight) & (weight < 0)
+generate byte flag_weight_range = 0
+replace flag_weight_range = . if missing(weight)
+replace flag_weight_range = 1 if (!missing(weight)) & (weight < 0)
 label variable flag_weight_range "Flag: weight outside expected range"
 
 * -----------------------------------------------------------------------------
@@ -117,9 +134,13 @@ label variable flag_weight_range "Flag: weight outside expected range"
 * Citation: DE_WAAL_2011
 * Review requirement: Requires user review
 * -----------------------------------------------------------------------------
-generate byte flag_sex_domain = !missing(sex) & !inlist(sex, 1, 2, 9)
+generate byte flag_sex_domain = 0
+replace flag_sex_domain = . if missing(sex)
+replace flag_sex_domain = 1 if (!missing(sex)) & (!inlist(sex, 1, 2, 9))
 label variable flag_sex_domain "Flag: sex outside allowed domain"
-generate byte flag_education_domain = !missing(education) & !inlist(education, 0, 1, 2, 3, 9)
+generate byte flag_education_domain = 0
+replace flag_education_domain = . if missing(education)
+replace flag_education_domain = 1 if (!missing(education)) & (!inlist(education, 0, 1, 2, 3, 9))
 label variable flag_education_domain "Flag: education outside allowed domain"
 
 * -----------------------------------------------------------------------------
@@ -131,8 +152,13 @@ label variable flag_education_domain "Flag: education outside allowed domain"
 * Review requirement: Requires user review
 * -----------------------------------------------------------------------------
 * Duplicate identifier checks tag records; no records are deleted.
-duplicates tag household_id, generate(flag_household_id_dupid)
-replace flag_household_id_dupid = flag_household_id_dupid > 0 if !missing(household_id)
+generate byte flag_household_id_misid = 0
+replace flag_household_id_misid = 1 if (trim(household_id) == "")
+label variable flag_household_id_misid "Flag: blank identifier in household_id"
+tempvar work_copies
+duplicates tag household_id, generate(`work_copies')
+generate byte flag_household_id_dupid = `work_copies' > 0
+replace flag_household_id_dupid = . if flag_household_id_misid == 1
 label variable flag_household_id_dupid "Flag: duplicate identifier for household_id"
 
 * -----------------------------------------------------------------------------
@@ -143,13 +169,26 @@ label variable flag_household_id_dupid "Flag: duplicate identifier for household
 * Citation: DE_WAAL_2011
 * Review requirement: Requires user review
 * -----------------------------------------------------------------------------
-quietly summarize income, detail
-scalar income_q1 = r(p25)
-scalar income_q3 = r(p75)
+* Outliers of income need at least 20 valid values and a spread above zero.
+tempvar work_value row_order
+generate double `work_value' = income
+quietly count if !missing(`work_value')
+scalar income_n_valid = r(N)
+generate long `row_order' = _n
+sort `work_value'
+scalar income_q1 = `work_value'[floor((scalar(income_n_valid) - 1) * 0.25 + 1)] + ((scalar(income_n_valid) - 1) * 0.25 + 1 - floor((scalar(income_n_valid) - 1) * 0.25 + 1)) * (`work_value'[min(floor((scalar(income_n_valid) - 1) * 0.25 + 1) + 1, scalar(income_n_valid))] - `work_value'[floor((scalar(income_n_valid) - 1) * 0.25 + 1)])
+scalar income_q3 = `work_value'[floor((scalar(income_n_valid) - 1) * 0.75 + 1)] + ((scalar(income_n_valid) - 1) * 0.75 + 1 - floor((scalar(income_n_valid) - 1) * 0.75 + 1)) * (`work_value'[min(floor((scalar(income_n_valid) - 1) * 0.75 + 1) + 1, scalar(income_n_valid))] - `work_value'[floor((scalar(income_n_valid) - 1) * 0.75 + 1)])
 scalar income_iqr = scalar(income_q3) - scalar(income_q1)
 scalar income_lower_tukey = scalar(income_q1) - 1.5 * scalar(income_iqr)
 scalar income_upper_tukey = scalar(income_q3) + 1.5 * scalar(income_iqr)
-generate byte flag_income_outlier_tukey = !missing(income) & (income < scalar(income_lower_tukey) | income > scalar(income_upper_tukey))
+sort `row_order'
+scalar income_tukey_ok = scalar(income_n_valid) >= 20 & !missing(scalar(income_iqr)) & scalar(income_iqr) > 0
+if scalar(income_tukey_ok) == 0 {
+    display "Outliers of income not assessed: fewer than 20 valid values or zero spread. The flag is missing for every record."
+}
+generate byte flag_income_outlier_tukey = 0
+replace flag_income_outlier_tukey = . if (scalar(income_tukey_ok) == 0) | (missing(income))
+replace flag_income_outlier_tukey = 1 if (scalar(income_tukey_ok) == 1) & (!missing(income)) & (income < scalar(income_lower_tukey) | income > scalar(income_upper_tukey))
 label variable flag_income_outlier_tukey "Flag: income possible Tukey outlier"
 
 * -----------------------------------------------------------------------------

@@ -140,16 +140,35 @@ Any other text, an unknown variable, a comparison that does not fit a variable's
 type, a test of a declared missing code, or several different conditions for one
 variable gives no check. The script holds a comment with the original text, the
 plan shows a warning, and the step counts as **requires adaptation**. Dates and
-times support missing tests only. The translation does not yet make flags missing
-when a condition cannot be assessed; languages differ there (see
-`docs/semantics.md`).
+times support missing tests only.
+
+## Flags
+
+A flag is **1** for a certain breach; otherwise **missing** when a variable the
+check needs is missing; otherwise **0**. A record that cannot be assessed counts
+neither as a breach nor as a pass. Count breaches with `== 1` (`= 1` in SPSS);
+the denominator is the records whose flag is not missing. Missingness indicators
+and missing-identifier flags are always 1 or 0.
+
+For a condition, the scripts work out two questions from the values present:
+is it certainly true, and is it certainly false. A comparison is either only
+when its operands are present. `and` is true when all parts are true and false
+when any part is false; `or` the reverse; `not` swaps them; `x missing` is
+always known. A consistency or structural flag is 1 when the condition is
+certainly true, a skip flag when it is certainly false (skip and structural
+flags also need the target to be present). No language's own missing-value logic
+decides a result.
+
+Missing means system missing, a declared code once declared, and empty or
+space-only text. Case tables are in `docs/semantics.md`.
 
 ## Duplicate Identifier Checks
 
 Identifiers support record linkage, deduplication, and audit trails. Duplicate
-or missing identifiers can break downstream processing. The app flags
-identifier issues for review and blocks imputation-style treatment of
-identifier variables.
+or missing identifiers can break downstream processing. Each duplicate check
+writes a duplicate flag and a separate missing-identifier flag. A record with
+any key part blank has a missing duplicate flag, and never makes a complete
+record a duplicate. Imputation-style treatment of identifiers is blocked.
 
 ## Outlier Flagging
 
@@ -157,6 +176,13 @@ Outliers are unusual values that may be errors, genuine rare cases, or values
 that require special treatment. The app includes transparent first-pass outlier
 flags such as Tukey fences and median absolute deviation based checks. It does
 not delete, cap, winsorise, or replace outliers automatically.
+
+All four languages use the same limits: quartiles interpolated linearly at
+`(n-1)p + 1` (type 7), and the median absolute deviation times 1.4826. Limits
+use every valid value in the file. With fewer than 20 valid values, or a spread
+of zero, the flag is missing for every record of that variable and the script
+says so when it runs. SPSS and Stata sort the data to compute the limits and
+then restore the record order.
 
 ## Missingness Diagnosis
 

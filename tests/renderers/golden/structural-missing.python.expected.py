@@ -22,12 +22,18 @@ from sklearn.impute import IterativeImputer
 
 # Expected input: a pandas DataFrame named data.
 
+# Flag values: 1 = breach, 0 = pass, missing = the record cannot be assessed.
+# Count breaches with == 1. The denominator is the records whose flag is not missing.
+# Missingness indicators and missing-identifier flags are always 1 or 0.
+# Skip and structural checks do not test whether a value is blank although required.
+
 # Output names created by this script (name: step; source variables):
 # - flag_age_range: struct_age_range; age
 # - flag_employment_status_domain: struct_employment_domain; employment_status
 # - flag_school_attendance_domain: struct_employment_domain; school_attendance
 # - flag_reason_not_working_domain: struct_employment_domain; reason_not_working
 # - flag_person_id_dupid: struct_duplicate_person; person_id
+# - flag_person_id_misid: struct_duplicate_person; person_id
 # - dupkey_person_id: struct_duplicate_person; person_id
 # - flag_wage_income_struct: struct_wage_structural_missing; wage_income
 # - flag_wage_income_skip_pattern: struct_wage_skip_pattern; wage_income
@@ -46,7 +52,23 @@ from sklearn.impute import IterativeImputer
 # - summary_report_variables: temporary object
 # - value_labels: temporary object
 # - variable_labels: temporary object
+# - is_blank: temporary object
+# - make_flag: temporary object
 # Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
+# Empty and space-only text counts as missing.
+def is_blank(series):
+    blank = series.isna()
+    if not pd.api.types.is_numeric_dtype(series):
+        blank = blank | series.astype(str).str.strip().eq("")
+    return blank
+
+def make_flag(breach, unassessed=None):
+    flag = pd.Series(0, index=breach.index, dtype="Int8")
+    if unassessed is not None:
+        flag[unassessed] = pd.NA
+    flag[breach] = 1
+    return flag
 
 # -----------------------------------------------------------------------------
 # Step ID: struct_variable_labels
@@ -117,10 +139,9 @@ data["wage_income"] = data["wage_income"].replace([-99], np.nan)
 # Citation: DE_WAAL_2011
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
-data["flag_age_range"] = np.where(
-    data["age"].notna() & ((data["age"] < 0) | (data["age"] > 120)),
-    1,
-    0,
+data["flag_age_range"] = make_flag(
+    (~is_blank(data["age"])) & ((data["age"] < 0) | (data["age"] > 120)),
+    is_blank(data["age"]),
 )
 
 # -----------------------------------------------------------------------------
@@ -131,20 +152,17 @@ data["flag_age_range"] = np.where(
 # Citation: DE_WAAL_2011
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
-data["flag_employment_status_domain"] = np.where(
-    data["employment_status"].notna() & ~data["employment_status"].isin([1, 2, 3, 9]),
-    1,
-    0,
+data["flag_employment_status_domain"] = make_flag(
+    (~is_blank(data["employment_status"])) & (~data["employment_status"].isin([1, 2, 3, 9])),
+    is_blank(data["employment_status"]),
 )
-data["flag_school_attendance_domain"] = np.where(
-    data["school_attendance"].notna() & ~data["school_attendance"].isin([0, 1]),
-    1,
-    0,
+data["flag_school_attendance_domain"] = make_flag(
+    (~is_blank(data["school_attendance"])) & (~data["school_attendance"].isin([0, 1])),
+    is_blank(data["school_attendance"]),
 )
-data["flag_reason_not_working_domain"] = np.where(
-    data["reason_not_working"].notna() & ~data["reason_not_working"].isin([1, 2, 3]),
-    1,
-    0,
+data["flag_reason_not_working_domain"] = make_flag(
+    (~is_blank(data["reason_not_working"])) & (~data["reason_not_working"].isin([1, 2, 3])),
+    is_blank(data["reason_not_working"]),
 )
 
 # -----------------------------------------------------------------------------
@@ -156,11 +174,13 @@ data["flag_reason_not_working_domain"] = np.where(
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
 # Duplicate identifier checks tag records; no records are deleted.
+data["flag_person_id_misid"] = make_flag(
+    is_blank(data["person_id"]),
+)
 dupkey_person_id = ["person_id"]
-data["flag_person_id_dupid"] = np.where(
-    data[dupkey_person_id].notna().all(axis=1) & data.duplicated(subset=dupkey_person_id, keep=False),
-    1,
-    0,
+data["flag_person_id_dupid"] = make_flag(
+    data.duplicated(subset=dupkey_person_id, keep=False) & ~(is_blank(data["person_id"])),
+    is_blank(data["person_id"]),
 )
 
 # -----------------------------------------------------------------------------
@@ -173,10 +193,9 @@ data["flag_person_id_dupid"] = np.where(
 # -----------------------------------------------------------------------------
 # WARNING: Python structural-missing checks are rendered as review flags only; values are not recoded or imputed.
 # Structural-missing condition: employment_status != 1
-data["flag_wage_income_struct"] = np.where(
-    (data["employment_status"] != 1) & data["wage_income"].notna(),
-    1,
-    0,
+data["flag_wage_income_struct"] = make_flag(
+    (~is_blank(data["wage_income"])) & ((~is_blank(data["employment_status"])) & (data["employment_status"] != 1)),
+    is_blank(data["employment_status"]),
 )
 
 # -----------------------------------------------------------------------------
@@ -189,10 +208,9 @@ data["flag_wage_income_struct"] = np.where(
 # -----------------------------------------------------------------------------
 # WARNING: Python skip-pattern checks use simple applicability conditions and only flag possible routing violations.
 # Applicable when: employment_status == 1
-data["flag_wage_income_skip_pattern"] = np.where(
-    ~(data["employment_status"] == 1) & data["wage_income"].notna(),
-    1,
-    0,
+data["flag_wage_income_skip_pattern"] = make_flag(
+    (~is_blank(data["wage_income"])) & ((~is_blank(data["employment_status"])) & (data["employment_status"] != 1)),
+    is_blank(data["employment_status"]),
 )
 
 # -----------------------------------------------------------------------------
@@ -205,10 +223,9 @@ data["flag_wage_income_skip_pattern"] = np.where(
 # -----------------------------------------------------------------------------
 # WARNING: Python skip-pattern checks use simple applicability conditions and only flag possible routing violations.
 # Applicable when: (age >= 6) && (age <= 24)
-data["flag_school_attendance_skip"] = np.where(
-    ~((data["age"] >= 6) & (data["age"] <= 24)) & data["school_attendance"].notna(),
-    1,
-    0,
+data["flag_school_attendance_skip"] = make_flag(
+    (~is_blank(data["school_attendance"])) & (((~is_blank(data["age"])) & (data["age"] < 6)) | ((~is_blank(data["age"])) & (data["age"] > 24))),
+    is_blank(data["age"]),
 )
 
 # -----------------------------------------------------------------------------
@@ -221,10 +238,9 @@ data["flag_school_attendance_skip"] = np.where(
 # -----------------------------------------------------------------------------
 # WARNING: Python skip-pattern checks use simple applicability conditions and only flag possible routing violations.
 # Applicable when: employment_status != 1
-data["flag_reason_not_working_skip"] = np.where(
-    ~(data["employment_status"] != 1) & data["reason_not_working"].notna(),
-    1,
-    0,
+data["flag_reason_not_working_skip"] = make_flag(
+    (~is_blank(data["reason_not_working"])) & ((~is_blank(data["employment_status"])) & (data["employment_status"] == 1)),
+    is_blank(data["employment_status"]),
 )
 
 # -----------------------------------------------------------------------------
@@ -235,13 +251,26 @@ data["flag_reason_not_working_skip"] = np.where(
 # Citation: DE_WAAL_2011
 # Review requirement: Automatic step
 # -----------------------------------------------------------------------------
-missing_summary = data[["employment_status","wage_income","school_attendance","reason_not_working"]].isna().sum().to_frame("n_missing")
+missing_summary = pd.DataFrame({"n_missing": {
+    "employment_status": int((is_blank(data["employment_status"])).sum()),
+    "wage_income": int((is_blank(data["wage_income"])).sum()),
+    "school_attendance": int((is_blank(data["school_attendance"])).sum()),
+    "reason_not_working": int((is_blank(data["reason_not_working"])).sum()),
+}})
 missing_summary["pct_missing"] = missing_summary["n_missing"] / len(data) * 100
 print(missing_summary)
-data["missing_employment_status"] = np.where(data["employment_status"].isna(), 1, 0)
-data["missing_wage_income"] = np.where(data["wage_income"].isna(), 1, 0)
-data["missing_school_attendance"] = np.where(data["school_attendance"].isna(), 1, 0)
-data["missing_reason_not_working"] = np.where(data["reason_not_working"].isna(), 1, 0)
+data["missing_employment_status"] = make_flag(
+    is_blank(data["employment_status"]),
+)
+data["missing_wage_income"] = make_flag(
+    is_blank(data["wage_income"]),
+)
+data["missing_school_attendance"] = make_flag(
+    is_blank(data["school_attendance"]),
+)
+data["missing_reason_not_working"] = make_flag(
+    is_blank(data["reason_not_working"]),
+)
 
 # -----------------------------------------------------------------------------
 # Step ID: struct_wage_imputation

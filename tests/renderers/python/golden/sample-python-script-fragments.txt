@@ -27,21 +27,35 @@ value_labels.update({
 ---
 data["income"] = data["income"].replace([-98, -99], np.nan)
 ---
-data["flag_age_range"] = np.where(
-    data["age"].notna() & ((data["age"] < 0) | (data["age"] > 120)),
+data["flag_age_range"] = make_flag(
+    (~is_blank(data["age"])) & ((data["age"] < 0) | (data["age"] > 120)),
+    is_blank(data["age"]),
+)
 ---
-data["flag_sex_domain"] = np.where(
-    data["sex"].notna() & ~data["sex"].isin([1, 2, 9]),
+data["flag_sex_domain"] = make_flag(
+    (~is_blank(data["sex"])) & (~data["sex"].isin([1, 2, 9])),
+    is_blank(data["sex"]),
+)
 ---
-income_median = data["income"].median(skipna=True)
-income_mad = (data["income"] - income_median).abs().median(skipna=True) * 1.4826
+income_values = pd.to_numeric(data["income"].mask(is_blank(data["income"])))
+income_n_valid = int(income_values.count())
+income_median = income_values.median()
+income_mad = (income_values - income_median).abs().median() * 1.4826
+income_mad_ok = bool(income_n_valid >= 20 and income_mad > 0)
 ---
-data["flag_income_outlier_mad"] = np.where(
+data["flag_income_outlier_mad"] = make_flag(
+    income_mad_ok & income_values.notna() & ((income_values - income_median).abs() / income_mad > 3.5),
+    income_values.isna() | (not income_mad_ok),
+)
 ---
-missing_summary = data[["income"]].isna().sum().to_frame("n_missing")
+missing_summary = pd.DataFrame({"n_missing": {
+    "income": int((is_blank(data["income"])).sum()),
+}})
 missing_summary["pct_missing"] = missing_summary["n_missing"] / len(data) * 100
 ---
-data["missing_income"] = np.where(data["income"].isna(), 1, 0)
+data["missing_income"] = make_flag(
+    is_blank(data["income"]),
+)
 ---
 # WARNING: IterativeImputer is experimental in scikit-learn and must be reviewed before production use.
 ---
@@ -55,8 +69,10 @@ completed_data_example = data.copy()
 ---
 # WARNING: Python structural-missing checks are rendered as review flags only; values are not recoded or imputed.
 ---
-data["flag_income_structural_missing"] = np.where(
-    (data["employment_status"] != 1) & data["income"].notna(),
+data["flag_income_structural_missing"] = make_flag(
+    (~is_blank(data["income"])) & ((~is_blank(data["employment_status"])) & (data["employment_status"] != 1)),
+    is_blank(data["employment_status"]),
+)
 ---
 # WARNING: Python audit-log support is partial: this section documents review guidance but does not create a separate audit table.
 ---

@@ -101,8 +101,17 @@ describe('all MVP renderers', () => {
       const english = renderer.render(createRendererTestPlan(), 'en')
       const french = renderer.render(createRendererTestPlan(), 'fr')
 
-      expect(executableLines(english.content, renderer.language)).toStrictEqual(
-        executableLines(french.content, renderer.language),
+      // Run-time notes about outliers are printed text, so they are
+      // translated; the statements around them must not change.
+      const statements = (content: string) =>
+        executableLines(content, renderer.language).map((line) =>
+          line.replace(
+            /(message\(|print\(|display |PRINT \/)(["']).*(?:Outliers of|Valeurs aberrantes de).*\2/,
+            '$1<note>',
+          ),
+        )
+      expect(statements(english.content)).toStrictEqual(
+        statements(french.content),
       )
       expect(commentLines(french.content, renderer.language)).not.toStrictEqual(
         commentLines(english.content, renderer.language),

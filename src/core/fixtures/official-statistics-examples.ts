@@ -148,7 +148,7 @@ const capabilityMatrix: RendererCapabilityMatrix<CleaningStepType> = {
   outlier_flag: {
     spss18: {
       status: 'partially_supported',
-      note: 'SPSS v18 output uses transparent review templates for robust flags.',
+      note: 'SPSS v18 robust flags are computed; verify them in SPSS before use.',
     },
     stata14: { status: 'supported' },
     r: { status: 'supported' },

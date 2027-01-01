@@ -21,7 +21,10 @@ export function createCleaningStepsFromRules(
  * limits, so when both are selected the first step stands for the two.
  */
 function combineRangeChecks(steps: CleaningStep[]): CleaningStep[] {
-  const ranges = steps.filter((step) => step.type === 'range_check')
+  // The text-length rule is not a range and stays its own review note.
+  const isRange = (step: CleaningStep) =>
+    step.type === 'range_check' && step.parameters.checkStringLength !== true
+  const ranges = steps.filter(isRange)
 
   if (ranges.length < 2) {
     return steps
@@ -61,7 +64,7 @@ function combineRangeChecks(steps: CleaningStep[]): CleaningStep[] {
       return [combined]
     }
 
-    return step.type === 'range_check' ? [] : [step]
+    return isRange(step) ? [] : [step]
   })
 }
 

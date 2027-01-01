@@ -17,17 +17,25 @@ label values sex sex_lbl
 ---
 mvdecode income, mv(-98 -99)
 ---
-generate byte flag_age_range = !missing(age) & (age < 0 | age > 120)
+generate byte flag_age_range = 0
+replace flag_age_range = . if missing(age)
+replace flag_age_range = 1 if (!missing(age)) & ((age < 0) | (age > 120))
 label variable flag_age_range "Flag: age outside expected range"
 ---
-generate byte flag_sex_domain = !missing(sex) & !inlist(sex, 1, 2, 9)
+generate byte flag_sex_domain = 0
+replace flag_sex_domain = . if missing(sex)
+replace flag_sex_domain = 1 if (!missing(sex)) & (!inlist(sex, 1, 2, 9))
 ---
-quietly summarize income, detail
-scalar income_median = r(p50)
-tempvar absdev_income
-generate double `absdev_income' = abs(income - scalar(income_median))
+tempvar work_value row_order
+generate double `work_value' = income
+quietly count if !missing(`work_value')
+scalar income_n_valid = r(N)
+generate long `row_order' = _n
+sort `work_value'
 ---
-generate byte flag_income_outlier_mad = !missing(income) & scalar(income_mad) > 0 & abs(income - scalar(income_median)) / scalar(income_mad) > 3.5
+generate byte flag_income_outlier_mad = 0
+replace flag_income_outlier_mad = . if (scalar(income_mad_ok) == 0) | (missing(income))
+replace flag_income_outlier_mad = 1 if (scalar(income_mad_ok) == 1) & (!missing(income)) & (abs(income - scalar(income_median)) / scalar(income_mad) > 3.5)
 ---
 misstable summarize income
 generate byte missing_income = missing(income)
@@ -41,7 +49,9 @@ mi impute chained (pmm) income = weight age sex education_level employment_statu
 ---
 * WARNING: Stata structural-missing checks are rendered as review flags only; values are not recoded or imputed.
 ---
-generate byte flag_income_structural_missing = (employment_status != 1) & !missing(income)
+generate byte flag_income_structural_missing = 0
+replace flag_income_structural_missing = . if missing(employment_status)
+replace flag_income_structural_missing = 1 if (!missing(income)) & ((!missing(employment_status)) & (employment_status != 1))
 ---
 * WARNING: Stata audit-log support is partial: this section documents review guidance but does not create a separate audit table.
 ---

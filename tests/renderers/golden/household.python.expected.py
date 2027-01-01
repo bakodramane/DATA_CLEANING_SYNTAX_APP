@@ -22,6 +22,11 @@ from sklearn.impute import IterativeImputer
 
 # Expected input: a pandas DataFrame named data.
 
+# Flag values: 1 = breach, 0 = pass, missing = the record cannot be assessed.
+# Count breaches with == 1. The denominator is the records whose flag is not missing.
+# Missingness indicators and missing-identifier flags are always 1 or 0.
+# Skip and structural checks do not test whether a value is blank although required.
+
 # Output names created by this script (name: step; source variables):
 # - flag_age_range: household_age_range; age
 # - flag_income_range: household_income_range; income
@@ -29,12 +34,16 @@ from sklearn.impute import IterativeImputer
 # - flag_sex_domain: household_sex_domain; sex
 # - flag_education_domain: household_sex_domain; education
 # - flag_household_id_dupid: household_duplicate_id; household_id
+# - flag_household_id_misid: household_duplicate_id; household_id
 # - dupkey_household_id: household_duplicate_id; household_id
 # - income_q1: household_income_outlier; income
 # - income_q3: household_income_outlier; income
 # - income_iqr: household_income_outlier; income
 # - income_lower_tukey: household_income_outlier; income
 # - income_upper_tukey: household_income_outlier; income
+# - income_values: household_income_outlier; income
+# - income_n_valid: household_income_outlier; income
+# - income_tukey_ok: household_income_outlier; income
 # - flag_income_outlier_tukey: household_income_outlier; income
 # - missing_age: household_missingness; age
 # - missing_sex: household_missingness; sex
@@ -49,7 +58,23 @@ from sklearn.impute import IterativeImputer
 # - summary_report_variables: temporary object
 # - value_labels: temporary object
 # - variable_labels: temporary object
+# - is_blank: temporary object
+# - make_flag: temporary object
 # Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
+# Empty and space-only text counts as missing.
+def is_blank(series):
+    blank = series.isna()
+    if not pd.api.types.is_numeric_dtype(series):
+        blank = blank | series.astype(str).str.strip().eq("")
+    return blank
+
+def make_flag(breach, unassessed=None):
+    flag = pd.Series(0, index=breach.index, dtype="Int8")
+    if unassessed is not None:
+        flag[unassessed] = pd.NA
+    flag[breach] = 1
+    return flag
 
 # -----------------------------------------------------------------------------
 # Step ID: household_variable_labels
@@ -124,10 +149,9 @@ data["income"] = data["income"].replace([-98, -99], np.nan)
 # Citation: DE_WAAL_2011
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
-data["flag_age_range"] = np.where(
-    data["age"].notna() & ((data["age"] < 0) | (data["age"] > 120)),
-    1,
-    0,
+data["flag_age_range"] = make_flag(
+    (~is_blank(data["age"])) & ((data["age"] < 0) | (data["age"] > 120)),
+    is_blank(data["age"]),
 )
 
 # -----------------------------------------------------------------------------
@@ -138,15 +162,13 @@ data["flag_age_range"] = np.where(
 # Citation: DE_WAAL_2011
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
-data["flag_income_range"] = np.where(
-    data["income"].notna() & ((data["income"] < 0)),
-    1,
-    0,
+data["flag_income_range"] = make_flag(
+    (~is_blank(data["income"])) & (data["income"] < 0),
+    is_blank(data["income"]),
 )
-data["flag_weight_range"] = np.where(
-    data["weight"].notna() & ((data["weight"] < 0)),
-    1,
-    0,
+data["flag_weight_range"] = make_flag(
+    (~is_blank(data["weight"])) & (data["weight"] < 0),
+    is_blank(data["weight"]),
 )
 
 # -----------------------------------------------------------------------------
@@ -157,15 +179,13 @@ data["flag_weight_range"] = np.where(
 # Citation: DE_WAAL_2011
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
-data["flag_sex_domain"] = np.where(
-    data["sex"].notna() & ~data["sex"].isin([1, 2, 9]),
-    1,
-    0,
+data["flag_sex_domain"] = make_flag(
+    (~is_blank(data["sex"])) & (~data["sex"].isin([1, 2, 9])),
+    is_blank(data["sex"]),
 )
-data["flag_education_domain"] = np.where(
-    data["education"].notna() & ~data["education"].isin([0, 1, 2, 3, 9]),
-    1,
-    0,
+data["flag_education_domain"] = make_flag(
+    (~is_blank(data["education"])) & (~data["education"].isin([0, 1, 2, 3, 9])),
+    is_blank(data["education"]),
 )
 
 # -----------------------------------------------------------------------------
@@ -177,11 +197,13 @@ data["flag_education_domain"] = np.where(
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
 # Duplicate identifier checks tag records; no records are deleted.
+data["flag_household_id_misid"] = make_flag(
+    is_blank(data["household_id"]),
+)
 dupkey_household_id = ["household_id"]
-data["flag_household_id_dupid"] = np.where(
-    data[dupkey_household_id].notna().all(axis=1) & data.duplicated(subset=dupkey_household_id, keep=False),
-    1,
-    0,
+data["flag_household_id_dupid"] = make_flag(
+    data.duplicated(subset=dupkey_household_id, keep=False) & ~(is_blank(data["household_id"])),
+    is_blank(data["household_id"]),
 )
 
 # -----------------------------------------------------------------------------
@@ -192,15 +214,20 @@ data["flag_household_id_dupid"] = np.where(
 # Citation: DE_WAAL_2011
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
-income_q1 = data["income"].quantile(0.25)
-income_q3 = data["income"].quantile(0.75)
+# Outliers of income need at least 20 valid values and a spread above zero.
+income_values = pd.to_numeric(data["income"].mask(is_blank(data["income"])))
+income_n_valid = int(income_values.count())
+income_q1 = income_values.quantile(0.25)
+income_q3 = income_values.quantile(0.75)
 income_iqr = income_q3 - income_q1
 income_lower_tukey = income_q1 - 1.5 * income_iqr
 income_upper_tukey = income_q3 + 1.5 * income_iqr
-data["flag_income_outlier_tukey"] = np.where(
-    data["income"].notna() & ((data["income"] < income_lower_tukey) | (data["income"] > income_upper_tukey)),
-    1,
-    0,
+income_tukey_ok = bool(income_n_valid >= 20 and income_iqr > 0)
+if not income_tukey_ok:
+    print("Outliers of income not assessed: fewer than 20 valid values or zero spread. The flag is missing for every record.")
+data["flag_income_outlier_tukey"] = make_flag(
+    income_tukey_ok & income_values.notna() & ((income_values < income_lower_tukey) | (income_values > income_upper_tukey)),
+    income_values.isna() | (not income_tukey_ok),
 )
 
 # -----------------------------------------------------------------------------
@@ -211,13 +238,26 @@ data["flag_income_outlier_tukey"] = np.where(
 # Citation: DE_WAAL_2011
 # Review requirement: Automatic step
 # -----------------------------------------------------------------------------
-missing_summary = data[["age","sex","education","income"]].isna().sum().to_frame("n_missing")
+missing_summary = pd.DataFrame({"n_missing": {
+    "age": int((is_blank(data["age"])).sum()),
+    "sex": int((is_blank(data["sex"])).sum()),
+    "education": int((is_blank(data["education"])).sum()),
+    "income": int((is_blank(data["income"])).sum()),
+}})
 missing_summary["pct_missing"] = missing_summary["n_missing"] / len(data) * 100
 print(missing_summary)
-data["missing_age"] = np.where(data["age"].isna(), 1, 0)
-data["missing_sex"] = np.where(data["sex"].isna(), 1, 0)
-data["missing_education"] = np.where(data["education"].isna(), 1, 0)
-data["missing_income"] = np.where(data["income"].isna(), 1, 0)
+data["missing_age"] = make_flag(
+    is_blank(data["age"]),
+)
+data["missing_sex"] = make_flag(
+    is_blank(data["sex"]),
+)
+data["missing_education"] = make_flag(
+    is_blank(data["education"]),
+)
+data["missing_income"] = make_flag(
+    is_blank(data["income"]),
+)
 
 # -----------------------------------------------------------------------------
 # Step ID: household_income_imputation

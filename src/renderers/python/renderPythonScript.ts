@@ -4,12 +4,18 @@ import type {
   SurveyVariable,
   StepRequiringAdaptation,
 } from '../../core'
-import { isDesignVariable, stepCondition } from '../../core'
+import { isDesignVariable, stepCondition, untestedChecks } from '../../core'
 import { renderAdaptationNote, translateCondition } from '../conditions'
+import {
+  createMissingTests,
+  joinTests,
+  type MissingTests,
+} from '../missingness'
 import {
   createOutputNames,
   renderOutputNames,
   type OutputNames,
+  type VariableNameKind,
 } from '../outputNames'
 import { rendererComment, rendererWarning, type LanguageCode } from '../../i18n'
 import {
@@ -27,6 +33,9 @@ import {
   numberParameter,
   selectsStructuralMissing,
   unique,
+  createsIndicators,
+  renderFlagGuide,
+  unassessed,
 } from '../helpers'
 import type {
   RenderedScript,
@@ -52,6 +61,8 @@ interface RenderContext {
   requiresAdaptation: StepRequiringAdaptation[]
   commentLanguage: LanguageCode
   names: OutputNames
+  tests: MissingTests
+  usesFlags: boolean
 }
 
 export function renderPythonScript(
@@ -67,9 +78,19 @@ export function renderPythonScript(
     requiresAdaptation: [],
     commentLanguage: options.language ?? 'en',
     names: createOutputNames(cleaningPlan, options.dataFrameName),
+    tests: undefined as unknown as MissingTests,
+    usesFlags: false,
   }
 
+  context.tests = createMissingTests('python', {
+    variables: context.variablesByName,
+    names: context.names,
+    language: context.commentLanguage,
+    dataFrameName: context.dataFrameName,
+    warnings: context.warnings,
+  })
   const body = cleaningPlan.steps.map((step) => renderStep(step, context))
+  const helpers = context.usesFlags ? flagHelper(context) : []
   const sections = [
     renderPythonTitleBlock(
       cleaningPlan,
@@ -77,7 +98,10 @@ export function renderPythonScript(
       context.commentLanguage,
     ),
     renderPythonPackageSection(dataFrameName, context.commentLanguage),
+    renderFlagGuide(context.commentLanguage, '== 1', pythonComment),
     renderOutputNames(context.names, context.commentLanguage, pythonComment),
+    context.tests.preamble().join('\n'),
+    helpers.join('\n'),
     ...body,
   ]
 
@@ -243,19 +267,60 @@ function renderMissingValueDeclarations(
   return lines.join('\n')
 }
 
+function flagHelper(context: RenderContext): string[] {
+  return [
+    `def ${context.names.scratch('make_flag')}(breach, unassessed=None):`,
+    '    flag = pd.Series(0, index=breach.index, dtype="Int8")',
+    '    if unassessed is not None:',
+    '        flag[unassessed] = pd.NA',
+    '    flag[breach] = 1',
+    '    return flag',
+  ]
+}
+
+/** The flag rule: a certain breach is 1, else missing if unassessable. */
+function flagLines(
+  context: RenderContext,
+  flag: string,
+  breach: string,
+  unassessed?: string,
+): string[] {
+  context.usesFlags = true
+  const helper = context.names.scratch('make_flag')
+
+  return [
+    `${context.dataFrameName}[${quotePythonString(flag)}] = ${helper}(`,
+    `    ${breach},`,
+    ...(unassessed ? [`    ${unassessed},`] : []),
+    ')',
+  ]
+}
+
 function renderRangeCheck(step: CleaningStep, context: RenderContext): string {
   const lines = [renderPythonStepComment(step, context.commentLanguage)]
+  const untested = untestedChecks(step, context.variablesByName)
 
   findStepVariables(step, context.variablesByName).forEach((variable) => {
+    const problem = untested.find((entry) => entry.variable === variable.name)
+
+    if (problem) {
+      lines.push(
+        ...renderAdaptationNote(
+          context,
+          step.id,
+          { status: 'requires_adaptation', text: '', problem },
+          pythonComment,
+        ),
+      )
+      return
+    }
+
     const min = numberOrStringParameter(step, 'min') ?? variable.validRange?.min
     const max = numberOrStringParameter(step, 'max') ?? variable.validRange?.max
+    const series = `${context.dataFrameName}[${quotePythonString(variable.name)}]`
     const conditions = [
-      min !== undefined
-        ? `(${context.dataFrameName}[${quotePythonString(variable.name)}] < ${formatPythonValue(min)})`
-        : undefined,
-      max !== undefined
-        ? `(${context.dataFrameName}[${quotePythonString(variable.name)}] > ${formatPythonValue(max)})`
-        : undefined,
+      min !== undefined ? `${series} < ${formatPythonValue(min)}` : undefined,
+      max !== undefined ? `${series} > ${formatPythonValue(max)}` : undefined,
     ].filter((condition): condition is string => Boolean(condition))
 
     if (conditions.length === 0) {
@@ -267,13 +332,16 @@ function renderRangeCheck(step: CleaningStep, context: RenderContext): string {
       return
     }
 
-    const series = `${context.dataFrameName}[${quotePythonString(variable.name)}]`
     lines.push(
-      `${context.dataFrameName}[${quotePythonString(context.names.forVariable('range', step, variable.name))}] = np.where(`,
-      `    ${series}.notna() & (${conditions.join(' | ')}),`,
-      '    1,',
-      '    0,',
-      ')',
+      ...flagLines(
+        context,
+        context.names.forVariable('range', step, variable.name),
+        joinTests('python', 'and', [
+          context.tests.present(variable.name),
+          joinTests('python', 'or', conditions),
+        ]),
+        context.tests.missing(variable.name),
+      ),
     )
   })
 
@@ -295,13 +363,16 @@ function renderDomainCheck(step: CleaningStep, context: RenderContext): string {
       return
     }
 
-    const series = `${context.dataFrameName}[${quotePythonString(variable.name)}]`
     lines.push(
-      `${context.dataFrameName}[${quotePythonString(context.names.forVariable('domain', step, variable.name))}] = np.where(`,
-      `    ${series}.notna() & ~${series}.isin(${formatPythonList(allowedValues)}),`,
-      '    1,',
-      '    0,',
-      ')',
+      ...flagLines(
+        context,
+        context.names.forVariable('domain', step, variable.name),
+        joinTests('python', 'and', [
+          context.tests.present(variable.name),
+          `~${context.dataFrameName}[${quotePythonString(variable.name)}].isin(${formatPythonList(allowedValues)})`,
+        ]),
+        context.tests.missing(variable.name),
+      ),
     )
   })
 
@@ -332,6 +403,18 @@ function renderOutlierFlag(step: CleaningStep, context: RenderContext): string {
       return
     }
 
+    lines.push(
+      ...untestedChecks(step, context.variablesByName)
+        .filter((problem) => problem.variable === variable.name)
+        .flatMap((problem) =>
+          renderAdaptationNote(
+            context,
+            step.id,
+            { status: 'requires_adaptation', text: '', problem },
+            pythonComment,
+          ),
+        ),
+    )
     const message = `Outlier method "${method}" is not supported by the current Python renderer; no deletion, capping, or winsorisation code was generated.`
     context.warnings.push(`Step "${step.id}": ${message}`)
     lines.push(pythonComment(rendererWarning(context.commentLanguage, message)))
@@ -380,24 +463,31 @@ function renderStructuralMissingCheck(
 
   const condition = resolved.text
 
-  const translatedCondition = translateCondition(
-    resolved.condition,
-    'python',
-    context.variablesByName,
-    context.dataFrameName,
-  )
-
   lines.push(
     pythonComment(
       rendererComment(context.commentLanguage, 'comment.structuralCondition', {
         condition,
       }),
     ),
-    `${context.dataFrameName}[${quotePythonString(context.names.forVariable('structural_missing', step, targetVariable.name))}] = np.where(`,
-    `    (${translatedCondition}) & ${context.dataFrameName}[${quotePythonString(targetVariable.name)}].notna(),`,
-    '    1,',
-    '    0,',
-    ')',
+    ...flagLines(
+      context,
+      context.names.forVariable(
+        'structural_missing',
+        step,
+        targetVariable.name,
+      ),
+      joinTests('python', 'and', [
+        context.tests.present(targetVariable.name),
+        translateCondition(
+          resolved.condition,
+          true,
+          'python',
+          context.tests,
+          context.dataFrameName,
+        ),
+      ]),
+      unassessed(context, 'python', resolved.condition),
+    ),
   )
 
   return lines.join('\n')
@@ -443,24 +533,27 @@ function renderSkipPatternCheck(
 
   const condition = resolved.text
 
-  const translatedCondition = translateCondition(
-    resolved.condition,
-    'python',
-    context.variablesByName,
-    context.dataFrameName,
-  )
-
   lines.push(
     pythonComment(
       rendererComment(context.commentLanguage, 'comment.applicableWhen', {
         condition,
       }),
     ),
-    `${context.dataFrameName}[${quotePythonString(context.names.forVariable('skip_pattern', step, targetVariable.name))}] = np.where(`,
-    `    ~(${translatedCondition}) & ${context.dataFrameName}[${quotePythonString(targetVariable.name)}].notna(),`,
-    '    1,',
-    '    0,',
-    ')',
+    ...flagLines(
+      context,
+      context.names.forVariable('skip_pattern', step, targetVariable.name),
+      joinTests('python', 'and', [
+        context.tests.present(targetVariable.name),
+        translateCondition(
+          resolved.condition,
+          false,
+          'python',
+          context.tests,
+          context.dataFrameName,
+        ),
+      ]),
+      unassessed(context, 'python', resolved.condition),
+    ),
   )
 
   return lines.join('\n')
@@ -496,24 +589,24 @@ function renderConsistencyCheck(
 
   const condition = resolved.text
 
-  const translatedCondition = translateCondition(
-    resolved.condition,
-    'python',
-    context.variablesByName,
-    context.dataFrameName,
-  )
-
   lines.push(
     pythonComment(
       rendererComment(context.commentLanguage, 'comment.flagCondition', {
         condition,
       }),
     ),
-    `${context.dataFrameName}[${quotePythonString(context.names.forStep('consistency', step))}] = np.where(`,
-    `    ${translatedCondition},`,
-    '    1,',
-    '    0,',
-    ')',
+    ...flagLines(
+      context,
+      context.names.forStep('consistency', step),
+      translateCondition(
+        resolved.condition,
+        true,
+        'python',
+        context.tests,
+        context.dataFrameName,
+      ),
+      unassessed(context, 'python', resolved.condition),
+    ),
   )
 
   return lines.join('\n')
@@ -537,16 +630,25 @@ function renderDuplicateIdCheck(
   const flag = context.names.forStep('duplicate', step)
   const key = context.names.forStep('duplicate_python_key', step)
 
+  const missingId = context.names.forStep('missing_id', step)
+  const anyBlank = joinTests(
+    'python',
+    'or',
+    variableNames.map(context.tests.missing),
+  )
+
   lines.push(
     pythonComment(
       rendererComment(context.commentLanguage, 'comment.duplicateNoDelete'),
     ),
+    ...flagLines(context, missingId, anyBlank),
     `${key} = [${variableNames.map(quotePythonString).join(', ')}]`,
-    `${context.dataFrameName}[${quotePythonString(flag)}] = np.where(`,
-    `    ${context.dataFrameName}[${key}].notna().all(axis=1) & ${context.dataFrameName}.duplicated(subset=${key}, keep=False),`,
-    '    1,',
-    '    0,',
-    ')',
+    ...flagLines(
+      context,
+      flag,
+      `${context.dataFrameName}.duplicated(subset=${key}, keep=False) & ~(${anyBlank})`,
+      anyBlank,
+    ),
   )
 
   return lines.join('\n')
@@ -557,20 +659,30 @@ function renderMissingnessDiagnosis(
   context: RenderContext,
 ): string {
   const variables = findStepVariables(step, context.variablesByName)
-  const variableNames = variables.map((variable) => variable.name)
   const summary = context.names.scratch('missing_summary')
   const lines = [
     renderPythonStepComment(step, context.commentLanguage),
-    `${summary} = ${context.dataFrameName}[${JSON.stringify(variableNames)}].isna().sum().to_frame("n_missing")`,
+    `${summary} = pd.DataFrame({"n_missing": {`,
+    ...variables.map(
+      (variable) =>
+        `    ${quotePythonString(variable.name)}: int((${context.tests.missing(variable.name)}).sum()),`,
+    ),
+    '}})',
     `${summary}["pct_missing"] = ${summary}["n_missing"] / len(${context.dataFrameName}) * 100`,
     `print(${summary})`,
   ]
 
-  variables.forEach((variable) => {
-    lines.push(
-      `${context.dataFrameName}[${quotePythonString(context.names.forVariable('missing_indicator', step, variable.name))}] = np.where(${context.dataFrameName}[${quotePythonString(variable.name)}].isna(), 1, 0)`,
-    )
-  })
+  if (createsIndicators(step)) {
+    variables.forEach((variable) => {
+      lines.push(
+        ...flagLines(
+          context,
+          context.names.forVariable('missing_indicator', step, variable.name),
+          context.tests.missing(variable.name),
+        ),
+      )
+    })
+  }
 
   return lines.join('\n')
 }
@@ -726,29 +838,84 @@ function renderSummaryReport(
   return lines.join('\n')
 }
 
+function outlierValues(
+  step: CleaningStep,
+  variable: SurveyVariable,
+  context: RenderContext,
+) {
+  const name = (kind: VariableNameKind) =>
+    context.names.forVariable(kind, step, variable.name)
+  const values = name('values')
+  const count = name('n_valid')
+  const series = `${context.dataFrameName}[${quotePythonString(variable.name)}]`
+
+  return {
+    name,
+    values,
+    count,
+    lines: [
+      pythonComment(
+        rendererComment(context.commentLanguage, 'outlier.rule', {
+          variable: variable.name,
+        }),
+      ),
+      `${values} = pd.to_numeric(${series}.mask(${context.tests.missing(variable.name)}))`,
+      `${count} = int(${values}.count())`,
+    ],
+  }
+}
+
+function outlierFlagLines(
+  context: RenderContext,
+  variable: SurveyVariable,
+  flag: string,
+  values: string,
+  ok: string,
+  outside: string,
+): string[] {
+  const note = rendererComment(context.commentLanguage, 'outlier.notAssessed', {
+    variable: variable.name,
+  })
+
+  return [
+    `if not ${ok}:`,
+    `    print(${quotePythonString(note)})`,
+    ...flagLines(
+      context,
+      flag,
+      `${ok} & ${values}.notna() & (${outside})`,
+      `${values}.isna() | (not ${ok})`,
+    ),
+  ]
+}
+
 function renderTukeyOutlier(
   step: CleaningStep,
   variable: SurveyVariable,
   context: RenderContext,
 ): string[] {
   const multiplier = numberParameter(step, 'multiplier') ?? 1.5
-  const series = `${context.dataFrameName}[${quotePythonString(variable.name)}]`
-  const [q1, q3, iqr, lower, upper] = (
-    ['q1', 'q3', 'iqr', 'lower', 'upper'] as const
-  ).map((kind) => context.names.forVariable(kind, step, variable.name))
-  const flag = `${context.dataFrameName}[${quotePythonString(context.names.forVariable('tukey', step, variable.name))}]`
+  const { name, values, count, lines } = outlierValues(step, variable, context)
+  const [q1, q3, iqr, lower, upper, ok] = (
+    ['q1', 'q3', 'iqr', 'lower', 'upper', 'tukey_ok'] as const
+  ).map(name)
 
   return [
-    `${q1} = ${series}.quantile(0.25)`,
-    `${q3} = ${series}.quantile(0.75)`,
+    ...lines,
+    `${q1} = ${values}.quantile(0.25)`,
+    `${q3} = ${values}.quantile(0.75)`,
     `${iqr} = ${q3} - ${q1}`,
     `${lower} = ${q1} - ${multiplier} * ${iqr}`,
     `${upper} = ${q3} + ${multiplier} * ${iqr}`,
-    `${flag} = np.where(`,
-    `    ${series}.notna() & ((${series} < ${lower}) | (${series} > ${upper})),`,
-    '    1,',
-    '    0,',
-    ')',
+    `${ok} = bool(${count} >= 20 and ${iqr} > 0)`,
+    ...outlierFlagLines(
+      context,
+      variable,
+      context.names.forVariable('tukey', step, variable.name),
+      values,
+      ok,
+      `(${values} < ${lower}) | (${values} > ${upper})`,
+    ),
   ]
 }
 
@@ -758,18 +925,23 @@ function renderMadOutlier(
   context: RenderContext,
 ): string[] {
   const threshold = numberParameter(step, 'threshold') ?? 3.5
-  const series = `${context.dataFrameName}[${quotePythonString(variable.name)}]`
-  const median = context.names.forVariable('median', step, variable.name)
-  const mad = context.names.forVariable('mad_value', step, variable.name)
-  const flag = `${context.dataFrameName}[${quotePythonString(context.names.forVariable('mad', step, variable.name))}]`
+  const { name, values, count, lines } = outlierValues(step, variable, context)
+  const [median, mad, ok] = (['median', 'mad_value', 'mad_ok'] as const).map(
+    name,
+  )
 
   return [
-    `${median} = ${series}.median(skipna=True)`,
-    `${mad} = (${series} - ${median}).abs().median(skipna=True) * 1.4826`,
-    `${flag} = np.where(`,
-    `    ${series}.notna() & (${mad} > 0) & ((${series} - ${median}).abs() / ${mad} > ${threshold}),`,
-    '    1,',
-    '    0,',
-    ')',
+    ...lines,
+    `${median} = ${values}.median()`,
+    `${mad} = (${values} - ${median}).abs().median() * 1.4826`,
+    `${ok} = bool(${count} >= 20 and ${mad} > 0)`,
+    ...outlierFlagLines(
+      context,
+      variable,
+      context.names.forVariable('mad', step, variable.name),
+      values,
+      ok,
+      `(${values} - ${median}).abs() / ${mad} > ${threshold}`,
+    ),
   ]
 }

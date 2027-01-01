@@ -1,6 +1,10 @@
 import type { CleaningPlan, CleaningStep } from '../cleaning-plan'
 import type { SurveyVariable } from '../models'
-import { checkCondition, type ConditionProblem } from './checkCondition'
+import {
+  checkCondition,
+  valueKind,
+  type ConditionProblem,
+} from './checkCondition'
 import type { Condition } from './condition'
 import { parseCondition } from './parseCondition'
 
@@ -53,7 +57,10 @@ export function stepCondition(
       : variableConditions(step, variables.get(step.variables[0]))
 
   if (texts.length === 0) {
-    return { status: 'none' }
+    // A consistency check without a condition tests nothing.
+    return step.type === 'consistency_check'
+      ? adaptation('', { code: 'no_condition' })
+      : { status: 'none' }
   }
 
   const text = texts
@@ -88,6 +95,16 @@ export function stepsRequiringAdaptation(
   )
 
   return plan.steps.flatMap((step) => {
+    const untested = untestedChecks(step, variables).map((problem) => ({
+      stepId: step.id,
+      text: '',
+      problem,
+    }))
+
+    if (untested.length > 0) {
+      return untested
+    }
+
     const result = stepCondition(step, variables)
 
     return result.status === 'requires_adaptation'
@@ -108,9 +125,69 @@ export function conditionProblemMessage(
     declared_missing_code: `it tests a declared missing code of "${variable}"`,
     unsafe_text: `a quoted value compared with "${variable}" contains unsupported characters`,
     several_conditions: 'the variable has several different conditions',
+    no_condition: 'no condition is given',
+    length_not_tested: `the text length of "${variable}" is not tested`,
+    limits_not_numeric: `the limits of "${variable}" can only be tested on numbers`,
+    unsupported_method: `the outlier method for "${variable}" is not supported`,
+  }
+  const subject = [
+    'length_not_tested',
+    'limits_not_numeric',
+    'unsupported_method',
+  ].includes(problem.code)
+    ? 'Step'
+    : 'Condition of step'
+
+  return `${subject} "${stepId}" requires adaptation: ${reasons[problem.code]}. No check was generated.`
+}
+
+const OUTLIER_METHODS = ['tukey', 'tukey_fences', 'mad', 'mad_robust']
+
+/**
+ * Range and outlier steps that would test nothing, or not what they say, for
+ * one of their variables.
+ */
+export function untestedChecks(
+  step: CleaningStep,
+  variables: ReadonlyMap<string, SurveyVariable>,
+): ConditionProblem[] {
+  if (step.type !== 'range_check' && step.type !== 'outlier_flag') {
+    return []
   }
 
-  return `Condition of step "${stepId}" requires adaptation: ${reasons[problem.code]}. No check was generated.`
+  return step.variables.flatMap((name): ConditionProblem[] => {
+    const variable = variables.get(name)
+
+    if (!variable) {
+      return []
+    }
+
+    if (step.type === 'outlier_flag') {
+      const method = String(step.parameters.method ?? 'tukey')
+        .trim()
+        .toLowerCase()
+        .replaceAll(' ', '_')
+        .replaceAll('-', '_')
+
+      return OUTLIER_METHODS.includes(method)
+        ? []
+        : [{ code: 'unsupported_method', variable: name }]
+    }
+
+    if (step.parameters.checkStringLength === true) {
+      return [{ code: 'length_not_tested', variable: name }]
+    }
+
+    const limits = [
+      step.parameters.min ?? variable.validRange?.min,
+      step.parameters.max ?? variable.validRange?.max,
+    ].filter((limit) => limit !== undefined && limit !== null)
+
+    return valueKind(variable) === 'text' ||
+      limits.some((limit) => typeof limit !== 'number')
+      ? [{ code: 'limits_not_numeric', variable: name }]
+      : []
+  })
 }
 
 function adaptation(text: string, problem: ConditionProblem): StepCondition {

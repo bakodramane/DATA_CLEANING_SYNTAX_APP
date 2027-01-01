@@ -30,10 +30,26 @@ const STATISTICS = {
   upper: ['_upper_tukey', '_up'],
   median: ['_median', '_med'],
   mad_value: ['_mad', '_mad'],
+  values: ['_values', '_val'],
+  n_valid: ['_n_valid', '_n'],
+  tukey_ok: ['_tukey_ok', '_tok'],
+  mad_ok: ['_mad_ok', '_mok'],
 } as const
 
 /** Working objects that each step of a kind can reuse. */
 export type ScratchName =
+  | 'is_blank'
+  | 'make_flag'
+  | 'row_order'
+  | 'work_group'
+  | 'work_copies'
+  | 'work_valid'
+  | 'work_value'
+  | 'work_position'
+  | 'work_low'
+  | 'work_high'
+  | 'work_low_all'
+  | 'work_high_all'
   | 'data_for_imputation'
   | 'imputation_data'
   | 'imputation_variables'
@@ -60,6 +76,7 @@ export type StepNameKind =
   | 'duplicate_last'
   | 'duplicate_r_key'
   | 'duplicate_python_key'
+  | 'missing_id'
   | 'mice_fit'
   | 'completed_data'
 
@@ -89,6 +106,8 @@ export interface OutputNames {
     variable: string,
   ) => string
   forStep: (kind: StepNameKind, step: CleaningStep) => string
+  /** A name tied to a variable rather than to a step. */
+  forData: (kind: 'stata_missing', variable: string) => string
   scratch: (name: ScratchName) => string
   /** The names handed out so far, in plan order. */
   used: () => ListedName[]
@@ -108,6 +127,18 @@ export function createOutputNames(
   const known = new Set(plan.variables.map(({ name }) => name))
   plan.steps.forEach((step, index) => requestStep(step, index, known, request))
   requestScratch(dataFrameName, request)
+  plan.variables.forEach(({ name }) =>
+    request({
+      key: `stata_missing||${name}`,
+      base: `miss_${clean(name)}`,
+      prefix: 'miss_',
+      stem: clean(name),
+      tail: '',
+      // Local macro names are limited to 31 characters.
+      max: 31,
+      variables: [name],
+    }),
+  )
 
   const assigned = assign(
     [...requests.values()],
@@ -130,6 +161,7 @@ export function createOutputNames(
     forVariable: (kind, step, variable) =>
       take(`${kind}|${stepKey(step)}|${variable}`),
     forStep: (kind, step) => take(`${kind}|${stepKey(step)}|`),
+    forData: (kind, variable) => take(`${kind}||${variable}`),
     scratch: (name) => take(`scratch|${name}`),
     used: () =>
       [...requests.values()]
@@ -159,7 +191,9 @@ export function renderOutputNames(
     ...entries.map(({ name, stepId, variables }) => {
       const source = stepId
         ? `${stepId}; ${variables.join(', ')}`
-        : rendererComment(language, 'names.temporary')
+        : [rendererComment(language, 'names.temporary'), ...variables].join(
+            '; ',
+          )
 
       return comment(`- ${name}: ${sanitizeCommentText(source)}`)
     }),
@@ -252,6 +286,9 @@ function requestStep(
         if (method === 'mad' || method === 'mad_robust') {
           statistic('median', variable)
           statistic('mad_value', variable)
+          statistic('values', variable)
+          statistic('n_valid', variable)
+          statistic('mad_ok', variable)
           forVariable(
             'absdev',
             variable,
@@ -268,6 +305,9 @@ function requestStep(
           statistic('iqr', variable)
           statistic('lower', variable)
           statistic('upper', variable)
+          statistic('values', variable)
+          statistic('n_valid', variable)
+          statistic('tukey_ok', variable)
           flagFor('tukey', variable)
         }
       })
@@ -288,6 +328,13 @@ function requestStep(
       forStep('duplicate', full, 'flag_', keys, '_dupid')
       forStep('duplicate_first', `${full}_first`, 'flag_', keys, '_first')
       forStep('duplicate_last', `${full}_last`, 'flag_', keys, '_last')
+      forStep(
+        'missing_id',
+        stepFlagName(step, 'missing_id'),
+        'flag_',
+        keys,
+        '_misid',
+      )
       forStep('duplicate_r_key', `${full}_key`, '', keys, '_key')
       forStep(
         'duplicate_python_key',
@@ -337,6 +384,18 @@ function requestScratch(
     'summary_report_variables',
     'value_labels',
     'variable_labels',
+    'is_blank',
+    'make_flag',
+    'row_order',
+    'work_group',
+    'work_copies',
+    'work_valid',
+    'work_value',
+    'work_position',
+    'work_low',
+    'work_high',
+    'work_low_all',
+    'work_high_all',
   ]
 
   names.forEach((name) => {

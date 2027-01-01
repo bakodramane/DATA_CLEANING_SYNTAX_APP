@@ -89,31 +89,25 @@ describe('a condition that cannot be executed', () => {
 describe('translations', () => {
   const condition =
     'employed in (1, 2) and not (town == "Dakar" or hours missing)'
-  const line = (language: number, text: string) => {
-    const script = render(buildPlan(dictionary(text)))[language]
-    return script.content
-      .split('\n')
-      .find(
-        (candidate) =>
-          !/^\s*(#|\*)/.test(candidate) &&
-          /(flag_hours_skip_pattern|~\(|!\(|NOT \().*hours/.test(candidate),
-      )!
-  }
+  const code = (language: number) =>
+    render(buildPlan(dictionary(condition)))[language].content
 
+  // A skip flag needs the condition to be certainly false: each comparison is
+  // reversed on present values, and no comparison is negated.
   it('brackets every part with the operators of each language', () => {
     // Order of TARGET_LANGUAGES: spss18, stata14, r, python.
     expect(TARGET_LANGUAGES).toEqual(['spss18', 'stata14', 'r', 'python'])
-    expect(line(0, condition)).toContain(
-      'NOT (((employed = 1) OR (employed = 2)) AND (NOT ((town = "Dakar") OR (MISSING(hours)))))',
+    expect(code(0)).toContain(
+      '(((NOT MISSING(employed)) AND (employed <> 1) AND (employed <> 2)) OR (((NOT (RTRIM(town) = "")) AND (town = "Dakar")) OR (MISSING(hours))))',
     )
-    expect(line(1, condition)).toContain(
-      '!(((employed == 1) | (employed == 2)) & (!((town == "Dakar") | (missing(hours)))))',
+    expect(code(1)).toContain(
+      '(((!missing(employed)) & (employed != 1) & (employed != 2)) | (((!(trim(town) == "")) & (town == "Dakar")) | (missing(hours))))',
     )
-    expect(line(2, condition)).toContain(
-      '!(((data$employed == 1) | (data$employed == 2)) & (!((data$town == "Dakar") | (is.na(data$hours)))))',
+    expect(code(2)).toContain(
+      '(((!is_blank(data$employed)) & (data$employed != 1) & (data$employed != 2)) | (((!is_blank(data$town)) & (data$town == "Dakar")) | (is_blank(data$hours))))',
     )
-    expect(line(3, condition)).toContain(
-      '~(((data["employed"] == 1) | (data["employed"] == 2)) & (~((data["town"] == "Dakar") | (data["hours"].isna()))))',
+    expect(code(3)).toContain(
+      '(((~is_blank(data["employed"])) & (data["employed"] != 1) & (data["employed"] != 2)) | (((~is_blank(data["town"])) & (data["town"] == "Dakar")) | (is_blank(data["hours"]))))',
     )
   })
 })

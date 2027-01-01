@@ -5,12 +5,23 @@ import type {
   VariableValue,
   StepRequiringAdaptation,
 } from '../../core'
-import { isDesignVariable, stepCondition, valueKind } from '../../core'
+import {
+  isDesignVariable,
+  stepCondition,
+  untestedChecks,
+  valueKind,
+} from '../../core'
 import { renderAdaptationNote, translateCondition } from '../conditions'
+import {
+  createMissingTests,
+  joinTests,
+  type MissingTests,
+} from '../missingness'
 import {
   createOutputNames,
   renderOutputNames,
   type OutputNames,
+  type VariableNameKind,
 } from '../outputNames'
 import { rendererComment, rendererWarning, type LanguageCode } from '../../i18n'
 import {
@@ -27,6 +38,9 @@ import {
   numberParameter,
   selectsStructuralMissing,
   renderUnusableNames,
+  createsIndicators,
+  renderFlagGuide,
+  unassessed,
 } from '../helpers'
 import type {
   RenderedScript,
@@ -52,6 +66,7 @@ interface RenderContext {
   requiresAdaptation: StepRequiringAdaptation[]
   commentLanguage: LanguageCode
   names: OutputNames
+  tests: MissingTests
 }
 
 export function renderSpssScript(
@@ -65,8 +80,15 @@ export function renderSpssScript(
     requiresAdaptation: [],
     commentLanguage: options.language ?? 'en',
     names: createOutputNames(cleaningPlan),
+    tests: undefined as unknown as MissingTests,
   }
 
+  context.tests = createMissingTests('spss18', {
+    variables: context.variablesByName,
+    names: context.names,
+    language: context.commentLanguage,
+    warnings: context.warnings,
+  })
   const body = cleaningPlan.steps.map((step) => renderStep(step, context))
   const sections = [
     renderSpssTitleBlock(
@@ -75,7 +97,9 @@ export function renderSpssScript(
       context.commentLanguage,
     ),
     renderUnusableNames(cleaningPlan, context, 'SPSS', spssComment),
+    renderFlagGuide(context.commentLanguage, '= 1', spssComment),
     renderOutputNames(context.names, context.commentLanguage, spssComment),
+    context.tests.preamble().join('\n'),
     ...body,
   ]
 
@@ -241,22 +265,15 @@ function renderMissingValueDeclarations(
   return lines.join('\n')
 }
 
-function isTextVariable(variable: SurveyVariable): boolean {
-  return valueKind(variable) === 'text'
-}
-
-// MISSING() takes numbers only (seen in PSPP).
-function spssPresent(variable: SurveyVariable): string {
-  return isTextVariable(variable)
-    ? `RTRIM(${variable.name}) <> ""`
-    : `NOT MISSING(${variable.name})`
-}
-
 /**
  * The contents of MISSING VALUES, which takes three values, or one range and
  * one value. Returns undefined when the codes fit neither without also
  * declaring a value that was not listed.
  */
+function isTextVariable(variable: SurveyVariable): boolean {
+  return valueKind(variable) === 'text'
+}
+
 function spssMissingDeclaration(
   variable: SurveyVariable,
   values: VariableValue[],
@@ -294,10 +311,43 @@ function spssMissingDeclaration(
   return undefined
 }
 
+/** The flag rule: a certain breach is 1, else missing if unassessable. */
+function flagLines(
+  flag: string,
+  label: string,
+  breach: string,
+  unassessed?: string,
+): string[] {
+  return [
+    `NUMERIC ${flag} (F1.0).`,
+    `COMPUTE ${flag} = 0.`,
+    ...(unassessed ? [`IF (${unassessed}) ${flag} = $SYSMIS.`] : []),
+    `IF (${breach}) ${flag} = 1.`,
+    spssFlagLabel(flag, label),
+    'EXECUTE.',
+  ]
+}
+
 function renderRangeCheck(step: CleaningStep, context: RenderContext): string {
   const lines = [renderSpssStepComment(step, context.commentLanguage)]
 
+  const untested = untestedChecks(step, context.variablesByName)
+
   findStepVariables(step, context.variablesByName).forEach((variable) => {
+    const problem = untested.find((entry) => entry.variable === variable.name)
+
+    if (problem) {
+      lines.push(
+        ...renderAdaptationNote(
+          context,
+          step.id,
+          { status: 'requires_adaptation', text: '', problem },
+          spssComment,
+        ),
+      )
+      return
+    }
+
     const min = numberOrStringParameter(step, 'min') ?? variable.validRange?.min
     const max = numberOrStringParameter(step, 'max') ?? variable.validRange?.max
     const conditions = [
@@ -318,11 +368,15 @@ function renderRangeCheck(step: CleaningStep, context: RenderContext): string {
 
     const flag = context.names.forVariable('range', step, variable.name)
     lines.push(
-      `NUMERIC ${flag} (F1.0).`,
-      `COMPUTE ${flag} = 0.`,
-      `IF (${spssPresent(variable)} AND (${conditions.join(' OR ')})) ${flag} = 1.`,
-      spssFlagLabel(flag, `Flag: ${variable.name} outside expected range`),
-      'EXECUTE.',
+      ...flagLines(
+        flag,
+        `Flag: ${variable.name} outside expected range`,
+        joinTests('spss18', 'and', [
+          context.tests.present(variable.name),
+          joinTests('spss18', 'or', conditions),
+        ]),
+        context.tests.missing(variable.name),
+      ),
     )
   })
 
@@ -344,11 +398,15 @@ function renderDomainCheck(step: CleaningStep, context: RenderContext): string {
 
     const flag = context.names.forVariable('domain', step, variable.name)
     lines.push(
-      `NUMERIC ${flag} (F1.0).`,
-      `COMPUTE ${flag} = 0.`,
-      `IF (${spssPresent(variable)} AND NOT ANY(${variable.name}, ${formatSpssList(allowedValues)})) ${flag} = 1.`,
-      spssFlagLabel(flag, `Flag: ${variable.name} outside allowed domain`),
-      'EXECUTE.',
+      ...flagLines(
+        flag,
+        `Flag: ${variable.name} outside allowed domain`,
+        joinTests('spss18', 'and', [
+          context.tests.present(variable.name),
+          `NOT ANY(${variable.name}, ${formatSpssList(allowedValues)})`,
+        ]),
+        context.tests.missing(variable.name),
+      ),
     )
   })
 
@@ -367,20 +425,34 @@ function renderOutlierFlag(step: CleaningStep, context: RenderContext): string {
       return
     }
 
-    const message = `SPSS v18 ${method} outlier thresholds are emitted as a review template; verify thresholds before running production syntax.`
-    context.warnings.push(`Step "${step.id}": ${message}`)
-    lines.push(spssComment(rendererWarning(context.commentLanguage, message)))
+    if (['mad', 'mad_robust', 'tukey', 'tukey_fences'].includes(method)) {
+      const message = `SPSS v18 ${method} outlier syntax has been run in PSPP, not in IBM SPSS; verify the flags before production use.`
+      context.warnings.push(`Step "${step.id}": ${message}`)
+      lines.push(spssComment(rendererWarning(context.commentLanguage, message)))
+    }
 
     if (method === 'mad' || method === 'mad_robust') {
-      lines.push(...renderMadOutlierTemplate(step, variable, context))
+      lines.push(...renderMadOutlier(step, variable, context))
       return
     }
 
     if (method === 'tukey' || method === 'tukey_fences') {
-      lines.push(...renderTukeyOutlierTemplate(step, variable, context))
+      lines.push(...renderTukeyOutlier(step, variable, context))
       return
     }
 
+    lines.push(
+      ...untestedChecks(step, context.variablesByName)
+        .filter((problem) => problem.variable === variable.name)
+        .flatMap((problem) =>
+          renderAdaptationNote(
+            context,
+            step.id,
+            { status: 'requires_adaptation', text: '', problem },
+            spssComment,
+          ),
+        ),
+    )
     const unsupportedMessage = `Outlier method "${method}" is not supported by the current SPSS v18 renderer; no deletion, capping, or winsorisation syntax was generated.`
     context.warnings.push(`Step "${step.id}": ${unsupportedMessage}`)
     lines.push(
@@ -434,11 +506,6 @@ function renderStructuralMissingCheck(
     step,
     targetVariable.name,
   )
-  const translatedCondition = translateCondition(
-    resolved.condition,
-    'spss18',
-    context.variablesByName,
-  )
 
   lines.push(
     spssComment(
@@ -446,14 +513,15 @@ function renderStructuralMissingCheck(
         condition,
       }),
     ),
-    `NUMERIC ${flag} (F1.0).`,
-    `COMPUTE ${flag} = 0.`,
-    `IF ((${translatedCondition}) AND ${spssPresent(targetVariable)}) ${flag} = 1.`,
-    spssFlagLabel(
+    ...flagLines(
       flag,
       `Flag: ${targetVariable.name} present when structurally missing`,
+      joinTests('spss18', 'and', [
+        context.tests.present(targetVariable.name),
+        translateCondition(resolved.condition, true, 'spss18', context.tests),
+      ]),
+      unassessed(context, 'spss18', resolved.condition),
     ),
-    'EXECUTE.',
   )
 
   return lines.join('\n')
@@ -502,11 +570,6 @@ function renderSkipPatternCheck(
     step,
     targetVariable.name,
   )
-  const translatedCondition = translateCondition(
-    resolved.condition,
-    'spss18',
-    context.variablesByName,
-  )
 
   lines.push(
     spssComment(
@@ -514,14 +577,15 @@ function renderSkipPatternCheck(
         condition,
       }),
     ),
-    `NUMERIC ${flag} (F1.0).`,
-    `COMPUTE ${flag} = 0.`,
-    `IF (NOT (${translatedCondition}) AND ${spssPresent(targetVariable)}) ${flag} = 1.`,
-    spssFlagLabel(
+    ...flagLines(
       flag,
       `Flag: ${targetVariable.name} present outside skip pattern`,
+      joinTests('spss18', 'and', [
+        context.tests.present(targetVariable.name),
+        translateCondition(resolved.condition, false, 'spss18', context.tests),
+      ]),
+      unassessed(context, 'spss18', resolved.condition),
     ),
-    'EXECUTE.',
   )
 
   return lines.join('\n')
@@ -556,11 +620,6 @@ function renderConsistencyCheck(
   const condition = resolved.text
 
   const flag = context.names.forStep('consistency', step)
-  const translatedCondition = translateCondition(
-    resolved.condition,
-    'spss18',
-    context.variablesByName,
-  )
 
   lines.push(
     spssComment(
@@ -568,11 +627,12 @@ function renderConsistencyCheck(
         condition,
       }),
     ),
-    `NUMERIC ${flag} (F1.0).`,
-    `COMPUTE ${flag} = 0.`,
-    `IF (${translatedCondition}) ${flag} = 1.`,
-    spssFlagLabel(flag, `Flag: consistency review for ${step.id}`),
-    'EXECUTE.',
+    ...flagLines(
+      flag,
+      `Flag: consistency review for ${step.id}`,
+      translateCondition(resolved.condition, true, 'spss18', context.tests),
+      unassessed(context, 'spss18', resolved.condition),
+    ),
   )
 
   return lines.join('\n')
@@ -597,6 +657,14 @@ function renderDuplicateIdCheck(
   const firstFlag = context.names.forStep('duplicate_first', step)
   const lastFlag = context.names.forStep('duplicate_last', step)
 
+  const missingId = context.names.forStep('missing_id', step)
+  const order = context.names.scratch('row_order')
+  const anyBlank = joinTests(
+    'spss18',
+    'or',
+    variables.map((variable) => context.tests.missing(variable.name)),
+  )
+
   lines.push(
     spssComment(
       rendererComment(
@@ -604,12 +672,22 @@ function renderDuplicateIdCheck(
         'comment.duplicateNoDelete.spss',
       ),
     ),
+    `COMPUTE ${order} = $CASENUM.`,
+    ...flagLines(
+      missingId,
+      `Flag: blank identifier in ${byVariables}`,
+      anyBlank,
+    ),
     `SORT CASES BY ${byVariables}.`,
     `MATCH FILES FILE=* /BY ${byVariables} /FIRST=${firstFlag} /LAST=${lastFlag}.`,
     `NUMERIC ${flag} (F1.0).`,
     `COMPUTE ${flag} = (${firstFlag} = 0 OR ${lastFlag} = 0).`,
+    `IF (${missingId} = 1) ${flag} = $SYSMIS.`,
     spssFlagLabel(flag, `Flag: duplicate identifier for ${byVariables}`),
     'EXECUTE.',
+    `SORT CASES BY ${order}.`,
+    'EXECUTE.',
+    `DELETE VARIABLES ${order} ${firstFlag} ${lastFlag}.`,
   )
 
   return lines.join('\n')
@@ -625,21 +703,17 @@ function renderMissingnessDiagnosis(
     `FREQUENCIES VARIABLES=${variables.map((variable) => variable.name).join(' ')} /FORMAT=NOTABLE /MISSING=INCLUDE.`,
   ]
 
-  variables.forEach((variable) => {
-    const flag = context.names.forVariable(
-      'missing_indicator',
-      step,
-      variable.name,
-    )
-    lines.push(
-      `NUMERIC ${flag} (F1.0).`,
-      isTextVariable(variable)
-        ? `COMPUTE ${flag} = (RTRIM(${variable.name}) = "").`
-        : `COMPUTE ${flag} = MISSING(${variable.name}).`,
-      spssFlagLabel(flag, `Indicator: ${variable.name} is missing`),
-      'EXECUTE.',
-    )
-  })
+  if (createsIndicators(step)) {
+    variables.forEach((variable) => {
+      lines.push(
+        ...flagLines(
+          context.names.forVariable('missing_indicator', step, variable.name),
+          `Indicator: ${variable.name} is missing`,
+          context.tests.missing(variable.name),
+        ),
+      )
+    })
+  }
 
   return lines.join('\n')
 }
@@ -758,65 +832,154 @@ function renderSummaryReport(
   return lines.join('\n')
 }
 
-function renderMadOutlierTemplate(
+// SPSS v18 has no command that gives type 7 quantiles, so they are read from
+// the sorted file. The record order is restored and the working variables are
+// deleted afterwards.
+function outlierWork(
+  step: CleaningStep,
+  variable: SurveyVariable,
+  context: RenderContext,
+) {
+  const { names } = context
+  const name = (kind: VariableNameKind) =>
+    names.forVariable(kind, step, variable.name)
+  const order = names.scratch('row_order')
+  const group = names.scratch('work_group')
+  const valid = names.scratch('work_valid')
+  const values = name('values')
+  const count = name('n_valid')
+  const sortBy = (column: string) => [
+    `SORT CASES BY ${valid} (D) ${column} (A).`,
+    'EXECUTE.',
+  ]
+  // Type 7: linear interpolation between the values at and above (n-1)p+1.
+  const quantile = (column: string, p: number, target: string) => {
+    const position = names.scratch('work_position')
+    const low = names.scratch('work_low')
+    const high = names.scratch('work_high')
+    const lowAll = names.scratch('work_low_all')
+    const highAll = names.scratch('work_high_all')
+
+    return [
+      `COMPUTE ${position} = (${count} - 1) * ${p} + 1.`,
+      `COMPUTE ${low} = $SYSMIS.`,
+      `COMPUTE ${high} = $SYSMIS.`,
+      `IF ($CASENUM = TRUNC(${position})) ${low} = ${column}.`,
+      `IF ($CASENUM = MIN(TRUNC(${position}) + 1, ${count})) ${high} = ${column}.`,
+      'EXECUTE.',
+      `AGGREGATE OUTFILE=* MODE=ADDVARIABLES /BREAK=${group} /${lowAll}=MAX(${low}) /${highAll}=MAX(${high}).`,
+      `COMPUTE ${target} = ${lowAll} + (${position} - TRUNC(${position})) * (${highAll} - ${lowAll}).`,
+      'EXECUTE.',
+      `DELETE VARIABLES ${position} ${low} ${high} ${lowAll} ${highAll}.`,
+    ]
+  }
+
+  return {
+    name,
+    values,
+    count,
+    sortBy,
+    quantile,
+    start: [
+      spssComment(
+        rendererComment(context.commentLanguage, 'outlier.rule', {
+          variable: variable.name,
+        }),
+      ),
+      `COMPUTE ${order} = $CASENUM.`,
+      `COMPUTE ${group} = 1.`,
+      `COMPUTE ${values} = ${variable.name}.`,
+      `COMPUTE ${valid} = NOT MISSING(${values}).`,
+      'EXECUTE.',
+      `AGGREGATE OUTFILE=* MODE=ADDVARIABLES /BREAK=${group} /${count}=NU(${values}).`,
+    ],
+    finish: (
+      flag: string,
+      label: string,
+      ok: string,
+      spread: string,
+      outside: string,
+      statistics: string[],
+    ) => [
+      `COMPUTE ${ok} = 0.`,
+      `IF (${count} >= 20 AND ${spread} > 0) ${ok} = 1.`,
+      ...flagLines(
+        flag,
+        label,
+        `(${ok} = 1) AND (NOT MISSING(${variable.name})) AND (${outside})`,
+        `(${ok} = 0) OR (MISSING(${variable.name}))`,
+      ),
+      `DO IF ($CASENUM = 1 AND ${ok} = 0).`,
+      `  PRINT /${quoteSpssString(
+        rendererComment(context.commentLanguage, 'outlier.notAssessed', {
+          variable: variable.name,
+        }),
+      )}.`,
+      'END IF.',
+      'EXECUTE.',
+      `SORT CASES BY ${order}.`,
+      'EXECUTE.',
+      `DELETE VARIABLES ${[order, group, valid, values, count, ok, ...statistics].join(' ')}.`,
+    ],
+  }
+}
+
+function renderMadOutlier(
   step: CleaningStep,
   variable: SurveyVariable,
   context: RenderContext,
 ): string[] {
-  const language = context.commentLanguage
   const threshold = numberParameter(step, 'threshold') ?? 3.5
-  const flag = context.names.forVariable('mad', step, variable.name)
+  const work = outlierWork(step, variable, context)
+  const median = work.name('median')
+  const mad = work.name('mad_value')
+  const deviation = work.name('absdev')
 
   return [
-    spssComment(
-      rendererComment(language, 'comment.spssMadPlaceholder', {
-        variable: variable.name,
-      }),
+    ...work.start,
+    ...work.sortBy(work.values),
+    ...work.quantile(work.values, 0.5, median),
+    `COMPUTE ${deviation} = ABS(${work.values} - ${median}).`,
+    ...work.sortBy(deviation),
+    ...work.quantile(deviation, 0.5, mad),
+    `COMPUTE ${mad} = ${mad} * 1.4826.`,
+    ...work.finish(
+      work.name('mad'),
+      `Flag: ${variable.name} possible MAD outlier`,
+      work.name('mad_ok'),
+      mad,
+      `ABS(${variable.name} - ${median}) / ${mad} > ${threshold}`,
+      [median, deviation, mad],
     ),
-    spssComment(
-      rendererComment(language, 'comment.spssMadThreshold', { threshold }),
-    ),
-    `NUMERIC ${flag} (F1.0).`,
-    `COMPUTE ${flag} = 0.`,
-    spssComment(
-      rendererComment(language, 'comment.spssMadIf', {
-        variable: variable.name,
-        threshold,
-        flag,
-      }),
-    ),
-    spssFlagLabel(flag, `Flag: ${variable.name} possible MAD outlier`),
-    'EXECUTE.',
   ]
 }
 
-function renderTukeyOutlierTemplate(
+function renderTukeyOutlier(
   step: CleaningStep,
   variable: SurveyVariable,
   context: RenderContext,
 ): string[] {
-  const language = context.commentLanguage
   const multiplier = numberParameter(step, 'multiplier') ?? 1.5
-  const flag = context.names.forVariable('tukey', step, variable.name)
+  const work = outlierWork(step, variable, context)
+  const [q1, q3, iqr, lower, upper] = (
+    ['q1', 'q3', 'iqr', 'lower', 'upper'] as const
+  ).map(work.name)
 
   return [
-    spssComment(
-      rendererComment(language, 'comment.spssTukeyPlaceholder', {
-        variable: variable.name,
-      }),
+    ...work.start,
+    ...work.sortBy(work.values),
+    ...work.quantile(work.values, 0.25, q1),
+    ...work.quantile(work.values, 0.75, q3),
+    `COMPUTE ${iqr} = ${q3} - ${q1}.`,
+    `COMPUTE ${lower} = ${q1} - ${multiplier} * ${iqr}.`,
+    `COMPUTE ${upper} = ${q3} + ${multiplier} * ${iqr}.`,
+    ...work.finish(
+      work.name('tukey'),
+      `Flag: ${variable.name} possible Tukey outlier`,
+      work.name('tukey_ok'),
+      iqr,
+      `${variable.name} < ${lower} OR ${variable.name} > ${upper}`,
+      [q1, q3, iqr, lower, upper],
     ),
-    spssComment(
-      rendererComment(language, 'comment.spssTukeyMultiplier', { multiplier }),
-    ),
-    `NUMERIC ${flag} (F1.0).`,
-    `COMPUTE ${flag} = 0.`,
-    spssComment(
-      rendererComment(language, 'comment.spssTukeyIf', {
-        variable: variable.name,
-        flag,
-      }),
-    ),
-    spssFlagLabel(flag, `Flag: ${variable.name} possible Tukey outlier`),
-    'EXECUTE.',
   ]
 }

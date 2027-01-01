@@ -41,7 +41,7 @@ describe('renderSpssScript', () => {
       'SPSS v18 multiple imputation syntax requires module availability',
     )
     expect(rendered.warnings.join('\n')).toContain(
-      'SPSS v18 mad outlier thresholds are emitted as a review template',
+      'SPSS v18 mad outlier syntax has been run in PSPP, not in IBM SPSS',
     )
     expect(rendered.warnings.join('\n')).toContain(
       'SPSS structural-missing checks are rendered as review flags only',

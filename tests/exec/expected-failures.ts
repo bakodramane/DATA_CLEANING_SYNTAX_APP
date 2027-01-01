@@ -11,68 +11,16 @@ export interface ExpectedFailure {
   error: RegExp
 }
 
-const withChecks = [
-  'basic_validation',
-  'validation_outlier_review',
-  'analysis_ready_imputation',
-]
-
 // Empty since the condition model: every demo script runs.
 export const expectedFailures: ExpectedFailure[] = []
 
-/**
- * Flags that R and Python give differently because they treat missing values
- * differently: with an unknown condition R leaves the flag missing and Python
- * gives 1. Every differing record must be missing (R `NA`) on one side, and a
- * listed flag that agrees fails the run.
- */
+/** Flags that R and Python give differently. Empty since the flag rule. */
 export interface ExpectedDifference {
   dictionary: string
   presets: string[]
   flags: string[]
-  fault: 'F6' | 'F7'
+  fault: string
   owner: string
 }
 
-export const expectedDifferences: ExpectedDifference[] = [
-  {
-    dictionary: 'householdLabourSurvey',
-    presets: withChecks,
-    flags: ['flag_hours_worked_week_skip', 'flag_wage_income_month_skip'],
-    fault: 'F6',
-    owner: 'work package 1, task 4',
-  },
-  {
-    dictionary: 'agriculturalHoldingSurvey',
-    presets: withChecks,
-    flags: ['flag_sales_value_lcu_skip'],
-    fault: 'F6',
-    owner: 'work package 1, task 4',
-  },
-  {
-    dictionary: 'livestockCropModule',
-    presets: withChecks,
-    flags: [
-      'flag_cattle_count_skip_pattern',
-      'flag_small_ruminant_count_skip',
-      'flag_poultry_count_skip_pattern',
-      'flag_maize_area_ha_skip_pattern',
-      'flag_maize_harvest_kg_skip',
-      'flag_fertilizer_used_maize_skip',
-      'flag_crop_sales_channel_skip',
-    ],
-    fault: 'F6',
-    owner: 'work package 1, task 4',
-  },
-  {
-    dictionary: 'incomeExpenditureModule',
-    presets: withChecks,
-    flags: [
-      'flag_wage_income_month_skip',
-      'flag_remittance_value_month_skip',
-      'flag_rent_paid_month_skip',
-    ],
-    fault: 'F6',
-    owner: 'work package 1, task 4',
-  },
-]
+export const expectedDifferences: ExpectedDifference[] = []

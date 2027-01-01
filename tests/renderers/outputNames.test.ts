@@ -107,6 +107,10 @@ describe('output names', () => {
       ),
       'analysis_ready_imputation',
     )
+    // The preset switches indicators off; this test needs one.
+    plan.steps.find(
+      ({ type }) => type === 'missingness_diagnosis',
+    )!.parameters.createIndicators = true
     const flags = expectSoundNames(plan)
 
     expect(flags).toContain('flag_age_range_2')

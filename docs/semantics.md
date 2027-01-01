@@ -1,18 +1,20 @@
 # Missing values and flags
 
-Date: 1 January 2027. Describes app v0.9.0 (commit `2b5fedd`). All data used was synthetic.
+Date: 1 January 2027. Describes work package 1 (after app v0.9.0, commit `2b5fedd`); v0.9.0
+results are kept as "before". All data used was synthetic.
 
 Three kinds of statement are kept apart:
 
 - **Confirmed** by the owner on 1 January 2027: the rule in section 1, and the recommended option
   for each of U1 to U11 in section 5.
-- **Today**: what the generated scripts do now.
+- **Now**: what the generated scripts do. **Before**: what v0.9.0 did.
 - **Confirmed** later on 1 January 2027: under U5, outlier limits need at least 20 valid
-  observations. With fewer than 20 the flag is missing, with a note. Not implemented yet.
+  observations. With fewer than 20 the flag is missing, with a note.
 
 Evidence marks: **executed** means run in R 4.3.3, Python (pandas 3.0.5) or GNU PSPP 2.0.0;
 **inferred** means reasoned from the generated text and documented behaviour. No Stata or SPSS was
-run. PSPP is not SPSS.
+run. PSPP is not SPSS. The "now" results for R, Python and PSPP are asserted record by record in
+`tests/exec/flagRule.exec.ts`; PSPP tests are reported as not run where `pspp` is not installed.
 
 ## 1. Confirmed rule
 
@@ -51,138 +53,162 @@ Declaration does **not** always come before the checks:
 SPSS allows at most three separate missing values per variable. With four codes the generated
 `MISSING VALUES` line failed in PSPP: "Too many numeric missing values".
 
-Update, work package 1 task 2: wizard plans now put every declaration before the
-first step that reads a variable, plan validation warns when a plan does not, and
-conditions are translated from a checked model (`docs/methodology.md`). The
-tables below still describe v0.9.0. Missing values in conditions behave as
-before: the three-valued rule is not yet applied. A range `a..b` is inclusive.
-
-Update, task 3: there is one range check per variable (U11), and output names
-follow `docs/methodology.md` rather than the forms shown below.
+Now: wizard plans put every declaration before the first step that reads a variable, and plan
+validation warns when a plan does not. Every check then treats a declared code as missing. Without
+the declaration step (the analyst unticks it, or the `documentation_only` preset), checks in all
+four languages treat numeric codes as ordinary values; text codes are treated as missing by
+Stata and SPSS checks only. Conditions are translated from a checked model
+(`docs/methodology.md`); a range `a..b` is inclusive. SPSS declarations with more than three codes
+use a `THRU` range or `RECODE`. Stata text variables are not passed to `mvdecode`, which rejects
+them.
 
 ## 3. Every step type in the model
 
 From `CLEANING_STEP_TYPES` in `src/core/cleaning-plan/cleaning-step.ts` (18 types).
 
-| Step type                   | Makes a flag or indicator?     | Today, regarding missing values                                                      |
-| --------------------------- | ------------------------------ | ------------------------------------------------------------------------------------ |
-| `range_check`               | Yes                            | 3.1                                                                                  |
-| `domain_check`              | Yes                            | 3.2                                                                                  |
-| `structural_missing_check`  | Yes                            | 3.3                                                                                  |
-| `skip_pattern_check`        | Yes                            | 3.3                                                                                  |
-| `consistency_check`         | Yes, if a condition is given   | 3.4                                                                                  |
-| `duplicate_id_check`        | Yes                            | 3.5                                                                                  |
-| `outlier_flag`              | Yes (SPSS: template, always 0) | 3.6                                                                                  |
-| `missingness_diagnosis`     | Indicator and summary          | 3.7                                                                                  |
-| `missing_value_declaration` | No                             | Section 2                                                                            |
-| `variable_label`            | No                             | Not affected                                                                         |
-| `value_label`               | No                             | Not affected; codes with labels stay labelled                                        |
-| `imputation`                | No flag                        | Fills values made missing by declaration, whatever the reason (inferred)             |
-| `audit_log`                 | No                             | Comments only                                                                        |
-| `summary_report`            | No                             | Prints summaries; SPSS `/MISSING=INCLUDE` counts declared codes as values (inferred) |
-| `import_declaration`        | No                             | Unsupported: warning comment                                                         |
-| `recode`                    | No                             | Unsupported: warning comment                                                         |
-| `derived_variable`          | No                             | Unsupported: warning comment                                                         |
-| `outlier_treatment`         | No                             | Unsupported: warning comment                                                         |
+| Step type                   | Makes a flag or indicator?   | Regarding missing values                                                             |
+| --------------------------- | ---------------------------- | ------------------------------------------------------------------------------------ |
+| `range_check`               | Yes, for numeric limits      | 3.1                                                                                  |
+| `domain_check`              | Yes                          | 3.2                                                                                  |
+| `structural_missing_check`  | Yes                          | 3.3                                                                                  |
+| `skip_pattern_check`        | Yes                          | 3.3                                                                                  |
+| `consistency_check`         | Yes, if a condition is given | 3.4                                                                                  |
+| `duplicate_id_check`        | Yes, two flags               | 3.5                                                                                  |
+| `outlier_flag`              | Yes                          | 3.6                                                                                  |
+| `missingness_diagnosis`     | Indicator and summary        | 3.7                                                                                  |
+| `missing_value_declaration` | No                           | Section 2                                                                            |
+| `variable_label`            | No                           | Not affected                                                                         |
+| `value_label`               | No                           | Not affected; codes with labels stay labelled                                        |
+| `imputation`                | No flag                      | Fills values made missing by declaration, whatever the reason (inferred)             |
+| `audit_log`                 | No                           | Comments only                                                                        |
+| `summary_report`            | No                           | Prints summaries; SPSS `/MISSING=INCLUDE` counts declared codes as values (inferred) |
+| `import_declaration`        | No                           | Unsupported: warning comment                                                         |
+| `recode`                    | No                           | Unsupported: warning comment                                                         |
+| `derived_variable`          | No                           | Unsupported: warning comment                                                         |
+| `outlier_treatment`         | No                           | Unsupported: warning comment                                                         |
 
-No other category or allowed-value check exists. `domain_check` covers allowed values;
-the `string_length_check` rule makes a `range_check` that does not test text length, and
-`string_blank_check` is a `missingness_diagnosis` that does not test for blank text.
+No other category or allowed-value check exists. `domain_check` covers allowed values.
 
-In the tables below, "code" means a declared code in the checked variable after the declaration step.
-"Structural skip" means the value is blank because routing says so. **No script can tell a
-structural skip from any other blank** unless the check itself tests the routing condition. "Missing"
-means a missing flag. Stata columns are inferred. The PSPP column is executed; SPSS is inferred from
-it.
+A check that would test nothing makes no flag, and the step is counted as requiring adaptation:
+the `string_length_check` rule (text length is not tested), range limits on text or limits that
+are not numbers (such as dates), a consistency check without a condition, and an unsupported
+outlier method. The `string_blank_check` rule is a `missingness_diagnosis`; blank text now counts
+as missing (U10). NEEDS_STATISTICAL_REVIEW: date limits are not tested; the alternative is a date
+comparison that parses the column in each language.
+
+**Missing** means, in checks, indicators and identifiers: system missing, a declared code once
+declared, and empty or space-only text (U10). R and Python test the column type when the script
+runs. Stata does the same when the dictionary does not give the type. The SPSS syntax then treats
+the column as numeric and warns. Source columns are never changed for this.
+
+Flags are `NA` (integer) in R, `<NA>` (nullable `Int8`) in Python, `.` (byte) in Stata and
+`SYSMIS` in SPSS.
+
+In the tables below, "code" means a declared code in the checked variable after the declaration
+step. "Structural skip" means the value is blank because routing says so. **No script can tell a
+structural skip from any other blank** unless the check itself tests the routing condition (U7).
+"Missing" means a missing flag. "Now" holds for R, Python and PSPP (executed) and Stata
+(inferred); SPSS is inferred from PSPP. "Before" lists R / Python / PSPP / Stata in v0.9.0.
 
 ### 3.1 Range check (including one-sided limits)
 
-| Case            | R   | Python | PSPP | Stata | Under the rule   |
-| --------------- | --- | ------ | ---- | ----- | ---------------- |
-| Code            | 0   | 0      | 0    | 0     | Missing          |
-| System missing  | 0   | 0      | 0    | 0     | Missing          |
-| Structural skip | 0   | 0      | 0    | 0     | Missing (see U7) |
+| Case            | Now     | Before        |
+| --------------- | ------- | ------------- |
+| Code            | Missing | 0 / 0 / 0 / 0 |
+| System missing  | Missing | 0 / 0 / 0 / 0 |
+| Structural skip | Missing | 0 / 0 / 0 / 0 |
 
-A one-sided range (minimum 0 only) behaves the same way (executed).
+A one-sided range behaves the same way.
 
 ### 3.2 Domain check
 
-| Case            | R   | Python | PSPP | Stata | Under the rule   |
-| --------------- | --- | ------ | ---- | ----- | ---------------- |
-| Code            | 0   | 0      | 0    | 0     | Missing          |
-| System missing  | 0   | 0      | 0    | 0     | Missing          |
-| Structural skip | 0   | 0      | 0    | 0     | Missing (see U7) |
+| Case            | Now     | Before        |
+| --------------- | ------- | ------------- |
+| Code            | Missing | 0 / 0 / 0 / 0 |
+| System missing  | Missing | 0 / 0 / 0 / 0 |
+| Structural skip | Missing | 0 / 0 / 0 / 0 |
 
 The allowed list includes the declared codes, so if the declaration step has not run, a code passes.
 
 ### 3.3 Structural-missing and skip-pattern checks
 
-Both flag a value that is present when it should not be. In the test, both gave the same results.
+Both flag a value that is present when it should not be. A skip flag is 1 when the target is
+present and the applicability condition is certainly false; a structural flag when the target is
+present and the condition is certainly true.
 
-| Case                                        | R   | Python | PSPP | Stata | Under the rule   |
-| ------------------------------------------- | --- | ------ | ---- | ----- | ---------------- |
-| Target blank, routed past (structural skip) | 0   | 0      | 0    | 0     | 0 (U2)           |
-| Target blank or code, condition true/false  | 0   | 0      | 0    | 0     | 0 (U2, U8)       |
-| Condition variable blank, target present    | NA  | 1      | 0    | 1     | Missing          |
-| Condition variable code, target present     | NA  | 1      | 0    | 1     | Missing (see U6) |
-| Condition variable and target both blank    | 0   | 0      | 0    | 0     | Missing (U2)     |
+| Case                                        | Now     | Before         |
+| ------------------------------------------- | ------- | -------------- |
+| Target blank, routed past (structural skip) | 0 (U2)  | 0 / 0 / 0 / 0  |
+| Target blank or code, condition true/false  | 0 (U8)  | 0 / 0 / 0 / 0  |
+| Condition variable blank, target present    | Missing | NA / 1 / 0 / 1 |
+| Condition variable code, target present     | Missing | NA / 1 / 0 / 1 |
+| Condition variable and target both blank    | Missing | 0 / 0 / 0 / 0  |
 
-The Python result depends on the operator: `==` on `NaN` is false and `!=` is true. Only a
-structural rule or a skip pattern held in the metadata creates these steps; CSV import supplies skip
-patterns but no structural rules.
+Neither check reports a value that is blank although required (U2); the script header says so. Only
+a structural rule or a skip pattern held in the metadata creates these steps; CSV import supplies
+skip patterns but no structural rules.
 
 ### 3.4 Consistency check
 
 Condition `sales > 0 and production <= 0` (breach when true).
 
-| Case                                    | R   | Python (brackets added) | PSPP | Stata | Under the rule |
-| --------------------------------------- | --- | ----------------------- | ---- | ----- | -------------- |
-| `sales` missing, `production` 0         | NA  | 0                       | 0    | 1     | Missing        |
-| `sales` 100, `production` missing       | NA  | 0                       | 0    | 0     | Missing        |
-| `sales` 0, `production` missing         | 0   | 0                       | 0    | 0     | Missing (U1)   |
-| Both missing (includes structural skip) | NA  | 0                       | 0    | 0     | Missing        |
+| Case                                    | Now     | Before         |
+| --------------------------------------- | ------- | -------------- |
+| `sales` missing, `production` 0         | Missing | NA / 0 / 0 / 1 |
+| `sales` 100, `production` missing       | Missing | NA / 0 / 0 / 0 |
+| `sales` 0, `production` missing         | Missing | 0 / 0 / 0 / 0  |
+| Both missing (includes structural skip) | Missing | NA / 0 / 0 / 0 |
 
-A declared code behaves as system missing once declared (inferred). As generated today, this Python
-line does not run at all (baseline F2), and Stata uses `&&` (F5).
+For compound conditions (U1), the flag is 1 when the known parts already make the breach certain
+(`a > 0 or b > 0` with `a = 1` and `b` missing), otherwise missing when a needed variable is
+missing. A variable that is only tested with `missing` or `not missing` is never needed. Before,
+the Python line did not run (F2) and Stata used `&&` (F5).
 
 ### 3.5 Duplicate identifier check
 
-| Case                         | R                             | Python | PSPP                | Stata (`h` is first key part) | Under the rule                                   |
-| ---------------------------- | ----------------------------- | ------ | ------------------- | ----------------------------- | ------------------------------------------------ |
-| Blank number, repeated       | 0                             | 0      | 1                   | copies minus 1                | Missing, and reported as missing identifier      |
-| Blank text, repeated         | 0 if read as NA; 1 by default | 0      | 1                   | copies minus 1                | Same                                             |
-| Composite, second part blank | 0                             | 0      | 1                   | 1                             | Missing, and reported as missing identifier (U4) |
-| Composite, all parts blank   | 0                             | 0      | 0 (single such row) | copies minus 1                | Same as blank                                    |
+Each check makes a duplicate flag and a missing-identifier flag (always 1 or 0, 1 when any key
+part is missing).
 
-A declared code in an identifier becomes blank in R, Python and Stata, but stays a matching value in
-SPSS (inferred). Structural skip does not normally apply to identifiers.
+| Case                                     | Duplicate, now | Missing identifier, now | Before (R / Python / PSPP / Stata)   |
+| ---------------------------------------- | -------------- | ----------------------- | ------------------------------------ |
+| Blank number or text, repeated           | Missing        | 1                       | 0 / 0 / 1 / copies minus 1           |
+| Composite, one part blank                | Missing        | 1                       | 0 / 0 / 1 / 1                        |
+| Composite, all parts blank               | Missing        | 1                       | 0 / 0 / 0 or 1 / copies minus 1      |
+| Declared code in a key (after declaring) | Missing        | 1                       | As blank; SPSS matched it (inferred) |
+
+Records with a blank key part never make a complete record a duplicate. The SPSS syntax restores
+the record order after sorting.
 
 ### 3.6 Outlier flags
 
-| Case                      | R   | Python | PSPP/SPSS | Stata | Under the rule            |
-| ------------------------- | --- | ------ | --------- | ----- | ------------------------- |
-| Code                      | 0   | 0      | 0         | 0     | Missing                   |
-| System missing            | 0   | 0      | 0         | 0     | Missing                   |
-| Structural skip           | 0   | 0      | 0         | 0     | Missing (see U7)          |
-| All values missing        | 0   | 0      | 0         | 0     | Missing                   |
-| Constant column (MAD = 0) | 0   | 0      | 0         | 0     | Missing, with a note (U5) |
+Limits are calculated from the valid values of the whole file. The flag is missing for every
+record of a variable with fewer than 20 valid values or a spread of zero (MAD, or IQR for Tukey),
+and the script prints a note. With exactly 20 the variable is assessed.
 
-- SPSS syntax computes no limits: the flag is a template set to 0 (baseline F8), so the PSPP/SPSS
-  column comes from the generated text.
-- **Missing values are excluded from the limits** in R and Python (executed with values 1, 2, 3, 4,
-  999 declared, blank: quartiles 1.75 and 3.25, median 2.5, MAD 1.4826) and in Stata (inferred).
-  This holds only if the declaration step ran.
-- Stata computes percentiles differently from R and Python, so Tukey limits may differ (inferred).
+| Case                                 | Now     | Before        |
+| ------------------------------------ | ------- | ------------- |
+| Code                                 | Missing | 0 / 0 / 0 / 0 |
+| System missing or structural skip    | Missing | 0 / 0 / 0 / 0 |
+| All values missing                   | Missing | 0 / 0 / 0 / 0 |
+| Fewer than 20 valid values           | Missing | Assessed      |
+| Constant column (MAD = 0 or IQR = 0) | Missing | 0 / 0 / 0 / 0 |
+
+- All four languages use the same definitions: type 7 quartiles (linear interpolation at
+  `(n-1)p + 1`), median, and MAD times 1.4826. Stata and SPSS compute them from the sorted data,
+  because their own percentile commands do not interpolate this way, then restore the order.
+- The SPSS syntax gave the same flags as R in PSPP. It has not been run in SPSS, and the script
+  says so. Before, it was a template that set every flag to 0 (F8).
 
 ### 3.7 Missingness indicator
 
-| Case                         | R   | Python | PSPP | Stata | Under the rule |
-| ---------------------------- | --- | ------ | ---- | ----- | -------------- |
-| Code, system missing or skip | 1   | 1      | 1    | 1     | 1 (U3)         |
-| Value present                | 0   | 0      | 0    | 0     | 0 (U3)         |
+| Case                                     | Now    | Before |
+| ---------------------------------------- | ------ | ------ |
+| Code, system missing, blank text or skip | 1 (U3) | 1      |
+| Value present                            | 0      | 0      |
 
-R creates indicators only when `createIndicators` is set (off by default); the other three always do.
-The executed R run had it switched on.
+Indicators are made in all four languages unless the plan sets `createIndicators` to false. The
+wizard sets it to false except at the `strict` level, so most wizard plans now make none. Before,
+R made them only on request and the other three always did.
 
 ## 4. What later commands do with a missing flag
 
@@ -214,7 +240,8 @@ Safe forms: always test for 1, and take the denominator from assessed records on
 | Stata    | `count if f == 1`                                         | `count if !missing(f)` | `if f`, `if f != 0`, `if f > 0`    |
 | SPSS     | `SELECT IF (f = 1)`                                       | valid N of `f`         | `SUM(f, 0)`                        |
 
-Note for WP1: today Python builds flags with `np.where(..., 1, 0)`, which cannot give a missing flag.
+Every generated script states in its header the three flag values, the count `== 1`, and the
+denominator. No generated line counts or filters on a flag.
 
 ## 5. Decisions on unclear cases
 

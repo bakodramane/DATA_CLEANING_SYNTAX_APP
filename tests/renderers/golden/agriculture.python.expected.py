@@ -22,6 +22,11 @@ from sklearn.impute import IterativeImputer
 
 # Expected input: a pandas DataFrame named data.
 
+# Flag values: 1 = breach, 0 = pass, missing = the record cannot be assessed.
+# Count breaches with == 1. The denominator is the records whose flag is not missing.
+# Missingness indicators and missing-identifier flags are always 1 or 0.
+# Skip and structural checks do not test whether a value is blank although required.
+
 # Output names created by this script (name: step; source variables):
 # - flag_parcel_area_range: ag_non_negative_ranges; parcel_area
 # - flag_livestock_count_range: ag_non_negative_ranges; livestock_count
@@ -30,13 +35,20 @@ from sklearn.impute import IterativeImputer
 # - flag_crop_code_domain: ag_categorical_domains; crop_code
 # - flag_irrigation_status_domain: ag_categorical_domains; irrigation_status
 # - flag_holding_id_dupid: ag_duplicate_holding; holding_id
+# - flag_holding_id_misid: ag_duplicate_holding; holding_id
 # - dupkey_holding_id: ag_duplicate_holding; holding_id
 # - flag_ag_sales_consistenc_consist: ag_sales_consistency; sales_value, production_qty
 # - production_qty_median: ag_production_outlier; production_qty
 # - production_qty_mad: ag_production_outlier; production_qty
+# - production_qty_values: ag_production_outlier; production_qty
+# - production_qty_n_valid: ag_production_outlier; production_qty
+# - production_qty_mad_ok: ag_production_outlier; production_qty
 # - flag_production_qty_outlier_mad: ag_production_outlier; production_qty
 # - sales_value_median: ag_production_outlier; sales_value
 # - sales_value_mad: ag_production_outlier; sales_value
+# - sales_value_values: ag_production_outlier; sales_value
+# - sales_value_n_valid: ag_production_outlier; sales_value
+# - sales_value_mad_ok: ag_production_outlier; sales_value
 # - flag_sales_value_outlier_mad: ag_production_outlier; sales_value
 # - missing_parcel_area: ag_missingness; parcel_area
 # - missing_crop_code: ag_missingness; crop_code
@@ -51,7 +63,23 @@ from sklearn.impute import IterativeImputer
 # - summary_report_variables: temporary object
 # - value_labels: temporary object
 # - variable_labels: temporary object
+# - is_blank: temporary object
+# - make_flag: temporary object
 # Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
+# Empty and space-only text counts as missing.
+def is_blank(series):
+    blank = series.isna()
+    if not pd.api.types.is_numeric_dtype(series):
+        blank = blank | series.astype(str).str.strip().eq("")
+    return blank
+
+def make_flag(breach, unassessed=None):
+    flag = pd.Series(0, index=breach.index, dtype="Int8")
+    if unassessed is not None:
+        flag[unassessed] = pd.NA
+    flag[breach] = 1
+    return flag
 
 # -----------------------------------------------------------------------------
 # Step ID: ag_variable_labels
@@ -121,25 +149,21 @@ data["sales_value"] = data["sales_value"].replace([-99], np.nan)
 # Citation: DE_WAAL_2011
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
-data["flag_parcel_area_range"] = np.where(
-    data["parcel_area"].notna() & ((data["parcel_area"] < 0)),
-    1,
-    0,
+data["flag_parcel_area_range"] = make_flag(
+    (~is_blank(data["parcel_area"])) & (data["parcel_area"] < 0),
+    is_blank(data["parcel_area"]),
 )
-data["flag_livestock_count_range"] = np.where(
-    data["livestock_count"].notna() & ((data["livestock_count"] < 0)),
-    1,
-    0,
+data["flag_livestock_count_range"] = make_flag(
+    (~is_blank(data["livestock_count"])) & (data["livestock_count"] < 0),
+    is_blank(data["livestock_count"]),
 )
-data["flag_production_qty_range"] = np.where(
-    data["production_qty"].notna() & ((data["production_qty"] < 0)),
-    1,
-    0,
+data["flag_production_qty_range"] = make_flag(
+    (~is_blank(data["production_qty"])) & (data["production_qty"] < 0),
+    is_blank(data["production_qty"]),
 )
-data["flag_sales_value_range"] = np.where(
-    data["sales_value"].notna() & ((data["sales_value"] < 0)),
-    1,
-    0,
+data["flag_sales_value_range"] = make_flag(
+    (~is_blank(data["sales_value"])) & (data["sales_value"] < 0),
+    is_blank(data["sales_value"]),
 )
 
 # -----------------------------------------------------------------------------
@@ -150,15 +174,13 @@ data["flag_sales_value_range"] = np.where(
 # Citation: DE_WAAL_2011
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
-data["flag_crop_code_domain"] = np.where(
-    data["crop_code"].notna() & ~data["crop_code"].isin([1, 2, 3, 99]),
-    1,
-    0,
+data["flag_crop_code_domain"] = make_flag(
+    (~is_blank(data["crop_code"])) & (~data["crop_code"].isin([1, 2, 3, 99])),
+    is_blank(data["crop_code"]),
 )
-data["flag_irrigation_status_domain"] = np.where(
-    data["irrigation_status"].notna() & ~data["irrigation_status"].isin([0, 1]),
-    1,
-    0,
+data["flag_irrigation_status_domain"] = make_flag(
+    (~is_blank(data["irrigation_status"])) & (~data["irrigation_status"].isin([0, 1])),
+    is_blank(data["irrigation_status"]),
 )
 
 # -----------------------------------------------------------------------------
@@ -170,11 +192,13 @@ data["flag_irrigation_status_domain"] = np.where(
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
 # Duplicate identifier checks tag records; no records are deleted.
+data["flag_holding_id_misid"] = make_flag(
+    is_blank(data["holding_id"]),
+)
 dupkey_holding_id = ["holding_id"]
-data["flag_holding_id_dupid"] = np.where(
-    data[dupkey_holding_id].notna().all(axis=1) & data.duplicated(subset=dupkey_holding_id, keep=False),
-    1,
-    0,
+data["flag_holding_id_dupid"] = make_flag(
+    data.duplicated(subset=dupkey_holding_id, keep=False) & ~(is_blank(data["holding_id"])),
+    is_blank(data["holding_id"]),
 )
 
 # -----------------------------------------------------------------------------
@@ -187,10 +211,9 @@ data["flag_holding_id_dupid"] = np.where(
 # -----------------------------------------------------------------------------
 # WARNING: Python consistency checks are rendered only when the Cleaning Plan supplies a simple flag condition.
 # Flag condition: sales_value > 0 && production_qty <= 0
-data["flag_ag_sales_consistenc_consist"] = np.where(
-    (data["sales_value"] > 0) & (data["production_qty"] <= 0),
-    1,
-    0,
+data["flag_ag_sales_consistenc_consist"] = make_flag(
+    ((~is_blank(data["sales_value"])) & (data["sales_value"] > 0)) & ((~is_blank(data["production_qty"])) & (data["production_qty"] <= 0)),
+    (is_blank(data["sales_value"])) | (is_blank(data["production_qty"])),
 )
 
 # -----------------------------------------------------------------------------
@@ -201,19 +224,29 @@ data["flag_ag_sales_consistenc_consist"] = np.where(
 # Citation: DE_WAAL_2011
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
-production_qty_median = data["production_qty"].median(skipna=True)
-production_qty_mad = (data["production_qty"] - production_qty_median).abs().median(skipna=True) * 1.4826
-data["flag_production_qty_outlier_mad"] = np.where(
-    data["production_qty"].notna() & (production_qty_mad > 0) & ((data["production_qty"] - production_qty_median).abs() / production_qty_mad > 3.5),
-    1,
-    0,
+# Outliers of production_qty need at least 20 valid values and a spread above zero.
+production_qty_values = pd.to_numeric(data["production_qty"].mask(is_blank(data["production_qty"])))
+production_qty_n_valid = int(production_qty_values.count())
+production_qty_median = production_qty_values.median()
+production_qty_mad = (production_qty_values - production_qty_median).abs().median() * 1.4826
+production_qty_mad_ok = bool(production_qty_n_valid >= 20 and production_qty_mad > 0)
+if not production_qty_mad_ok:
+    print("Outliers of production_qty not assessed: fewer than 20 valid values or zero spread. The flag is missing for every record.")
+data["flag_production_qty_outlier_mad"] = make_flag(
+    production_qty_mad_ok & production_qty_values.notna() & ((production_qty_values - production_qty_median).abs() / production_qty_mad > 3.5),
+    production_qty_values.isna() | (not production_qty_mad_ok),
 )
-sales_value_median = data["sales_value"].median(skipna=True)
-sales_value_mad = (data["sales_value"] - sales_value_median).abs().median(skipna=True) * 1.4826
-data["flag_sales_value_outlier_mad"] = np.where(
-    data["sales_value"].notna() & (sales_value_mad > 0) & ((data["sales_value"] - sales_value_median).abs() / sales_value_mad > 3.5),
-    1,
-    0,
+# Outliers of sales_value need at least 20 valid values and a spread above zero.
+sales_value_values = pd.to_numeric(data["sales_value"].mask(is_blank(data["sales_value"])))
+sales_value_n_valid = int(sales_value_values.count())
+sales_value_median = sales_value_values.median()
+sales_value_mad = (sales_value_values - sales_value_median).abs().median() * 1.4826
+sales_value_mad_ok = bool(sales_value_n_valid >= 20 and sales_value_mad > 0)
+if not sales_value_mad_ok:
+    print("Outliers of sales_value not assessed: fewer than 20 valid values or zero spread. The flag is missing for every record.")
+data["flag_sales_value_outlier_mad"] = make_flag(
+    sales_value_mad_ok & sales_value_values.notna() & ((sales_value_values - sales_value_median).abs() / sales_value_mad > 3.5),
+    sales_value_values.isna() | (not sales_value_mad_ok),
 )
 
 # -----------------------------------------------------------------------------
@@ -224,13 +257,26 @@ data["flag_sales_value_outlier_mad"] = np.where(
 # Citation: DE_WAAL_2011
 # Review requirement: Automatic step
 # -----------------------------------------------------------------------------
-missing_summary = data[["parcel_area","crop_code","production_qty","sales_value"]].isna().sum().to_frame("n_missing")
+missing_summary = pd.DataFrame({"n_missing": {
+    "parcel_area": int((is_blank(data["parcel_area"])).sum()),
+    "crop_code": int((is_blank(data["crop_code"])).sum()),
+    "production_qty": int((is_blank(data["production_qty"])).sum()),
+    "sales_value": int((is_blank(data["sales_value"])).sum()),
+}})
 missing_summary["pct_missing"] = missing_summary["n_missing"] / len(data) * 100
 print(missing_summary)
-data["missing_parcel_area"] = np.where(data["parcel_area"].isna(), 1, 0)
-data["missing_crop_code"] = np.where(data["crop_code"].isna(), 1, 0)
-data["missing_production_qty"] = np.where(data["production_qty"].isna(), 1, 0)
-data["missing_sales_value"] = np.where(data["sales_value"].isna(), 1, 0)
+data["missing_parcel_area"] = make_flag(
+    is_blank(data["parcel_area"]),
+)
+data["missing_crop_code"] = make_flag(
+    is_blank(data["crop_code"]),
+)
+data["missing_production_qty"] = make_flag(
+    is_blank(data["production_qty"]),
+)
+data["missing_sales_value"] = make_flag(
+    is_blank(data["sales_value"]),
+)
 
 # -----------------------------------------------------------------------------
 # Step ID: ag_production_imputation

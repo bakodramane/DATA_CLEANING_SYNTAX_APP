@@ -25,24 +25,27 @@ data <- data %>%
     income = if_else(income %in% c(-98, -99), NA_real_, income)
   )
 ---
-flag_age_range = if_else(!is.na(age) & (age < 0 | age > 120), 1L, 0L)
+flag_age_range = if_else((!is_blank(data$age)) & ((data$age < 0) | (data$age > 120)), 1L, if_else(is_blank(data$age), NA_integer_, 0L))
 ---
-flag_sex_domain = if_else(!is.na(sex) & !(sex %in% c(1, 2, 9)), 1L, 0L)
+flag_sex_domain = if_else((!is_blank(data$sex)) & (!(data$sex %in% c(1, 2, 9))), 1L, if_else(is_blank(data$sex), NA_integer_, 0L))
 ---
-income_median <- median(data$income, na.rm = TRUE)
-income_mad <- mad(data$income, constant = 1.4826, na.rm = TRUE)
+income_values <- as.numeric(replace(data$income, is_blank(data$income), NA))
+income_n_valid <- sum(!is.na(income_values))
+income_median <- median(income_values, na.rm = TRUE)
+income_mad <- mad(income_values, constant = 1.4826, na.rm = TRUE)
+income_mad_ok <- income_n_valid >= 20 && isTRUE(income_mad > 0)
 ---
-flag_income_outlier_mad = if_else(!is.na(income) & .env$income_mad > 0 & abs(income - .env$income_median) / .env$income_mad > 3.5, 1L, 0L)
+flag_income_outlier_mad = if_else(.env$income_mad_ok & !is.na(.env$income_values) & (abs(.env$income_values - .env$income_median) / .env$income_mad > 3.5), 1L, if_else(!.env$income_mad_ok | is.na(.env$income_values), NA_integer_, 0L))
 ---
 missingness_summary <- bind_rows(
   data.frame(
     variable = "income",
-    n_missing = sum(is.na(data$income)),
-    pct_missing = mean(is.na(data$income)) * 100
+    n_missing = sum(is_blank(data$income)),
+    pct_missing = mean(is_blank(data$income)) * 100
   )
 )
 ---
-missing_income = if_else(is.na(income), 1L, 0L)
+missing_income = if_else(is_blank(data$income), 1L, 0L)
 ---
 mice_methods["income"] <- "pmm"
 ---
@@ -55,7 +58,7 @@ completed_data_example <- complete(mice_fit, action = 1)
 ---
 # WARNING: R structural-missing checks are rendered as review flags only; values are not recoded or imputed.
 ---
-flag_income_structural_missing = if_else((data$employment_status != 1) & !is.na(income), 1L, 0L)
+flag_income_structural_missing = if_else((!is_blank(data$income)) & ((!is_blank(data$employment_status)) & (data$employment_status != 1)), 1L, if_else(is_blank(data$employment_status), NA_integer_, 0L))
 ---
 # WARNING: R audit-log support is partial: this section documents review guidance but does not create a separate audit table.
 ---

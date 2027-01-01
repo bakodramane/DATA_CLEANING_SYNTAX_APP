@@ -25,6 +25,11 @@ library(mice)
 # Rename your imported survey dataset to this object before running the script,
 # or regenerate the script with a different data frame name.
 
+# Flag values: 1 = breach, 0 = pass, missing = the record cannot be assessed.
+# Count breaches with == 1. The denominator is the records whose flag is not missing.
+# Missingness indicators and missing-identifier flags are always 1 or 0.
+# Skip and structural checks do not test whether a value is blank although required.
+
 # Output names created by this script (name: step; source variables):
 # - flag_parcel_area_range: ag_non_negative_ranges; parcel_area
 # - flag_livestock_count_range: ag_non_negative_ranges; livestock_count
@@ -33,13 +38,20 @@ library(mice)
 # - flag_crop_code_domain: ag_categorical_domains; crop_code
 # - flag_irrigation_status_domain: ag_categorical_domains; irrigation_status
 # - flag_holding_id_dupid: ag_duplicate_holding; holding_id
+# - flag_holding_id_misid: ag_duplicate_holding; holding_id
 # - holding_id_key: ag_duplicate_holding; holding_id
 # - flag_ag_sales_consistenc_consist: ag_sales_consistency; sales_value, production_qty
 # - production_qty_median: ag_production_outlier; production_qty
 # - production_qty_mad: ag_production_outlier; production_qty
+# - production_qty_values: ag_production_outlier; production_qty
+# - production_qty_n_valid: ag_production_outlier; production_qty
+# - production_qty_mad_ok: ag_production_outlier; production_qty
 # - flag_production_qty_outlier_mad: ag_production_outlier; production_qty
 # - sales_value_median: ag_production_outlier; sales_value
 # - sales_value_mad: ag_production_outlier; sales_value
+# - sales_value_values: ag_production_outlier; sales_value
+# - sales_value_n_valid: ag_production_outlier; sales_value
+# - sales_value_mad_ok: ag_production_outlier; sales_value
 # - flag_sales_value_outlier_mad: ag_production_outlier; sales_value
 # - missing_parcel_area: ag_missingness; parcel_area
 # - missing_crop_code: ag_missingness; crop_code
@@ -52,7 +64,17 @@ library(mice)
 # - mice_methods: temporary object
 # - missingness_summary: temporary object
 # - summary_report_variables: temporary object
+# - is_blank: temporary object
 # Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
+# Empty and space-only text counts as missing.
+is_blank <- function(x) {
+  if (is.numeric(x)) {
+    is.na(x)
+  } else {
+    is.na(x) | !nzchar(trimws(as.character(x)))
+  }
+}
 
 # -----------------------------------------------------------------------------
 # Step ID: ag_variable_labels
@@ -127,19 +149,19 @@ data <- data %>%
 # -----------------------------------------------------------------------------
 data <- data %>%
   mutate(
-    flag_parcel_area_range = if_else(!is.na(parcel_area) & (parcel_area < 0), 1L, 0L)
+    flag_parcel_area_range = if_else((!is_blank(data$parcel_area)) & (data$parcel_area < 0), 1L, if_else(is_blank(data$parcel_area), NA_integer_, 0L))
   )
 data <- data %>%
   mutate(
-    flag_livestock_count_range = if_else(!is.na(livestock_count) & (livestock_count < 0), 1L, 0L)
+    flag_livestock_count_range = if_else((!is_blank(data$livestock_count)) & (data$livestock_count < 0), 1L, if_else(is_blank(data$livestock_count), NA_integer_, 0L))
   )
 data <- data %>%
   mutate(
-    flag_production_qty_range = if_else(!is.na(production_qty) & (production_qty < 0), 1L, 0L)
+    flag_production_qty_range = if_else((!is_blank(data$production_qty)) & (data$production_qty < 0), 1L, if_else(is_blank(data$production_qty), NA_integer_, 0L))
   )
 data <- data %>%
   mutate(
-    flag_sales_value_range = if_else(!is.na(sales_value) & (sales_value < 0), 1L, 0L)
+    flag_sales_value_range = if_else((!is_blank(data$sales_value)) & (data$sales_value < 0), 1L, if_else(is_blank(data$sales_value), NA_integer_, 0L))
   )
 
 # -----------------------------------------------------------------------------
@@ -152,11 +174,11 @@ data <- data %>%
 # -----------------------------------------------------------------------------
 data <- data %>%
   mutate(
-    flag_crop_code_domain = if_else(!is.na(crop_code) & !(crop_code %in% c(1, 2, 3, 99)), 1L, 0L)
+    flag_crop_code_domain = if_else((!is_blank(data$crop_code)) & (!(data$crop_code %in% c(1, 2, 3, 99))), 1L, if_else(is_blank(data$crop_code), NA_integer_, 0L))
   )
 data <- data %>%
   mutate(
-    flag_irrigation_status_domain = if_else(!is.na(irrigation_status) & !(irrigation_status %in% c(0, 1)), 1L, 0L)
+    flag_irrigation_status_domain = if_else((!is_blank(data$irrigation_status)) & (!(data$irrigation_status %in% c(0, 1))), 1L, if_else(is_blank(data$irrigation_status), NA_integer_, 0L))
   )
 
 # -----------------------------------------------------------------------------
@@ -171,7 +193,8 @@ data <- data %>%
 holding_id_key <- data %>% select(all_of(c("holding_id")))
 data <- data %>%
   mutate(
-    flag_holding_id_dupid = if_else(if_all(all_of(c("holding_id")), ~ !is.na(.x)) & (duplicated(holding_id_key) | duplicated(holding_id_key, fromLast = TRUE)), 1L, 0L)
+    flag_holding_id_misid = if_else(is_blank(data$holding_id), 1L, 0L),
+    flag_holding_id_dupid = if_else(flag_holding_id_misid == 1L, NA_integer_, if_else(duplicated(holding_id_key) | duplicated(holding_id_key, fromLast = TRUE), 1L, 0L))
   )
 
 # -----------------------------------------------------------------------------
@@ -186,7 +209,7 @@ data <- data %>%
 # Flag condition: sales_value > 0 && production_qty <= 0
 data <- data %>%
   mutate(
-    flag_ag_sales_consistenc_consist = if_else((data$sales_value > 0) & (data$production_qty <= 0), 1L, 0L)
+    flag_ag_sales_consistenc_consist = if_else(((!is_blank(data$sales_value)) & (data$sales_value > 0)) & ((!is_blank(data$production_qty)) & (data$production_qty <= 0)), 1L, if_else((is_blank(data$sales_value)) | (is_blank(data$production_qty)), NA_integer_, 0L))
   )
 
 # -----------------------------------------------------------------------------
@@ -197,17 +220,27 @@ data <- data %>%
 # Citation: DE_WAAL_2011
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
-production_qty_median <- median(data$production_qty, na.rm = TRUE)
-production_qty_mad <- mad(data$production_qty, constant = 1.4826, na.rm = TRUE)
+# Outliers of production_qty need at least 20 valid values and a spread above zero.
+production_qty_values <- as.numeric(replace(data$production_qty, is_blank(data$production_qty), NA))
+production_qty_n_valid <- sum(!is.na(production_qty_values))
+production_qty_median <- median(production_qty_values, na.rm = TRUE)
+production_qty_mad <- mad(production_qty_values, constant = 1.4826, na.rm = TRUE)
+production_qty_mad_ok <- production_qty_n_valid >= 20 && isTRUE(production_qty_mad > 0)
+if (!production_qty_mad_ok) message("Outliers of production_qty not assessed: fewer than 20 valid values or zero spread. The flag is missing for every record.")
 data <- data %>%
   mutate(
-    flag_production_qty_outlier_mad = if_else(!is.na(production_qty) & .env$production_qty_mad > 0 & abs(production_qty - .env$production_qty_median) / .env$production_qty_mad > 3.5, 1L, 0L)
+    flag_production_qty_outlier_mad = if_else(.env$production_qty_mad_ok & !is.na(.env$production_qty_values) & (abs(.env$production_qty_values - .env$production_qty_median) / .env$production_qty_mad > 3.5), 1L, if_else(!.env$production_qty_mad_ok | is.na(.env$production_qty_values), NA_integer_, 0L))
   )
-sales_value_median <- median(data$sales_value, na.rm = TRUE)
-sales_value_mad <- mad(data$sales_value, constant = 1.4826, na.rm = TRUE)
+# Outliers of sales_value need at least 20 valid values and a spread above zero.
+sales_value_values <- as.numeric(replace(data$sales_value, is_blank(data$sales_value), NA))
+sales_value_n_valid <- sum(!is.na(sales_value_values))
+sales_value_median <- median(sales_value_values, na.rm = TRUE)
+sales_value_mad <- mad(sales_value_values, constant = 1.4826, na.rm = TRUE)
+sales_value_mad_ok <- sales_value_n_valid >= 20 && isTRUE(sales_value_mad > 0)
+if (!sales_value_mad_ok) message("Outliers of sales_value not assessed: fewer than 20 valid values or zero spread. The flag is missing for every record.")
 data <- data %>%
   mutate(
-    flag_sales_value_outlier_mad = if_else(!is.na(sales_value) & .env$sales_value_mad > 0 & abs(sales_value - .env$sales_value_median) / .env$sales_value_mad > 3.5, 1L, 0L)
+    flag_sales_value_outlier_mad = if_else(.env$sales_value_mad_ok & !is.na(.env$sales_value_values) & (abs(.env$sales_value_values - .env$sales_value_median) / .env$sales_value_mad > 3.5), 1L, if_else(!.env$sales_value_mad_ok | is.na(.env$sales_value_values), NA_integer_, 0L))
   )
 
 # -----------------------------------------------------------------------------
@@ -221,32 +254,32 @@ data <- data %>%
 missingness_summary <- bind_rows(
   data.frame(
     variable = "parcel_area",
-    n_missing = sum(is.na(data$parcel_area)),
-    pct_missing = mean(is.na(data$parcel_area)) * 100
+    n_missing = sum(is_blank(data$parcel_area)),
+    pct_missing = mean(is_blank(data$parcel_area)) * 100
   ),
   data.frame(
     variable = "crop_code",
-    n_missing = sum(is.na(data$crop_code)),
-    pct_missing = mean(is.na(data$crop_code)) * 100
+    n_missing = sum(is_blank(data$crop_code)),
+    pct_missing = mean(is_blank(data$crop_code)) * 100
   ),
   data.frame(
     variable = "production_qty",
-    n_missing = sum(is.na(data$production_qty)),
-    pct_missing = mean(is.na(data$production_qty)) * 100
+    n_missing = sum(is_blank(data$production_qty)),
+    pct_missing = mean(is_blank(data$production_qty)) * 100
   ),
   data.frame(
     variable = "sales_value",
-    n_missing = sum(is.na(data$sales_value)),
-    pct_missing = mean(is.na(data$sales_value)) * 100
+    n_missing = sum(is_blank(data$sales_value)),
+    pct_missing = mean(is_blank(data$sales_value)) * 100
   )
 )
 print(missingness_summary)
 data <- data %>%
   mutate(
-    missing_parcel_area = if_else(is.na(parcel_area), 1L, 0L),
-    missing_crop_code = if_else(is.na(crop_code), 1L, 0L),
-    missing_production_qty = if_else(is.na(production_qty), 1L, 0L),
-    missing_sales_value = if_else(is.na(sales_value), 1L, 0L)
+    missing_parcel_area = if_else(is_blank(data$parcel_area), 1L, 0L),
+    missing_crop_code = if_else(is_blank(data$crop_code), 1L, 0L),
+    missing_production_qty = if_else(is_blank(data$production_qty), 1L, 0L),
+    missing_sales_value = if_else(is_blank(data$sales_value), 1L, 0L)
   )
 
 # -----------------------------------------------------------------------------

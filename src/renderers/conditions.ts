@@ -1,15 +1,14 @@
 import {
   conditionProblemMessage,
-  valueKind,
   type Comparator,
   type Condition,
   type Operand,
   type StepCondition,
   type StepRequiringAdaptation,
-  type SurveyVariable,
   type TargetLanguage,
 } from '../core'
 import { rendererComment, rendererWarning, type LanguageCode } from '../i18n'
+import { joinTests, type MissingTests } from './missingness'
 import { quotePythonString } from './python/helpers'
 import { quoteRString, rVariableReference } from './r/helpers'
 import { quoteSpssString } from './spss/helpers'
@@ -19,11 +18,6 @@ interface Dialect {
   reference: (name: string, dataFrameName: string) => string
   quote: (value: string) => string
   comparators: Record<Comparator, string>
-  and: string
-  or: string
-  not: (inner: string) => string
-  /** True for a missing value; for text variables also for a blank one. */
-  isMissing: (reference: string, isText: boolean, textCodes: string[]) => string
 }
 
 const C_COMPARATORS: Record<Comparator, string> = {
@@ -35,68 +29,49 @@ const C_COMPARATORS: Record<Comparator, string> = {
   ge: '>=',
 }
 
+const OPPOSITE: Record<Comparator, Comparator> = {
+  eq: 'ne',
+  ne: 'eq',
+  lt: 'ge',
+  ge: 'lt',
+  gt: 'le',
+  le: 'gt',
+}
+
 const DIALECTS: Record<TargetLanguage, Dialect> = {
   r: {
     reference: (name, dataFrameName) => rVariableReference(dataFrameName, name),
     quote: quoteRString,
     comparators: C_COMPARATORS,
-    and: '&',
-    or: '|',
-    not: (inner) => `!(${inner})`,
-    isMissing: (x, isText) =>
-      isText ? `is.na(${x}) | trimws(${x}) == ""` : `is.na(${x})`,
   },
   python: {
     reference: (name, dataFrameName) =>
       `${dataFrameName}[${quotePythonString(name)}]`,
     quote: quotePythonString,
     comparators: C_COMPARATORS,
-    and: '&',
-    or: '|',
-    not: (inner) => `~(${inner})`,
-    isMissing: (x, isText) =>
-      isText
-        ? `${x}.isna() | (${x}.astype(str).str.strip() == "")`
-        : `${x}.isna()`,
   },
   spss18: {
     reference: (name) => name,
     quote: quoteSpssString,
     comparators: { ...C_COMPARATORS, eq: '=', ne: '<>' },
-    and: 'AND',
-    or: 'OR',
-    not: (inner) => `NOT (${inner})`,
-    // MISSING() takes numbers only (seen in PSPP), and SPSS keeps declared
-    // codes as values, so a text variable is compared with them.
-    isMissing: (x, isText, textCodes) =>
-      isText
-        ? [
-            `RTRIM(${x}) = ""`,
-            ...textCodes.map((code) => `${x} = ${quoteSpssString(code)}`),
-          ].join(' OR ')
-        : `MISSING(${x})`,
   },
   stata14: {
     reference: (name) => name,
     quote: quoteStataString,
     comparators: C_COMPARATORS,
-    and: '&',
-    or: '|',
-    not: (inner) => `!(${inner})`,
-    isMissing: (x, isText) =>
-      isText ? `missing(${x}) | trim(${x}) == ""` : `missing(${x})`,
   },
 }
 
 /**
- * One translation of the typed model per language, with every part of a
- * compound condition in brackets. Missing values behave as each language treats
- * them; the three-valued flag rule is applied separately.
+ * The records for which a condition is certainly true, or certainly false
+ * (`outcome`), from the values present. Both are two-valued, and no language
+ * negation of a comparison is used: a missing value satisfies neither.
  */
 export function translateCondition(
   condition: Condition,
+  outcome: boolean,
   language: TargetLanguage,
-  variables: ReadonlyMap<string, SurveyVariable>,
+  tests: MissingTests,
   dataFrameName = 'data',
 ): string {
   const dialect = DIALECTS[language]
@@ -112,44 +87,71 @@ export function translateCondition(
     comparator: Comparator,
     right: Operand,
   ): string =>
-    `${reference(variable)} ${dialect.comparators[comparator]} ${operand(right)}`
-  const join = (operator: string, parts: string[]) =>
-    parts.map((part) => `(${part})`).join(` ${operator} `)
+    `${reference(variable)} ${dialect.comparators[outcome ? comparator : OPPOSITE[comparator]]} ${operand(right)}`
+  const all = (parts: string[]) => joinTests(language, 'and', parts)
+  const any = (parts: string[]) => joinTests(language, 'or', parts)
 
-  function translate(node: Condition): string {
+  function translate(node: Condition, wanted: boolean): string {
     switch (node.op) {
       case 'and':
-      case 'or':
-        return join(dialect[node.op], node.args.map(translate))
+      case 'or': {
+        const parts = node.args.map((arg) => translate(arg, wanted))
+        // A false "and" needs one false part; a false "or" needs all of them.
+        return (node.op === 'and') === wanted ? all(parts) : any(parts)
+      }
       case 'not':
-        return dialect.not(translate(node.arg))
-      case 'compare':
-        return compare(node.variable, node.comparator, node.right)
-      case 'in': {
-        const tests = node.values.map((value) =>
-          compare(node.variable, 'eq', { kind: 'literal', value }),
-        )
-        return tests.length === 1 ? tests[0] : join(dialect.or, tests)
-      }
-      case 'between':
-        return join(dialect.and, [
-          compare(node.variable, 'ge', { kind: 'literal', value: node.min }),
-          compare(node.variable, 'le', { kind: 'literal', value: node.max }),
-        ])
-      case 'is_missing': {
-        const variable = variables.get(node.variable)
-        return dialect.isMissing(
-          reference(node.variable),
-          variable !== undefined && valueKind(variable) === 'text',
-          (variable?.declaredMissingCodes ?? []).flatMap(({ value }) =>
-            typeof value === 'string' ? [value] : [],
-          ),
-        )
-      }
+        return translate(node.arg, !wanted)
+      case 'is_missing':
+        return wanted
+          ? tests.missing(node.variable)
+          : tests.present(node.variable)
+      default:
+        break
     }
+
+    // Comparisons follow `outcome`, so restate the node for the wanted side.
+    return translateCondition(node, wanted, language, tests, dataFrameName)
   }
 
-  return translate(condition)
+  switch (condition.op) {
+    case 'compare':
+      return all([
+        tests.present(condition.variable),
+        ...(condition.right.kind === 'variable'
+          ? [tests.present(condition.right.name)]
+          : []),
+        compare(condition.variable, condition.comparator, condition.right),
+      ])
+    case 'in': {
+      const parts = condition.values.map((value) =>
+        compare(condition.variable, 'eq', { kind: 'literal', value }),
+      )
+
+      return all([
+        tests.present(condition.variable),
+        ...(outcome ? [any(parts)] : parts),
+      ])
+    }
+    case 'between': {
+      const parts = [
+        compare(condition.variable, 'ge', {
+          kind: 'literal',
+          value: condition.min,
+        }),
+        compare(condition.variable, 'le', {
+          kind: 'literal',
+          value: condition.max,
+        }),
+      ]
+
+      return all([
+        tests.present(condition.variable),
+        outcome ? all(parts) : any(parts),
+      ])
+    }
+    default:
+      return translate(condition, outcome)
+  }
 }
 
 interface AdaptationContext {
@@ -183,10 +185,14 @@ export function renderAdaptationNote(
 
   return [
     comment(rendererWarning(context.commentLanguage, message)),
-    comment(
-      rendererComment(context.commentLanguage, 'comment.conditionText', {
-        condition: text,
-      }),
-    ),
+    ...(text
+      ? [
+          comment(
+            rendererComment(context.commentLanguage, 'comment.conditionText', {
+              condition: text,
+            }),
+          ),
+        ]
+      : []),
   ]
 }

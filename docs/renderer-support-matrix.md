@@ -22,26 +22,26 @@ Status labels:
 
 ## Matrix
 
-| Step type                   | SPSS v18    | Stata v14   | R           | Python      | Notes                                                                                                                                                                         |
-| --------------------------- | ----------- | ----------- | ----------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `import_declaration`        | Unsupported | Unsupported | Unsupported | Unsupported | Import source metadata is preserved in the Cleaning Plan and exported JSON, not as executable syntax.                                                                         |
-| `variable_label`            | Supported   | Supported   | Supported   | Partial     | Python stores labels in dictionaries because pandas has no native SPSS/Stata-style label metadata.                                                                            |
-| `value_label`               | Supported   | Supported   | Supported   | Partial     | Python stores value labels in dictionaries for analyst review.                                                                                                                |
-| `missing_value_declaration` | Supported   | Partial     | Supported   | Supported   | SPSS declares user-missing values; Stata uses `mvdecode` for ordinary declared codes and warns for extended missing values; R/Python recode declared codes to missing values. |
-| `range_check`               | Supported   | Supported   | Supported   | Supported   | Renderers create flag variables only; source values are not changed.                                                                                                          |
-| `domain_check`              | Supported   | Supported   | Supported   | Supported   | Renderers create flag variables from explicit allowed values, value labels, and declared missing codes.                                                                       |
-| `structural_missing_check`  | Partial     | Partial     | Partial     | Partial     | Rendered as review flags or warning comments. Structural missing values are not imputed or recoded automatically.                                                             |
-| `skip_pattern_check`        | Partial     | Partial     | Partial     | Partial     | Rendered as routing-violation flags when the condition is supported (see methodology); otherwise a review note.                                                               |
-| `consistency_check`         | Partial     | Partial     | Partial     | Partial     | Rendered only for a supported condition; otherwise a review note. Complex consistency edits remain reviewer work.                                                             |
-| `duplicate_id_check`        | Supported   | Supported   | Supported   | Supported   | Duplicate identifiers are flagged. No records are deleted.                                                                                                                    |
-| `recode`                    | Unsupported | Unsupported | Unsupported | Unsupported | General recoding is outside the current renderer path.                                                                                                                        |
-| `derived_variable`          | Unsupported | Unsupported | Unsupported | Unsupported | Derived-variable creation is outside the current renderer path.                                                                                                               |
-| `outlier_flag`              | Partial     | Supported   | Supported   | Supported   | Tukey and MAD flags are supported where feasible. SPSS emits review templates for thresholds. Advanced methods warn and do not generate treatment syntax.                     |
-| `outlier_treatment`         | Unsupported | Unsupported | Unsupported | Unsupported | No renderer deletes, caps, or winsorises outliers automatically.                                                                                                              |
-| `missingness_diagnosis`     | Supported   | Supported   | Supported   | Supported   | Renderers produce missingness summaries and optional missingness indicators.                                                                                                  |
-| `imputation`                | Partial     | Supported   | Supported   | Partial     | SPSS depends on module availability. Stata and R emit reviewed MI examples. Python emits an IterativeImputer example and does not automate Rubin-style pooled inference.      |
-| `audit_log`                 | Partial     | Partial     | Partial     | Partial     | Rendered as audit guidance and flag-summary comments; no separate audit table is created automatically.                                                                       |
-| `summary_report`            | Partial     | Partial     | Partial     | Partial     | Rendered as simple summaries or comments; publication-ready reports remain a reviewer task.                                                                                   |
+| Step type                   | SPSS v18    | Stata v14   | R           | Python      | Notes                                                                                                                                                                          |
+| --------------------------- | ----------- | ----------- | ----------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `import_declaration`        | Unsupported | Unsupported | Unsupported | Unsupported | Import source metadata is preserved in the Cleaning Plan and exported JSON, not as executable syntax.                                                                          |
+| `variable_label`            | Supported   | Supported   | Supported   | Partial     | Python stores labels in dictionaries because pandas has no native SPSS/Stata-style label metadata.                                                                             |
+| `value_label`               | Supported   | Supported   | Supported   | Partial     | Python stores value labels in dictionaries for analyst review.                                                                                                                 |
+| `missing_value_declaration` | Supported   | Partial     | Supported   | Supported   | SPSS declares user-missing values; Stata uses `mvdecode` for ordinary declared codes and warns for extended missing values; R/Python recode declared codes to missing values.  |
+| `range_check`               | Supported   | Supported   | Supported   | Supported   | Three-valued flags for numeric limits; limits on text or non-numbers (dates) give a review note and no flag. Source values are not changed.                                    |
+| `domain_check`              | Supported   | Supported   | Supported   | Supported   | Renderers create flag variables from explicit allowed values, value labels, and declared missing codes.                                                                        |
+| `structural_missing_check`  | Partial     | Partial     | Partial     | Partial     | Rendered as review flags or warning comments. Structural missing values are not imputed or recoded automatically.                                                              |
+| `skip_pattern_check`        | Partial     | Partial     | Partial     | Partial     | Rendered as routing-violation flags when the condition is supported (see methodology); otherwise a review note.                                                                |
+| `consistency_check`         | Partial     | Partial     | Partial     | Partial     | Rendered only for a supported condition; otherwise a review note. Complex consistency edits remain reviewer work.                                                              |
+| `duplicate_id_check`        | Supported   | Supported   | Supported   | Supported   | A duplicate flag (missing when a key part is blank) and a missing-identifier flag. No records are deleted.                                                                     |
+| `recode`                    | Unsupported | Unsupported | Unsupported | Unsupported | General recoding is outside the current renderer path.                                                                                                                         |
+| `derived_variable`          | Unsupported | Unsupported | Unsupported | Unsupported | Derived-variable creation is outside the current renderer path.                                                                                                                |
+| `outlier_flag`              | Partial     | Supported   | Supported   | Supported   | Tukey and MAD flags, type 7 quartiles, at least 20 valid values and a spread above zero. SPSS syntax has been run in PSPP only. Advanced methods warn and do not treat values. |
+| `outlier_treatment`         | Unsupported | Unsupported | Unsupported | Unsupported | No renderer deletes, caps, or winsorises outliers automatically.                                                                                                               |
+| `missingness_diagnosis`     | Supported   | Supported   | Supported   | Supported   | Summaries, and 0/1 indicators unless the plan sets `createIndicators` to false.                                                                                                |
+| `imputation`                | Partial     | Supported   | Supported   | Partial     | SPSS depends on module availability. Stata and R emit reviewed MI examples. Python emits an IterativeImputer example and does not automate Rubin-style pooled inference.       |
+| `audit_log`                 | Partial     | Partial     | Partial     | Partial     | Rendered as audit guidance and flag-summary comments; no separate audit table is created automatically.                                                                        |
+| `summary_report`            | Partial     | Partial     | Partial     | Partial     | Rendered as simple summaries or comments; publication-ready reports remain a reviewer task.                                                                                    |
 
 ## Known Limitations
 
@@ -65,6 +65,9 @@ Status labels:
 - Consistency checks are rendered only when the plan provides a simple flag
   condition. The app does not choose advanced edit or statistical models.
 - Outlier flags do not delete, cap, winsorise, or set values to missing.
+- Flags are 1, 0 or missing (`docs/methodology.md`). R, Python and PSPP results
+  are asserted by `npm run test:exec`; Stata flag syntax has not been executed
+  and no SPSS syntax has been run in IBM SPSS.
 - Imputation examples protect identifiers and block structural missing values.
   Categorical imputation requires extra review of coding, category prevalence,
   and model fit.

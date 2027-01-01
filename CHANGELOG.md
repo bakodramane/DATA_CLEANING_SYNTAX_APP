@@ -6,6 +6,14 @@ This project uses conventional commits and versioned release tags.
 
 ## Unreleased
 
+### Flag counts change
+
+**Scripts from this version give different flag counts from v0.9.0 and earlier
+on the same data.** A record that cannot be assessed now has a missing flag
+instead of 0 or 1: it is counted neither as a breach nor as a pass. Count
+breaches with `== 1` and use the non-missing flags as the denominator. The
+cases are listed in `docs/semantics.md`.
+
 ### Added
 
 - `npm run test:exec` runs generated R and Python scripts on synthetic files
@@ -13,6 +21,18 @@ This project uses conventional commits and versioned release tags.
 
 ### Changed
 
+- Flags are 1, 0 or missing in all four languages. Empty and space-only text is
+  missing. Python flags are nullable `Int8`.
+- Duplicate checks also write a missing-identifier flag; a blank key part gives
+  a missing duplicate flag.
+- Outliers need at least 20 valid values and a spread above zero; all languages
+  use type 7 quartiles. SPSS computes the Tukey and MAD flags (run in PSPP only)
+  instead of writing a template that set every flag to 0.
+- Missingness indicators are made unless the plan switches them off, in all four
+  languages. Wizard plans switch them off except at the strict level.
+- A text-length rule, date limits, a consistency check without a condition and
+  an unsupported outlier method give a review note and no flag.
+- Script headers explain the three flag values.
 - Skip, structural and consistency conditions are executed only when the whole
   text is a supported condition. Other text gives a review note in all four
   languages and a plan warning, and no flag variable.

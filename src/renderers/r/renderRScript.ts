@@ -6,12 +6,18 @@ import type {
   VariableValue,
   StepRequiringAdaptation,
 } from '../../core'
-import { isDesignVariable, stepCondition } from '../../core'
+import { isDesignVariable, stepCondition, untestedChecks } from '../../core'
 import { renderAdaptationNote, translateCondition } from '../conditions'
+import {
+  createMissingTests,
+  joinTests,
+  type MissingTests,
+} from '../missingness'
 import {
   createOutputNames,
   renderOutputNames,
   type OutputNames,
+  type VariableNameKind,
 } from '../outputNames'
 import { rendererComment, type LanguageCode } from '../../i18n'
 import type {
@@ -19,7 +25,13 @@ import type {
   RenderOptions,
   UnsupportedRenderedStep,
 } from '../types'
-import { createUnsupportedStep, selectsStructuralMissing } from '../helpers'
+import {
+  createUnsupportedStep,
+  selectsStructuralMissing,
+  createsIndicators,
+  renderFlagGuide,
+  unassessed,
+} from '../helpers'
 import {
   findStepVariables,
   formatGeneratedAt,
@@ -74,6 +86,7 @@ interface RenderContext {
   requiresAdaptation: StepRequiringAdaptation[]
   commentLanguage: LanguageCode
   names: OutputNames
+  tests: MissingTests
 }
 
 export function renderRScript(
@@ -89,8 +102,16 @@ export function renderRScript(
     requiresAdaptation: [],
     commentLanguage: options.language ?? 'en',
     names: createOutputNames(cleaningPlan, options.dataFrameName),
+    tests: undefined as unknown as MissingTests,
   }
 
+  context.tests = createMissingTests('r', {
+    variables: context.variablesByName,
+    names: context.names,
+    language: context.commentLanguage,
+    dataFrameName: context.dataFrameName,
+    warnings: context.warnings,
+  })
   const body = cleaningPlan.steps.map((step) => renderStep(step, context))
   const sections = [
     renderTitleBlock(
@@ -99,11 +120,17 @@ export function renderRScript(
       context.commentLanguage,
     ),
     renderPackageSection(dataFrameName, context.commentLanguage),
+    renderFlagGuide(
+      context.commentLanguage,
+      '== 1',
+      (message) => `# ${message}`,
+    ),
     renderOutputNames(
       context.names,
       context.commentLanguage,
       (message) => `# ${message}`,
     ),
+    context.tests.preamble().join('\n'),
     ...body,
   ]
 
@@ -260,20 +287,51 @@ function renderMissingValueDeclarations(
   return lines.join('\n')
 }
 
+/** The flag rule: a certain breach is 1, else missing if unassessable. */
+function flagLines(
+  context: RenderContext,
+  flag: string,
+  breach: string,
+  unassessed?: string,
+): string[] {
+  const otherwise = unassessed
+    ? `if_else(${unassessed}, NA_integer_, 0L)`
+    : '0L'
+
+  return [
+    `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
+    '  mutate(',
+    `    ${flag} = if_else(${breach}, 1L, ${otherwise})`,
+    '  )',
+  ]
+}
+
 function renderRangeCheck(step: CleaningStep, context: RenderContext): string {
   const variables = findStepVariables(step, context.variablesByName)
   const lines = [renderStepComment(step, context.commentLanguage)]
+  const untested = untestedChecks(step, context.variablesByName)
 
   variables.forEach((variable) => {
+    const problem = untested.find((entry) => entry.variable === variable.name)
+
+    if (problem) {
+      lines.push(
+        ...renderAdaptationNote(
+          context,
+          step.id,
+          { status: 'requires_adaptation', text: '', problem },
+          (message) => `# ${message}`,
+        ),
+      )
+      return
+    }
+
     const min = numberOrStringParameter(step, 'min') ?? variable.validRange?.min
     const max = numberOrStringParameter(step, 'max') ?? variable.validRange?.max
+    const reference = rVariableReference(context.dataFrameName, variable.name)
     const conditions = [
-      min !== undefined
-        ? `${rName(variable.name)} < ${formatRValue(min)}`
-        : undefined,
-      max !== undefined
-        ? `${rName(variable.name)} > ${formatRValue(max)}`
-        : undefined,
+      min !== undefined ? `${reference} < ${formatRValue(min)}` : undefined,
+      max !== undefined ? `${reference} > ${formatRValue(max)}` : undefined,
     ].filter((condition): condition is string => Boolean(condition))
 
     if (conditions.length === 0) {
@@ -284,10 +342,15 @@ function renderRangeCheck(step: CleaningStep, context: RenderContext): string {
     }
 
     lines.push(
-      `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
-      '  mutate(',
-      `    ${context.names.forVariable('range', step, variable.name)} = if_else(!is.na(${rName(variable.name)}) & (${conditions.join(' | ')}), 1L, 0L)`,
-      '  )',
+      ...flagLines(
+        context,
+        context.names.forVariable('range', step, variable.name),
+        joinTests('r', 'and', [
+          context.tests.present(variable.name),
+          joinTests('r', 'or', conditions),
+        ]),
+        context.tests.missing(variable.name),
+      ),
     )
   })
 
@@ -309,10 +372,15 @@ function renderDomainCheck(step: CleaningStep, context: RenderContext): string {
     }
 
     lines.push(
-      `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
-      '  mutate(',
-      `    ${context.names.forVariable('domain', step, variable.name)} = if_else(!is.na(${rName(variable.name)}) & !(${rName(variable.name)} %in% ${formatRVector(allowedValues)}), 1L, 0L)`,
-      '  )',
+      ...flagLines(
+        context,
+        context.names.forVariable('domain', step, variable.name),
+        joinTests('r', 'and', [
+          context.tests.present(variable.name),
+          `!(${rVariableReference(context.dataFrameName, variable.name)} %in% ${formatRVector(allowedValues)})`,
+        ]),
+        context.tests.missing(variable.name),
+      ),
     )
   })
 
@@ -342,6 +410,18 @@ function renderOutlierFlag(step: CleaningStep, context: RenderContext): string {
       return
     }
 
+    lines.push(
+      ...untestedChecks(step, context.variablesByName)
+        .filter((problem) => problem.variable === variable.name)
+        .flatMap((problem) =>
+          renderAdaptationNote(
+            context,
+            step.id,
+            { status: 'requires_adaptation', text: '', problem },
+            (note) => `# ${note}`,
+          ),
+        ),
+    )
     const message = `Outlier method "${method}" is not supported by the current R renderer; no deletion, capping, or winsorisation code was generated.`
     context.warnings.push(`Step "${step.id}": ${message}`)
     lines.push(renderWarningComment(message, context.commentLanguage))
@@ -393,13 +473,6 @@ function renderStructuralMissingCheck(
 
   const condition = resolved.text
 
-  const translatedCondition = translateCondition(
-    resolved.condition,
-    'r',
-    context.variablesByName,
-    context.dataFrameName,
-  )
-
   lines.push(
     `# ${rendererComment(
       context.commentLanguage,
@@ -408,10 +481,25 @@ function renderStructuralMissingCheck(
         condition,
       },
     )}`,
-    `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
-    '  mutate(',
-    `    ${context.names.forVariable('structural_missing', step, targetVariable.name)} = if_else((${translatedCondition}) & !is.na(${rName(targetVariable.name)}), 1L, 0L)`,
-    '  )',
+    ...flagLines(
+      context,
+      context.names.forVariable(
+        'structural_missing',
+        step,
+        targetVariable.name,
+      ),
+      joinTests('r', 'and', [
+        context.tests.present(targetVariable.name),
+        translateCondition(
+          resolved.condition,
+          true,
+          'r',
+          context.tests,
+          context.dataFrameName,
+        ),
+      ]),
+      unassessed(context, 'r', resolved.condition),
+    ),
   )
 
   return lines.join('\n')
@@ -460,21 +548,25 @@ function renderSkipPatternCheck(
 
   const condition = resolved.text
 
-  const translatedCondition = translateCondition(
-    resolved.condition,
-    'r',
-    context.variablesByName,
-    context.dataFrameName,
-  )
-
   lines.push(
     `# ${rendererComment(context.commentLanguage, 'comment.applicableWhen', {
       condition,
     })}`,
-    `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
-    '  mutate(',
-    `    ${context.names.forVariable('skip_pattern', step, targetVariable.name)} = if_else(!(${translatedCondition}) & !is.na(${rName(targetVariable.name)}), 1L, 0L)`,
-    '  )',
+    ...flagLines(
+      context,
+      context.names.forVariable('skip_pattern', step, targetVariable.name),
+      joinTests('r', 'and', [
+        context.tests.present(targetVariable.name),
+        translateCondition(
+          resolved.condition,
+          false,
+          'r',
+          context.tests,
+          context.dataFrameName,
+        ),
+      ]),
+      unassessed(context, 'r', resolved.condition),
+    ),
   )
 
   return lines.join('\n')
@@ -513,21 +605,22 @@ function renderConsistencyCheck(
 
   const condition = resolved.text
 
-  const translatedCondition = translateCondition(
-    resolved.condition,
-    'r',
-    context.variablesByName,
-    context.dataFrameName,
-  )
-
   lines.push(
     `# ${rendererComment(context.commentLanguage, 'comment.flagCondition', {
       condition,
     })}`,
-    `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
-    '  mutate(',
-    `    ${context.names.forStep('consistency', step)} = if_else(${translatedCondition}, 1L, 0L)`,
-    '  )',
+    ...flagLines(
+      context,
+      context.names.forStep('consistency', step),
+      translateCondition(
+        resolved.condition,
+        true,
+        'r',
+        context.tests,
+        context.dataFrameName,
+      ),
+      unassessed(context, 'r', resolved.condition),
+    ),
   )
 
   return lines.join('\n')
@@ -550,13 +643,20 @@ function renderDuplicateIdCheck(
   const variableNames = variables.map((variable) => variable.name)
   const keyName = context.names.forStep('duplicate_r_key', step)
   const flag = context.names.forStep('duplicate', step)
+  const missingId = context.names.forStep('missing_id', step)
+  const anyBlank = joinTests(
+    'r',
+    'or',
+    variableNames.map(context.tests.missing),
+  )
 
   lines.push(
     `# ${rendererComment(context.commentLanguage, 'comment.duplicateNoDelete')}`,
     `${keyName} <- ${context.dataFrameName} %>% select(all_of(${formatRCharacterVector(variableNames)}))`,
     `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
     '  mutate(',
-    `    ${flag} = if_else(if_all(all_of(${formatRCharacterVector(variableNames)}), ~ !is.na(.x)) & (duplicated(${keyName}) | duplicated(${keyName}, fromLast = TRUE)), 1L, 0L)`,
+    `    ${missingId} = if_else(${anyBlank}, 1L, 0L),`,
+    `    ${flag} = if_else(${missingId} == 1L, NA_integer_, if_else(duplicated(${keyName}) | duplicated(${keyName}, fromLast = TRUE), 1L, 0L))`,
     '  )',
   )
 
@@ -568,17 +668,14 @@ function renderMissingnessDiagnosis(
   context: RenderContext,
 ): string {
   const variables = findStepVariables(step, context.variablesByName)
-  const createIndicators =
-    step.parameters.createIndicators === true ||
-    step.parameters.createIndicatorVariables === true
   const lines = [renderStepComment(step, context.commentLanguage)]
 
   const summaries = variables.map((variable) =>
     [
       '  data.frame(',
       `    variable = ${quoteRString(variable.name)},`,
-      `    n_missing = sum(is.na(${rVariableReference(context.dataFrameName, variable.name)})),`,
-      `    pct_missing = mean(is.na(${rVariableReference(context.dataFrameName, variable.name)})) * 100`,
+      `    n_missing = sum(${context.tests.missing(variable.name)}),`,
+      `    pct_missing = mean(${context.tests.missing(variable.name)}) * 100`,
       '  )',
     ].join('\n'),
   )
@@ -592,7 +689,7 @@ function renderMissingnessDiagnosis(
     `print(${summary})`,
   )
 
-  if (createIndicators) {
+  if (createsIndicators(step)) {
     lines.push(
       `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
       '  mutate(',
@@ -603,7 +700,7 @@ function renderMissingnessDiagnosis(
             step,
             variable.name,
           )
-          return `    ${indicator} = if_else(is.na(${rName(variable.name)}), 1L, 0L)`
+          return `    ${indicator} = if_else(${context.tests.missing(variable.name)}, 1L, 0L)`
         })
         .join(',\n'),
       '  )',
@@ -816,31 +913,81 @@ function allowedDomainValues(
   ]
 }
 
-// Inside mutate() a data column would hide an object of the same name, so the
-// computed values are read through .env.
+// The computed values are read through .env, so that a data column with the
+// same name cannot take their place inside mutate().
+function outlierValues(
+  step: CleaningStep,
+  variable: SurveyVariable,
+  context: RenderContext,
+) {
+  const name = (kind: VariableNameKind) =>
+    rName(context.names.forVariable(kind, step, variable.name))
+  const values = name('values')
+  const count = name('n_valid')
+  const reference = rVariableReference(context.dataFrameName, variable.name)
+
+  return {
+    name,
+    values,
+    count,
+    lines: [
+      `${values} <- as.numeric(replace(${reference}, ${context.tests.missing(variable.name)}, NA))`,
+      `${count} <- sum(!is.na(${values}))`,
+    ],
+  }
+}
+
+function outlierFlagLines(
+  context: RenderContext,
+  variable: SurveyVariable,
+  flag: string,
+  values: string,
+  ok: string,
+  outside: string,
+): string[] {
+  const note = rendererComment(context.commentLanguage, 'outlier.notAssessed', {
+    variable: variable.name,
+  })
+
+  return [
+    `if (!${ok}) message(${quoteRString(note)})`,
+    ...flagLines(
+      context,
+      flag,
+      `.env$${ok} & !is.na(.env$${values}) & (${outside})`,
+      `!.env$${ok} | is.na(.env$${values})`,
+    ),
+  ]
+}
+
 function renderTukeyOutlierCode(
   step: CleaningStep,
   variable: SurveyVariable,
   context: RenderContext,
 ): string[] {
   const multiplier = numberParameter(step, 'multiplier') ?? 1.5
-  const reference = rVariableReference(context.dataFrameName, variable.name)
-  const column = rName(variable.name)
-  const [q1, q3, iqr, lower, upper] = (
-    ['q1', 'q3', 'iqr', 'lower', 'upper'] as const
-  ).map((kind) => rName(context.names.forVariable(kind, step, variable.name)))
-  const flag = context.names.forVariable('tukey', step, variable.name)
+  const { name, values, count, lines } = outlierValues(step, variable, context)
+  const [q1, q3, iqr, lower, upper, ok] = (
+    ['q1', 'q3', 'iqr', 'lower', 'upper', 'tukey_ok'] as const
+  ).map(name)
 
   return [
-    `${q1} <- quantile(${reference}, 0.25, na.rm = TRUE)`,
-    `${q3} <- quantile(${reference}, 0.75, na.rm = TRUE)`,
+    `# ${rendererComment(context.commentLanguage, 'outlier.rule', { variable: variable.name })}`,
+    ...lines,
+    `${q1} <- quantile(${values}, 0.25, na.rm = TRUE, names = FALSE)`,
+    `${q3} <- quantile(${values}, 0.75, na.rm = TRUE, names = FALSE)`,
     `${iqr} <- ${q3} - ${q1}`,
     `${lower} <- ${q1} - ${multiplier} * ${iqr}`,
     `${upper} <- ${q3} + ${multiplier} * ${iqr}`,
-    `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
-    '  mutate(',
-    `    ${flag} = if_else(!is.na(${column}) & (${column} < .env$${lower} | ${column} > .env$${upper}), 1L, 0L)`,
-    '  )',
+    `${ok} <- ${count} >= 20 && isTRUE(${iqr} > 0)`,
+    ...outlierFlagLines(
+      context,
+      variable,
+      context.names.forVariable('tukey', step, variable.name),
+      values,
+      ok,
+      `.env$${values} < .env$${lower} | .env$${values} > .env$${upper}`,
+    ),
   ]
 }
 
@@ -850,19 +997,25 @@ function renderMadOutlierCode(
   context: RenderContext,
 ): string[] {
   const threshold = numberParameter(step, 'threshold') ?? 3.5
-  const reference = rVariableReference(context.dataFrameName, variable.name)
-  const column = rName(variable.name)
-  const median = rName(context.names.forVariable('median', step, variable.name))
-  const mad = rName(context.names.forVariable('mad_value', step, variable.name))
-  const flag = context.names.forVariable('mad', step, variable.name)
+  const { name, values, count, lines } = outlierValues(step, variable, context)
+  const [median, mad, ok] = (['median', 'mad_value', 'mad_ok'] as const).map(
+    name,
+  )
 
   return [
-    `${median} <- median(${reference}, na.rm = TRUE)`,
-    `${mad} <- mad(${reference}, constant = 1.4826, na.rm = TRUE)`,
-    `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
-    '  mutate(',
-    `    ${flag} = if_else(!is.na(${column}) & .env$${mad} > 0 & abs(${column} - .env$${median}) / .env$${mad} > ${threshold}, 1L, 0L)`,
-    '  )',
+    `# ${rendererComment(context.commentLanguage, 'outlier.rule', { variable: variable.name })}`,
+    ...lines,
+    `${median} <- median(${values}, na.rm = TRUE)`,
+    `${mad} <- mad(${values}, constant = 1.4826, na.rm = TRUE)`,
+    `${ok} <- ${count} >= 20 && isTRUE(${mad} > 0)`,
+    ...outlierFlagLines(
+      context,
+      variable,
+      context.names.forVariable('mad', step, variable.name),
+      values,
+      ok,
+      `abs(.env$${values} - .env$${median}) / .env$${mad} > ${threshold}`,
+    ),
   ]
 }
 

@@ -69,12 +69,7 @@ describe.each(cases)('$dictionary.id, $preset', ({ dictionary, preset }) => {
       expect.fail('both scripts must run to be compared')
     }
 
-    // Missingness indicators are outside the flag rule, and R creates them
-    // only on request (docs/semantics.md, 3.7).
-    const names = (flags: Record<string, unknown>) =>
-      Object.keys(flags)
-        .filter((name) => name.startsWith('flag_'))
-        .sort()
+    const names = (flags: Record<string, unknown>) => Object.keys(flags).sort()
     expect(names(python.flags)).toEqual(names(r.flags))
 
     const differing = names(r.flags).filter(

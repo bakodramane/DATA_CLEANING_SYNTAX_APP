@@ -13,6 +13,11 @@
 * No records are deleted and validation checks write flag variables
 * =============================================================================
 
+* Flag values: 1 = breach, 0 = pass, missing = the record cannot be assessed.
+* Count breaches with == 1. The denominator is the records whose flag is not missing.
+* Missingness indicators and missing-identifier flags are always 1 or 0.
+* Skip and structural checks do not test whether a value is blank although required.
+
 * Output names created by this script (name: step; source variables):
 * - employment_status_lbl: struct_value_labels; employment_status
 * - school_attendance_lbl: struct_value_labels; school_attendance
@@ -22,6 +27,7 @@
 * - flag_school_attendance_domain: struct_employment_domain; school_attendance
 * - flag_reason_not_working_domain: struct_employment_domain; reason_not_working
 * - flag_person_id_dupid: struct_duplicate_person; person_id
+* - flag_person_id_misid: struct_duplicate_person; person_id
 * - flag_wage_income_struct: struct_wage_structural_missing; wage_income
 * - flag_wage_income_skip_pattern: struct_wage_skip_pattern; wage_income
 * - flag_school_attendance_skip: struct_school_skip_pattern; school_attendance
@@ -30,6 +36,7 @@
 * - missing_wage_income: struct_missingness; wage_income
 * - missing_school_attendance: struct_missingness; school_attendance
 * - missing_reason_not_working: struct_missingness; reason_not_working
+* - work_copies: temporary object
 * Columns in your data that are not in the dictionary cannot be checked for name clashes.
 
 * -----------------------------------------------------------------------------
@@ -85,7 +92,9 @@ mvdecode wage_income, mv(-99)
 * Citation: DE_WAAL_2011
 * Review requirement: Requires user review
 * -----------------------------------------------------------------------------
-generate byte flag_age_range = !missing(age) & (age < 0 | age > 120)
+generate byte flag_age_range = 0
+replace flag_age_range = . if missing(age)
+replace flag_age_range = 1 if (!missing(age)) & ((age < 0) | (age > 120))
 label variable flag_age_range "Flag: age outside expected range"
 
 * -----------------------------------------------------------------------------
@@ -96,11 +105,17 @@ label variable flag_age_range "Flag: age outside expected range"
 * Citation: DE_WAAL_2011
 * Review requirement: Requires user review
 * -----------------------------------------------------------------------------
-generate byte flag_employment_status_domain = !missing(employment_status) & !inlist(employment_status, 1, 2, 3, 9)
+generate byte flag_employment_status_domain = 0
+replace flag_employment_status_domain = . if missing(employment_status)
+replace flag_employment_status_domain = 1 if (!missing(employment_status)) & (!inlist(employment_status, 1, 2, 3, 9))
 label variable flag_employment_status_domain "Flag: employment_status outside allowed domain"
-generate byte flag_school_attendance_domain = !missing(school_attendance) & !inlist(school_attendance, 0, 1)
+generate byte flag_school_attendance_domain = 0
+replace flag_school_attendance_domain = . if missing(school_attendance)
+replace flag_school_attendance_domain = 1 if (!missing(school_attendance)) & (!inlist(school_attendance, 0, 1))
 label variable flag_school_attendance_domain "Flag: school_attendance outside allowed domain"
-generate byte flag_reason_not_working_domain = !missing(reason_not_working) & !inlist(reason_not_working, 1, 2, 3)
+generate byte flag_reason_not_working_domain = 0
+replace flag_reason_not_working_domain = . if missing(reason_not_working)
+replace flag_reason_not_working_domain = 1 if (!missing(reason_not_working)) & (!inlist(reason_not_working, 1, 2, 3))
 label variable flag_reason_not_working_domain "Flag: reason_not_working outside allowed domain"
 
 * -----------------------------------------------------------------------------
@@ -112,8 +127,13 @@ label variable flag_reason_not_working_domain "Flag: reason_not_working outside 
 * Review requirement: Requires user review
 * -----------------------------------------------------------------------------
 * Duplicate identifier checks tag records; no records are deleted.
-duplicates tag person_id, generate(flag_person_id_dupid)
-replace flag_person_id_dupid = flag_person_id_dupid > 0 if !missing(person_id)
+generate byte flag_person_id_misid = 0
+replace flag_person_id_misid = 1 if (trim(person_id) == "")
+label variable flag_person_id_misid "Flag: blank identifier in person_id"
+tempvar work_copies
+duplicates tag person_id, generate(`work_copies')
+generate byte flag_person_id_dupid = `work_copies' > 0
+replace flag_person_id_dupid = . if flag_person_id_misid == 1
 label variable flag_person_id_dupid "Flag: duplicate identifier for person_id"
 
 * -----------------------------------------------------------------------------
@@ -126,7 +146,9 @@ label variable flag_person_id_dupid "Flag: duplicate identifier for person_id"
 * -----------------------------------------------------------------------------
 * WARNING: Stata structural-missing checks are rendered as review flags only; values are not recoded or imputed.
 * Structural-missing condition: employment_status != 1
-generate byte flag_wage_income_struct = (employment_status != 1) & !missing(wage_income)
+generate byte flag_wage_income_struct = 0
+replace flag_wage_income_struct = . if missing(employment_status)
+replace flag_wage_income_struct = 1 if (!missing(wage_income)) & ((!missing(employment_status)) & (employment_status != 1))
 label variable flag_wage_income_struct "Flag: wage_income present when structurally missing"
 
 * -----------------------------------------------------------------------------
@@ -139,7 +161,9 @@ label variable flag_wage_income_struct "Flag: wage_income present when structura
 * -----------------------------------------------------------------------------
 * WARNING: Stata skip-pattern checks use simple applicability conditions and only flag possible routing violations.
 * Applicable when: employment_status == 1
-generate byte flag_wage_income_skip_pattern = !(employment_status == 1) & !missing(wage_income)
+generate byte flag_wage_income_skip_pattern = 0
+replace flag_wage_income_skip_pattern = . if missing(employment_status)
+replace flag_wage_income_skip_pattern = 1 if (!missing(wage_income)) & ((!missing(employment_status)) & (employment_status != 1))
 label variable flag_wage_income_skip_pattern "Flag: wage_income present outside skip pattern"
 
 * -----------------------------------------------------------------------------
@@ -152,7 +176,9 @@ label variable flag_wage_income_skip_pattern "Flag: wage_income present outside 
 * -----------------------------------------------------------------------------
 * WARNING: Stata skip-pattern checks use simple applicability conditions and only flag possible routing violations.
 * Applicable when: (age >= 6) && (age <= 24)
-generate byte flag_school_attendance_skip = !((age >= 6) & (age <= 24)) & !missing(school_attendance)
+generate byte flag_school_attendance_skip = 0
+replace flag_school_attendance_skip = . if missing(age)
+replace flag_school_attendance_skip = 1 if (!missing(school_attendance)) & (((!missing(age)) & (age < 6)) | ((!missing(age)) & (age > 24)))
 label variable flag_school_attendance_skip "Flag: school_attendance present outside skip pattern"
 
 * -----------------------------------------------------------------------------
@@ -165,7 +191,9 @@ label variable flag_school_attendance_skip "Flag: school_attendance present outs
 * -----------------------------------------------------------------------------
 * WARNING: Stata skip-pattern checks use simple applicability conditions and only flag possible routing violations.
 * Applicable when: employment_status != 1
-generate byte flag_reason_not_working_skip = !(employment_status != 1) & !missing(reason_not_working)
+generate byte flag_reason_not_working_skip = 0
+replace flag_reason_not_working_skip = . if missing(employment_status)
+replace flag_reason_not_working_skip = 1 if (!missing(reason_not_working)) & ((!missing(employment_status)) & (employment_status == 1))
 label variable flag_reason_not_working_skip "Flag: reason_not_working present outside skip pattern"
 
 * -----------------------------------------------------------------------------

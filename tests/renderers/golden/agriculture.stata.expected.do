@@ -13,6 +13,11 @@
 * No records are deleted and validation checks write flag variables
 * =============================================================================
 
+* Flag values: 1 = breach, 0 = pass, missing = the record cannot be assessed.
+* Count breaches with == 1. The denominator is the records whose flag is not missing.
+* Missingness indicators and missing-identifier flags are always 1 or 0.
+* Skip and structural checks do not test whether a value is blank although required.
+
 * Output names created by this script (name: step; source variables):
 * - crop_code_lbl: ag_value_labels; crop_code
 * - irrigation_status_lbl: ag_value_labels; irrigation_status
@@ -23,19 +28,27 @@
 * - flag_crop_code_domain: ag_categorical_domains; crop_code
 * - flag_irrigation_status_domain: ag_categorical_domains; irrigation_status
 * - flag_holding_id_dupid: ag_duplicate_holding; holding_id
+* - flag_holding_id_misid: ag_duplicate_holding; holding_id
 * - flag_ag_sales_consistenc_consist: ag_sales_consistency; sales_value, production_qty
 * - production_qty_median: ag_production_outlier; production_qty
 * - production_qty_mad: ag_production_outlier; production_qty
+* - production_qty_n_valid: ag_production_outlier; production_qty
+* - production_qty_mad_ok: ag_production_outlier; production_qty
 * - absdev_production_qty: ag_production_outlier; production_qty
 * - flag_production_qty_outlier_mad: ag_production_outlier; production_qty
 * - sales_value_median: ag_production_outlier; sales_value
 * - sales_value_mad: ag_production_outlier; sales_value
+* - sales_value_n_valid: ag_production_outlier; sales_value
+* - sales_value_mad_ok: ag_production_outlier; sales_value
 * - absdev_sales_value: ag_production_outlier; sales_value
 * - flag_sales_value_outlier_mad: ag_production_outlier; sales_value
 * - missing_parcel_area: ag_missingness; parcel_area
 * - missing_crop_code: ag_missingness; crop_code
 * - missing_production_qty: ag_missingness; production_qty
 * - missing_sales_value: ag_missingness; sales_value
+* - row_order: temporary object
+* - work_copies: temporary object
+* - work_value: temporary object
 * Columns in your data that are not in the dictionary cannot be checked for name clashes.
 
 * -----------------------------------------------------------------------------
@@ -93,13 +106,21 @@ mvdecode sales_value, mv(-99)
 * Citation: DE_WAAL_2011
 * Review requirement: Requires user review
 * -----------------------------------------------------------------------------
-generate byte flag_parcel_area_range = !missing(parcel_area) & (parcel_area < 0)
+generate byte flag_parcel_area_range = 0
+replace flag_parcel_area_range = . if missing(parcel_area)
+replace flag_parcel_area_range = 1 if (!missing(parcel_area)) & (parcel_area < 0)
 label variable flag_parcel_area_range "Flag: parcel_area outside expected range"
-generate byte flag_livestock_count_range = !missing(livestock_count) & (livestock_count < 0)
+generate byte flag_livestock_count_range = 0
+replace flag_livestock_count_range = . if missing(livestock_count)
+replace flag_livestock_count_range = 1 if (!missing(livestock_count)) & (livestock_count < 0)
 label variable flag_livestock_count_range "Flag: livestock_count outside expected range"
-generate byte flag_production_qty_range = !missing(production_qty) & (production_qty < 0)
+generate byte flag_production_qty_range = 0
+replace flag_production_qty_range = . if missing(production_qty)
+replace flag_production_qty_range = 1 if (!missing(production_qty)) & (production_qty < 0)
 label variable flag_production_qty_range "Flag: production_qty outside expected range"
-generate byte flag_sales_value_range = !missing(sales_value) & (sales_value < 0)
+generate byte flag_sales_value_range = 0
+replace flag_sales_value_range = . if missing(sales_value)
+replace flag_sales_value_range = 1 if (!missing(sales_value)) & (sales_value < 0)
 label variable flag_sales_value_range "Flag: sales_value outside expected range"
 
 * -----------------------------------------------------------------------------
@@ -110,9 +131,13 @@ label variable flag_sales_value_range "Flag: sales_value outside expected range"
 * Citation: DE_WAAL_2011
 * Review requirement: Requires user review
 * -----------------------------------------------------------------------------
-generate byte flag_crop_code_domain = !missing(crop_code) & !inlist(crop_code, 1, 2, 3, 99)
+generate byte flag_crop_code_domain = 0
+replace flag_crop_code_domain = . if missing(crop_code)
+replace flag_crop_code_domain = 1 if (!missing(crop_code)) & (!inlist(crop_code, 1, 2, 3, 99))
 label variable flag_crop_code_domain "Flag: crop_code outside allowed domain"
-generate byte flag_irrigation_status_domain = !missing(irrigation_status) & !inlist(irrigation_status, 0, 1)
+generate byte flag_irrigation_status_domain = 0
+replace flag_irrigation_status_domain = . if missing(irrigation_status)
+replace flag_irrigation_status_domain = 1 if (!missing(irrigation_status)) & (!inlist(irrigation_status, 0, 1))
 label variable flag_irrigation_status_domain "Flag: irrigation_status outside allowed domain"
 
 * -----------------------------------------------------------------------------
@@ -124,8 +149,13 @@ label variable flag_irrigation_status_domain "Flag: irrigation_status outside al
 * Review requirement: Requires user review
 * -----------------------------------------------------------------------------
 * Duplicate identifier checks tag records; no records are deleted.
-duplicates tag holding_id, generate(flag_holding_id_dupid)
-replace flag_holding_id_dupid = flag_holding_id_dupid > 0 if !missing(holding_id)
+generate byte flag_holding_id_misid = 0
+replace flag_holding_id_misid = 1 if (trim(holding_id) == "")
+label variable flag_holding_id_misid "Flag: blank identifier in holding_id"
+tempvar work_copies
+duplicates tag holding_id, generate(`work_copies')
+generate byte flag_holding_id_dupid = `work_copies' > 0
+replace flag_holding_id_dupid = . if flag_holding_id_misid == 1
 label variable flag_holding_id_dupid "Flag: duplicate identifier for holding_id"
 
 * -----------------------------------------------------------------------------
@@ -138,7 +168,9 @@ label variable flag_holding_id_dupid "Flag: duplicate identifier for holding_id"
 * -----------------------------------------------------------------------------
 * WARNING: Stata consistency checks are rendered only when the Cleaning Plan supplies a simple flag condition.
 * Flag condition: sales_value > 0 && production_qty <= 0
-generate byte flag_ag_sales_consistenc_consist = ((sales_value > 0) & (production_qty <= 0))
+generate byte flag_ag_sales_consistenc_consist = 0
+replace flag_ag_sales_consistenc_consist = . if (missing(sales_value)) | (missing(production_qty))
+replace flag_ag_sales_consistenc_consist = 1 if ((!missing(sales_value)) & (sales_value > 0)) & ((!missing(production_qty)) & (production_qty <= 0))
 label variable flag_ag_sales_consistenc_consist "Flag: consistency review for ag_sales_consistency"
 
 * -----------------------------------------------------------------------------
@@ -149,21 +181,47 @@ label variable flag_ag_sales_consistenc_consist "Flag: consistency review for ag
 * Citation: DE_WAAL_2011
 * Review requirement: Requires user review
 * -----------------------------------------------------------------------------
-quietly summarize production_qty, detail
-scalar production_qty_median = r(p50)
+* Outliers of production_qty need at least 20 valid values and a spread above zero.
+tempvar work_value row_order
+generate double `work_value' = production_qty
+quietly count if !missing(`work_value')
+scalar production_qty_n_valid = r(N)
+generate long `row_order' = _n
+sort `work_value'
+scalar production_qty_median = `work_value'[floor((scalar(production_qty_n_valid) - 1) * 0.5 + 1)] + ((scalar(production_qty_n_valid) - 1) * 0.5 + 1 - floor((scalar(production_qty_n_valid) - 1) * 0.5 + 1)) * (`work_value'[min(floor((scalar(production_qty_n_valid) - 1) * 0.5 + 1) + 1, scalar(production_qty_n_valid))] - `work_value'[floor((scalar(production_qty_n_valid) - 1) * 0.5 + 1)])
 tempvar absdev_production_qty
-generate double `absdev_production_qty' = abs(production_qty - scalar(production_qty_median))
-quietly summarize `absdev_production_qty', detail
-scalar production_qty_mad = r(p50) * 1.4826
-generate byte flag_production_qty_outlier_mad = !missing(production_qty) & scalar(production_qty_mad) > 0 & abs(production_qty - scalar(production_qty_median)) / scalar(production_qty_mad) > 3.5
+generate double `absdev_production_qty' = abs(`work_value' - scalar(production_qty_median))
+sort `absdev_production_qty'
+scalar production_qty_mad = (`absdev_production_qty'[floor((scalar(production_qty_n_valid) - 1) * 0.5 + 1)] + ((scalar(production_qty_n_valid) - 1) * 0.5 + 1 - floor((scalar(production_qty_n_valid) - 1) * 0.5 + 1)) * (`absdev_production_qty'[min(floor((scalar(production_qty_n_valid) - 1) * 0.5 + 1) + 1, scalar(production_qty_n_valid))] - `absdev_production_qty'[floor((scalar(production_qty_n_valid) - 1) * 0.5 + 1)])) * 1.4826
+sort `row_order'
+scalar production_qty_mad_ok = scalar(production_qty_n_valid) >= 20 & !missing(scalar(production_qty_mad)) & scalar(production_qty_mad) > 0
+if scalar(production_qty_mad_ok) == 0 {
+    display "Outliers of production_qty not assessed: fewer than 20 valid values or zero spread. The flag is missing for every record."
+}
+generate byte flag_production_qty_outlier_mad = 0
+replace flag_production_qty_outlier_mad = . if (scalar(production_qty_mad_ok) == 0) | (missing(production_qty))
+replace flag_production_qty_outlier_mad = 1 if (scalar(production_qty_mad_ok) == 1) & (!missing(production_qty)) & (abs(production_qty - scalar(production_qty_median)) / scalar(production_qty_mad) > 3.5)
 label variable flag_production_qty_outlier_mad "Flag: production_qty possible MAD outlier"
-quietly summarize sales_value, detail
-scalar sales_value_median = r(p50)
+* Outliers of sales_value need at least 20 valid values and a spread above zero.
+tempvar work_value row_order
+generate double `work_value' = sales_value
+quietly count if !missing(`work_value')
+scalar sales_value_n_valid = r(N)
+generate long `row_order' = _n
+sort `work_value'
+scalar sales_value_median = `work_value'[floor((scalar(sales_value_n_valid) - 1) * 0.5 + 1)] + ((scalar(sales_value_n_valid) - 1) * 0.5 + 1 - floor((scalar(sales_value_n_valid) - 1) * 0.5 + 1)) * (`work_value'[min(floor((scalar(sales_value_n_valid) - 1) * 0.5 + 1) + 1, scalar(sales_value_n_valid))] - `work_value'[floor((scalar(sales_value_n_valid) - 1) * 0.5 + 1)])
 tempvar absdev_sales_value
-generate double `absdev_sales_value' = abs(sales_value - scalar(sales_value_median))
-quietly summarize `absdev_sales_value', detail
-scalar sales_value_mad = r(p50) * 1.4826
-generate byte flag_sales_value_outlier_mad = !missing(sales_value) & scalar(sales_value_mad) > 0 & abs(sales_value - scalar(sales_value_median)) / scalar(sales_value_mad) > 3.5
+generate double `absdev_sales_value' = abs(`work_value' - scalar(sales_value_median))
+sort `absdev_sales_value'
+scalar sales_value_mad = (`absdev_sales_value'[floor((scalar(sales_value_n_valid) - 1) * 0.5 + 1)] + ((scalar(sales_value_n_valid) - 1) * 0.5 + 1 - floor((scalar(sales_value_n_valid) - 1) * 0.5 + 1)) * (`absdev_sales_value'[min(floor((scalar(sales_value_n_valid) - 1) * 0.5 + 1) + 1, scalar(sales_value_n_valid))] - `absdev_sales_value'[floor((scalar(sales_value_n_valid) - 1) * 0.5 + 1)])) * 1.4826
+sort `row_order'
+scalar sales_value_mad_ok = scalar(sales_value_n_valid) >= 20 & !missing(scalar(sales_value_mad)) & scalar(sales_value_mad) > 0
+if scalar(sales_value_mad_ok) == 0 {
+    display "Outliers of sales_value not assessed: fewer than 20 valid values or zero spread. The flag is missing for every record."
+}
+generate byte flag_sales_value_outlier_mad = 0
+replace flag_sales_value_outlier_mad = . if (scalar(sales_value_mad_ok) == 0) | (missing(sales_value))
+replace flag_sales_value_outlier_mad = 1 if (scalar(sales_value_mad_ok) == 1) & (!missing(sales_value)) & (abs(sales_value - scalar(sales_value_median)) / scalar(sales_value_mad) > 3.5)
 label variable flag_sales_value_outlier_mad "Flag: sales_value possible MAD outlier"
 
 * -----------------------------------------------------------------------------

@@ -6,6 +6,10 @@ export type ConditionProblemCode =
   | 'unknown_variable'
   | 'type_mismatch'
   | 'declared_missing_code'
+  | 'no_condition'
+  | 'length_not_tested'
+  | 'limits_not_numeric'
+  | 'unsupported_method'
   | 'unsafe_text'
   | 'several_conditions'
 

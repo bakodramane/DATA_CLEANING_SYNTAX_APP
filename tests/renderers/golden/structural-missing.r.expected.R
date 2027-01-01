@@ -25,12 +25,18 @@ library(mice)
 # Rename your imported survey dataset to this object before running the script,
 # or regenerate the script with a different data frame name.
 
+# Flag values: 1 = breach, 0 = pass, missing = the record cannot be assessed.
+# Count breaches with == 1. The denominator is the records whose flag is not missing.
+# Missingness indicators and missing-identifier flags are always 1 or 0.
+# Skip and structural checks do not test whether a value is blank although required.
+
 # Output names created by this script (name: step; source variables):
 # - flag_age_range: struct_age_range; age
 # - flag_employment_status_domain: struct_employment_domain; employment_status
 # - flag_school_attendance_domain: struct_employment_domain; school_attendance
 # - flag_reason_not_working_domain: struct_employment_domain; reason_not_working
 # - flag_person_id_dupid: struct_duplicate_person; person_id
+# - flag_person_id_misid: struct_duplicate_person; person_id
 # - person_id_key: struct_duplicate_person; person_id
 # - flag_wage_income_struct: struct_wage_structural_missing; wage_income
 # - flag_wage_income_skip_pattern: struct_wage_skip_pattern; wage_income
@@ -47,7 +53,17 @@ library(mice)
 # - mice_methods: temporary object
 # - missingness_summary: temporary object
 # - summary_report_variables: temporary object
+# - is_blank: temporary object
 # Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
+# Empty and space-only text counts as missing.
+is_blank <- function(x) {
+  if (is.numeric(x)) {
+    is.na(x)
+  } else {
+    is.na(x) | !nzchar(trimws(as.character(x)))
+  }
+}
 
 # -----------------------------------------------------------------------------
 # Step ID: struct_variable_labels
@@ -116,7 +132,7 @@ data <- data %>%
 # -----------------------------------------------------------------------------
 data <- data %>%
   mutate(
-    flag_age_range = if_else(!is.na(age) & (age < 0 | age > 120), 1L, 0L)
+    flag_age_range = if_else((!is_blank(data$age)) & ((data$age < 0) | (data$age > 120)), 1L, if_else(is_blank(data$age), NA_integer_, 0L))
   )
 
 # -----------------------------------------------------------------------------
@@ -129,15 +145,15 @@ data <- data %>%
 # -----------------------------------------------------------------------------
 data <- data %>%
   mutate(
-    flag_employment_status_domain = if_else(!is.na(employment_status) & !(employment_status %in% c(1, 2, 3, 9)), 1L, 0L)
+    flag_employment_status_domain = if_else((!is_blank(data$employment_status)) & (!(data$employment_status %in% c(1, 2, 3, 9))), 1L, if_else(is_blank(data$employment_status), NA_integer_, 0L))
   )
 data <- data %>%
   mutate(
-    flag_school_attendance_domain = if_else(!is.na(school_attendance) & !(school_attendance %in% c(0, 1)), 1L, 0L)
+    flag_school_attendance_domain = if_else((!is_blank(data$school_attendance)) & (!(data$school_attendance %in% c(0, 1))), 1L, if_else(is_blank(data$school_attendance), NA_integer_, 0L))
   )
 data <- data %>%
   mutate(
-    flag_reason_not_working_domain = if_else(!is.na(reason_not_working) & !(reason_not_working %in% c(1, 2, 3)), 1L, 0L)
+    flag_reason_not_working_domain = if_else((!is_blank(data$reason_not_working)) & (!(data$reason_not_working %in% c(1, 2, 3))), 1L, if_else(is_blank(data$reason_not_working), NA_integer_, 0L))
   )
 
 # -----------------------------------------------------------------------------
@@ -152,7 +168,8 @@ data <- data %>%
 person_id_key <- data %>% select(all_of(c("person_id")))
 data <- data %>%
   mutate(
-    flag_person_id_dupid = if_else(if_all(all_of(c("person_id")), ~ !is.na(.x)) & (duplicated(person_id_key) | duplicated(person_id_key, fromLast = TRUE)), 1L, 0L)
+    flag_person_id_misid = if_else(is_blank(data$person_id), 1L, 0L),
+    flag_person_id_dupid = if_else(flag_person_id_misid == 1L, NA_integer_, if_else(duplicated(person_id_key) | duplicated(person_id_key, fromLast = TRUE), 1L, 0L))
   )
 
 # -----------------------------------------------------------------------------
@@ -167,7 +184,7 @@ data <- data %>%
 # Structural-missing condition: employment_status != 1
 data <- data %>%
   mutate(
-    flag_wage_income_struct = if_else((data$employment_status != 1) & !is.na(wage_income), 1L, 0L)
+    flag_wage_income_struct = if_else((!is_blank(data$wage_income)) & ((!is_blank(data$employment_status)) & (data$employment_status != 1)), 1L, if_else(is_blank(data$employment_status), NA_integer_, 0L))
   )
 
 # -----------------------------------------------------------------------------
@@ -182,7 +199,7 @@ data <- data %>%
 # Applicable when: employment_status == 1
 data <- data %>%
   mutate(
-    flag_wage_income_skip_pattern = if_else(!(data$employment_status == 1) & !is.na(wage_income), 1L, 0L)
+    flag_wage_income_skip_pattern = if_else((!is_blank(data$wage_income)) & ((!is_blank(data$employment_status)) & (data$employment_status != 1)), 1L, if_else(is_blank(data$employment_status), NA_integer_, 0L))
   )
 
 # -----------------------------------------------------------------------------
@@ -197,7 +214,7 @@ data <- data %>%
 # Applicable when: (age >= 6) && (age <= 24)
 data <- data %>%
   mutate(
-    flag_school_attendance_skip = if_else(!((data$age >= 6) & (data$age <= 24)) & !is.na(school_attendance), 1L, 0L)
+    flag_school_attendance_skip = if_else((!is_blank(data$school_attendance)) & (((!is_blank(data$age)) & (data$age < 6)) | ((!is_blank(data$age)) & (data$age > 24))), 1L, if_else(is_blank(data$age), NA_integer_, 0L))
   )
 
 # -----------------------------------------------------------------------------
@@ -212,7 +229,7 @@ data <- data %>%
 # Applicable when: employment_status != 1
 data <- data %>%
   mutate(
-    flag_reason_not_working_skip = if_else(!(data$employment_status != 1) & !is.na(reason_not_working), 1L, 0L)
+    flag_reason_not_working_skip = if_else((!is_blank(data$reason_not_working)) & ((!is_blank(data$employment_status)) & (data$employment_status == 1)), 1L, if_else(is_blank(data$employment_status), NA_integer_, 0L))
   )
 
 # -----------------------------------------------------------------------------
@@ -226,32 +243,32 @@ data <- data %>%
 missingness_summary <- bind_rows(
   data.frame(
     variable = "employment_status",
-    n_missing = sum(is.na(data$employment_status)),
-    pct_missing = mean(is.na(data$employment_status)) * 100
+    n_missing = sum(is_blank(data$employment_status)),
+    pct_missing = mean(is_blank(data$employment_status)) * 100
   ),
   data.frame(
     variable = "wage_income",
-    n_missing = sum(is.na(data$wage_income)),
-    pct_missing = mean(is.na(data$wage_income)) * 100
+    n_missing = sum(is_blank(data$wage_income)),
+    pct_missing = mean(is_blank(data$wage_income)) * 100
   ),
   data.frame(
     variable = "school_attendance",
-    n_missing = sum(is.na(data$school_attendance)),
-    pct_missing = mean(is.na(data$school_attendance)) * 100
+    n_missing = sum(is_blank(data$school_attendance)),
+    pct_missing = mean(is_blank(data$school_attendance)) * 100
   ),
   data.frame(
     variable = "reason_not_working",
-    n_missing = sum(is.na(data$reason_not_working)),
-    pct_missing = mean(is.na(data$reason_not_working)) * 100
+    n_missing = sum(is_blank(data$reason_not_working)),
+    pct_missing = mean(is_blank(data$reason_not_working)) * 100
   )
 )
 print(missingness_summary)
 data <- data %>%
   mutate(
-    missing_employment_status = if_else(is.na(employment_status), 1L, 0L),
-    missing_wage_income = if_else(is.na(wage_income), 1L, 0L),
-    missing_school_attendance = if_else(is.na(school_attendance), 1L, 0L),
-    missing_reason_not_working = if_else(is.na(reason_not_working), 1L, 0L)
+    missing_employment_status = if_else(is_blank(data$employment_status), 1L, 0L),
+    missing_wage_income = if_else(is_blank(data$wage_income), 1L, 0L),
+    missing_school_attendance = if_else(is_blank(data$school_attendance), 1L, 0L),
+    missing_reason_not_working = if_else(is_blank(data$reason_not_working), 1L, 0L)
   )
 
 # -----------------------------------------------------------------------------

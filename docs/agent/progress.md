@@ -54,6 +54,8 @@ Confirmed by the owner (1 January 2027), options listed in `docs/semantics.md`, 
 - Condition text is the only stored form; no plan schema change.
 - Task 3 done: one output-name map (F4), one range check per variable (N1, U11), SPSS missing
   codes (N4), reserved names.
+- Task 4 done: the flag rule in all check types (F6, F7, F8; U1-U8, U10). Expected failures and
+  differences are empty. R, Python and PSPP are executed; Stata and SPSS are not.
 
 ### NEEDS_STATISTICAL_REVIEW
 
@@ -68,3 +70,10 @@ Confirmed by the owner (1 January 2027), options listed in `docs/semantics.md`, 
   exclusion to every check.
 - The non-negative rule, selected alone, also takes the dictionary limits (U11). Alternative:
   it tests only `< 0`.
+- Date limits are not tested (review note). Alternative: parse the column and compare dates.
+- A column of unknown type is treated as numeric by the SPSS syntax, with a warning. Alternative:
+  generate no check.
+- Without the declaration step, numeric declared codes are ordinary values in all four languages.
+  Alternative: every check excludes the codes itself.
+- Missingness indicators follow `createIndicators`, which wizard plans set to false below the
+  strict level, so most now make none. Alternative: switch the rule's default on.

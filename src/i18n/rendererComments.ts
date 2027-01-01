@@ -112,6 +112,21 @@ const en: RendererCommentDictionary = {
   'comment.spssMissingRecoded':
     'SPSS cannot declare these codes for {variable} ({values}). They are recoded to {target} in the working file, so the reason for missingness is lost.',
   'comment.spssBlank': 'blank',
+  'comment.blankIsMissing': 'Empty and space-only text counts as missing.',
+  'flags.values':
+    'Flag values: 1 = breach, 0 = pass, missing = the record cannot be assessed.',
+  'flags.count':
+    'Count breaches with {test}. The denominator is the records whose flag is not missing.',
+  'flags.indicators':
+    'Missingness indicators and missing-identifier flags are always 1 or 0.',
+  'flags.required':
+    'Skip and structural checks do not test whether a value is blank although required.',
+  'outlier.rule':
+    'Outliers of {variable} need at least 20 valid values and a spread above zero.',
+  'outlier.notAssessed':
+    'Outliers of {variable} not assessed: fewer than 20 valid values or zero spread. The flag is missing for every record.',
+  'comment.stataTextCodes':
+    'Text codes of {variable} are not recoded; the checks treat them as missing.',
   'comment.rPlainNames':
     'mice() cannot take some of these names; the copy uses plain names until the completed data.',
   'comment.rImputationTypes':
@@ -134,17 +149,6 @@ const en: RendererCommentDictionary = {
     'Review generated flag_* variables and preserve reviewer decisions outside the source variables.',
   'comment.noSummaryVariables':
     'No variables were listed for the summary report step.',
-  'comment.spssMadPlaceholder':
-    'Replace the placeholder median and MAD values for {variable} after review',
-  'comment.spssMadThreshold':
-    'Example threshold: absolute robust z-score greater than {threshold}',
-  'comment.spssMadIf':
-    'IF (NOT MISSING({variable}) AND <{variable}_mad> > 0 AND ABS({variable} - <{variable}_median>) / <{variable}_mad> > {threshold}) {flag} = 1',
-  'comment.spssTukeyPlaceholder':
-    'Review quartiles for {variable}; replace placeholders before running the IF command',
-  'comment.spssTukeyMultiplier': 'Tukey multiplier: {multiplier}',
-  'comment.spssTukeyIf':
-    'IF (NOT MISSING({variable}) AND ({variable} < <{variable}_lower_tukey> OR {variable} > <{variable}_upper_tukey>)) {flag} = 1',
 }
 
 const fr: RendererCommentDictionary = {
@@ -254,6 +258,22 @@ const fr: RendererCommentDictionary = {
   'comment.spssMissingRecoded':
     'SPSS ne peut pas déclarer ces codes pour {variable} ({values}). Ils sont recodés en {target} dans le fichier de travail : la raison de la non-réponse est perdue.',
   'comment.spssBlank': 'vide',
+  'comment.blankIsMissing':
+    'Un texte vide ou composé d’espaces compte comme manquant.',
+  'flags.values':
+    'Valeurs des indicateurs : 1 = anomalie, 0 = conforme, manquant = l’enregistrement ne peut pas être évalué.',
+  'flags.count':
+    'Comptez les anomalies avec {test}. Le dénominateur est le nombre d’enregistrements dont l’indicateur n’est pas manquant.',
+  'flags.indicators':
+    'Les indicateurs de non-réponse et d’identifiant manquant valent toujours 1 ou 0.',
+  'flags.required':
+    'Les contrôles de filtre et de structure ne vérifient pas qu’une valeur obligatoire est absente.',
+  'outlier.rule':
+    'Les valeurs aberrantes de {variable} exigent au moins 20 valeurs valides et une dispersion non nulle.',
+  'outlier.notAssessed':
+    'Valeurs aberrantes de {variable} non évaluées : moins de 20 valeurs valides ou dispersion nulle. L’indicateur est manquant pour tous les enregistrements.',
+  'comment.stataTextCodes':
+    'Les codes textuels de {variable} ne sont pas recodés; les contrôles les traitent comme manquants.',
   'comment.rPlainNames':
     'mice() n’accepte pas certains de ces noms; la copie utilise des noms simples jusqu’aux données complétées.',
   'comment.rImputationTypes':
@@ -278,17 +298,6 @@ const fr: RendererCommentDictionary = {
     'Examiner les variables flag_* générées et conserver les décisions de revue en dehors des variables source.',
   'comment.noSummaryVariables':
     "Aucune variable n'a été listée pour l'étape de rapport de synthèse.",
-  'comment.spssMadPlaceholder':
-    'Remplacer les valeurs indicatives de médiane et de MAD pour {variable} après revue',
-  'comment.spssMadThreshold':
-    'Exemple de seuil : score z robuste absolu supérieur à {threshold}',
-  'comment.spssMadIf':
-    'IF (NOT MISSING({variable}) AND <{variable}_mad> > 0 AND ABS({variable} - <{variable}_median>) / <{variable}_mad> > {threshold}) {flag} = 1',
-  'comment.spssTukeyPlaceholder':
-    'Examiner les quartiles pour {variable}; remplacer les espaces réservés avant d exécuter la commande IF',
-  'comment.spssTukeyMultiplier': 'Multiplicateur de Tukey : {multiplier}',
-  'comment.spssTukeyIf':
-    'IF (NOT MISSING({variable}) AND ({variable} < <{variable}_lower_tukey> OR {variable} > <{variable}_upper_tukey>)) {flag} = 1',
 }
 
 const rendererCommentDictionaries: Record<
@@ -460,10 +469,10 @@ function translateFrenchDynamicWarning(message: string): string {
   }
 
   const spssOutlierTemplate = message.match(
-    /^SPSS v18 ([^ ]+) outlier thresholds are emitted as a review template; verify thresholds before running production syntax\.$/,
+    /^SPSS v18 ([^ ]+) outlier syntax has been run in PSPP, not in IBM SPSS; verify the flags before production use\.$/,
   )
   if (spssOutlierTemplate) {
-    return `Les seuils SPSS v18 de valeurs atypiques (${spssOutlierTemplate[1]}) sont émis comme modèle de revue; vérifier les seuils avant d'exécuter la syntaxe de production.`
+    return `La syntaxe SPSS v18 de valeurs atypiques (${spssOutlierTemplate[1]}) a été exécutée dans PSPP, pas dans IBM SPSS; vérifier les indicateurs avant la mise en production.`
   }
 
   const unsupportedOutlier = message.match(

@@ -6,9 +6,15 @@ import type {
   VariableValue,
   VariableType,
 } from '../core'
-import { unusableNameMessage, unusableVariableNames } from '../core'
+import {
+  missingnessVariables,
+  unusableNameMessage,
+  unusableVariableNames,
+  type Condition,
+} from '../core'
+import { joinTests, type MissingTests } from './missingness'
 import type { TargetLanguage, UnusableName } from '../core/models'
-import { rendererWarning, type LanguageCode } from '../i18n'
+import { rendererComment, rendererWarning, type LanguageCode } from '../i18n'
 import {
   DOCUMENTED_RENDERER_STEP_TYPES,
   getRendererCapability,
@@ -273,4 +279,44 @@ export function renderUnusableNames(
       return comment(rendererWarning(context.commentLanguage, message))
     })
     .join('\n')
+}
+
+/** Header lines that say how to read the flags. */
+export function renderFlagGuide(
+  language: LanguageCode,
+  countTest: string,
+  comment: (message: string) => string,
+): string {
+  return [
+    rendererComment(language, 'flags.values'),
+    rendererComment(language, 'flags.count', { test: countTest }),
+    rendererComment(language, 'flags.indicators'),
+    rendererComment(language, 'flags.required'),
+  ]
+    .map(comment)
+    .join('\n')
+}
+
+/** Indicators are made unless the plan switches them off (U3). */
+export function createsIndicators(step: CleaningStep): boolean {
+  return (
+    step.parameters.createIndicators !== false &&
+    step.parameters.createIndicatorVariables !== false
+  )
+}
+
+/**
+ * True when a variable the condition needs is missing. A variable that is only
+ * tested for missingness is never a reason for a missing flag.
+ */
+export function unassessed(
+  context: { tests: MissingTests },
+  language: TargetLanguage,
+  condition: Condition,
+): string | undefined {
+  const needed = missingnessVariables(condition)
+
+  return needed.length > 0
+    ? joinTests(language, 'or', needed.map(context.tests.missing))
+    : undefined
 }
