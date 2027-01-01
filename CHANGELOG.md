@@ -49,6 +49,10 @@ cases are listed in `docs/semantics.md`.
 
 ### Fixed
 
+- Stata: value labels are attached only to integers and `.a` to `.z` on numeric
+  variables; other labels are listed in a comment with a warning. The do-file no
+  longer stops on labels of a text variable. A text variable is compared with
+  text in domain checks and left out of `mi`.
 - Stata: long `inlist()` calls are split; declared codes in text variables no
   longer go to `mvdecode`; imputation is one `mi impute chained` block after all
   checks, with `knn()` for predictive mean matching.

@@ -30,7 +30,6 @@ import delimited using "verification.csv", delimiters(",") varnames(1) case(pres
 
 * Output names created by this script (name: step; source variables):
 * - region_lbl: step_region_preserve_value_labels; region
-* - district_lbl: step_district_preserve_value_labels; district
 * - employed_lbl: step_employed_preserve_value_labels; employed
 * - flag_age_range: age; age
 * - flag_score_range: score; score
@@ -218,8 +217,8 @@ label variable district "District"
 * Citation: IHSN_DDI
 * Review requirement: Automatic step
 * -----------------------------------------------------------------------------
-label define district_lbl "D01" "D01" "D02" "D02" "D03" "D03" "D04" "D04" "D05" "D05" "D06" "D06" "D07" "D07" "D08" "D08" "D09" "D09" "D10" "D10" "D11" "D11" "D12" "D12", replace
-label values district district_lbl
+* WARNING: Stata cannot attach some value labels of "district"; they are listed in a comment.
+* Stata labels only integers and .a to .z on numeric variables. Not labelled for district: D01 = D01; D02 = D02; D03 = D03; D04 = D04; D05 = D05; D06 = D06; D07 = D07; D08 = D08; D09 = D09; D10 = D10; D11 = D11; D12 = D12
 
 * -----------------------------------------------------------------------------
 * Step ID: step_employed_preserve_variable_label

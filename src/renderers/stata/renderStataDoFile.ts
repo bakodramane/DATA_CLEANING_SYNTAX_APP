@@ -19,7 +19,12 @@ import {
   type OutputNames,
   type VariableNameKind,
 } from '../outputNames'
-import { rendererComment, rendererWarning, type LanguageCode } from '../../i18n'
+import {
+  rendererComment,
+  rendererWarning,
+  sanitizeCommentText,
+  type LanguageCode,
+} from '../../i18n'
 import {
   allowedDomainValues,
   canImputeVariable,
@@ -198,25 +203,73 @@ function renderValueLabels(step: CleaningStep, context: RenderContext): string {
       return
     }
 
+    // Stata labels only integers and .a to .z, and only numeric variables.
+    const labelled =
+      variable.type === 'string'
+        ? []
+        : variable.valueLabels.filter(({ value }) => isStataLabelValue(value))
+    const others = variable.valueLabels.filter(
+      (label) => !labelled.includes(label),
+    )
+
+    if (others.length > 0) {
+      const message = `Stata cannot attach some value labels of "${variable.name}"; they are listed in a comment.`
+      context.warnings.push(`Step "${step.id}": ${message}`)
+      lines.push(
+        stataComment(rendererWarning(context.commentLanguage, message)),
+        stataComment(
+          rendererComment(context.commentLanguage, 'comment.stataUnlabelled', {
+            variable: variable.name,
+            labels: sanitizeCommentText(
+              others
+                .map(({ value, label }) => `${value} = ${label}`)
+                .join('; '),
+            ),
+          }),
+        ),
+      )
+    }
+
+    if (labelled.length === 0) {
+      return
+    }
+
     const labelName = context.names.forVariable(
       'value_label',
       step,
       variable.name,
     )
-    const labelPairs = variable.valueLabels
+    const labelPairs = labelled
       .map(
         (label) =>
           `${formatStataValue(label.value)} ${quoteStataString(label.label)}`,
       )
       .join(' ')
+    const attach = `label values ${variable.name} ${labelName}`
 
     lines.push(
       `label define ${labelName} ${labelPairs}, replace`,
-      `label values ${variable.name} ${labelName}`,
+      // Unless the dictionary says the column is numeric, Stata looks.
+      ...(isTextColumn(variable) === false
+        ? [attach]
+        : [
+            `capture confirm numeric variable ${variable.name}`,
+            'if _rc == 0 {',
+            `    ${attach}`,
+            '}',
+          ]),
     )
   })
 
   return lines.join('\n')
+}
+
+function isStataLabelValue(value: VariableValue): boolean {
+  return (
+    typeof value === 'boolean' ||
+    Number.isInteger(value) ||
+    isStataExtendedMissingValue(value)
+  )
 }
 
 function renderMissingValueDeclarations(
@@ -390,6 +443,9 @@ function renderDomainCheck(step: CleaningStep, context: RenderContext): string {
       return
     }
 
+    // A text column cannot be compared with numbers.
+    const values =
+      variable.type === 'string' ? allowedValues.map(String) : allowedValues
     const flag = context.names.forVariable('domain', step, variable.name)
     lines.push(
       ...flagLines(
@@ -397,7 +453,7 @@ function renderDomainCheck(step: CleaningStep, context: RenderContext): string {
         `Flag: ${variable.name} outside allowed domain`,
         joinTests('stata14', 'and', [
           context.tests.present(variable.name),
-          `!${stataInList(variable.name, allowedValues)}`,
+          `!${stataInList(variable.name, values)}`,
         ]),
         context.tests.missing(variable.name),
       ),
@@ -764,7 +820,9 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
       return false
     }
 
-    return canImputeVariable(variable)
+    return (
+      canImputeVariable(variable) && isNumericForMi(variable, step, context)
+    )
   })
 
   if (imputedVariables.length === 0) {
@@ -777,9 +835,11 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
   imputedVariables.forEach((variable) =>
     context.imputation.variables.set(variable.name, variable),
   )
-  defaultImputationPredictors(context.variablesByName, step).forEach((name) =>
-    context.imputation.predictors.add(name),
-  )
+  defaultImputationPredictors(context.variablesByName, step)
+    .filter((name) =>
+      isNumericForMi(context.variablesByName.get(name)!, step, context),
+    )
+    .forEach((name) => context.imputation.predictors.add(name))
   lines.push(
     stataComment(
       rendererComment(context.commentLanguage, 'comment.stataImputationLast', {
@@ -789,6 +849,26 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
   )
 
   return lines.join('\n')
+}
+
+// mi stops on a text variable, imputed or predictor.
+function isNumericForMi(
+  variable: SurveyVariable,
+  step: CleaningStep,
+  context: RenderContext,
+): boolean {
+  if (isTextColumn(variable) !== true) {
+    return true
+  }
+
+  const message = `Text variable "${variable.name}" was left out of the Stata imputation model.`
+  const warning = `Step "${step.id}": ${message}`
+
+  if (!context.warnings.includes(warning)) {
+    context.warnings.push(warning)
+  }
+
+  return false
 }
 
 // mi keeps the imputed copies in the data, so one chained model for all the

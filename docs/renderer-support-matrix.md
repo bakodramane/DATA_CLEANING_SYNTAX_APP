@@ -82,6 +82,10 @@ Status labels:
   and model fit.
 - Stata extended missing values require review because ordinary `mvdecode`
   examples are not a full extended-missing semantics model.
+- Stata value labels need integer (or `.a` to `.z`) codes on a numeric variable.
+  Other labels appear only in a comment.
+- A numeric variable with a text missing code, or with both numeric and text
+  value labels, gives scripts that stop with a type error.
 - Python label and value-label support is metadata-dictionary based; pandas does
   not preserve native SPSS/Stata labels.
 

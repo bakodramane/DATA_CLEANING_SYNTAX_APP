@@ -218,3 +218,83 @@ it('SPSS wrapping keeps a quoted quotation mark', () => {
 
   expect(wrapped.replace(/\n {2}/g, ' ')).toBe(line)
 })
+
+describe('Stata and text values', () => {
+  const render = (rows: string[], preset?: 'analysis_ready_imputation') => {
+    const plan = buildPlan([header, ...rows].join('\n'), preset)
+    return renderScriptsForPlan(plan, ['stata14']).stata14!
+  }
+  const code = (content: string) =>
+    content
+      .split('\n')
+      .filter((line) => !line.startsWith('*'))
+      .join('\n')
+
+  it.each([
+    'district,D,string,analysis,D01=North; D02=South,,,,',
+    'district,D,nominal,analysis,D01=North; D02=South,,,,',
+    'district,D,string,analysis,1=North; 2=South,,,,',
+  ])('attaches no value label to text: %s', (row) => {
+    const script = render([row])
+
+    expect(code(script.content)).not.toMatch(/label (define|values)/)
+    expect(script.content).toMatch(/^\*.*district.*North.*South/m)
+    const warning = script.warnings.find((w) => w.includes('value labels'))!
+    expect(translateKnownMessage('fr', warning)).toContain('étiquettes')
+  })
+
+  it('labels the integer and extended values of a mixed list', () => {
+    const { content } = render([
+      'v,V,nominal,analysis,1=One; .a=Refused; X=Other; 1.5=Half,,,,',
+    ])
+
+    expect(content).toContain(
+      'capture confirm numeric variable v\nif _rc == 0 {\n    label values v v_lbl\n}',
+    )
+    expect(content).toContain(
+      'label define v_lbl 1 "One" .a "Refused", replace',
+    )
+    expect(content).toMatch(/^\*.*X = Other.*1\.5 = Half/m)
+  })
+
+  it('looks up the type when the dictionary does not give it', () => {
+    const { content } = render(['d,D,date,analysis,1=Unknown,,,,'])
+
+    expect(content).toContain(
+      'capture confirm numeric variable d\nif _rc == 0 {\n    label values d d_lbl\n}',
+    )
+  })
+
+  it('keeps numeric labels as they were', () => {
+    const { content } = render(['s,S,nominal,analysis,1=Yes; 2=No,,,,'])
+
+    expect(content).toContain(
+      'label define s_lbl 1 "Yes" 2 "No", replace\nlabel values s s_lbl\n',
+    )
+  })
+
+  it('compares a text variable with text in the domain check', () => {
+    const { content } = render([
+      'district,D,string,analysis,1=North; 2=South,,,,',
+    ])
+
+    expect(content).toContain('!inlist(district, "1", "2")')
+  })
+
+  it('gives mi no text variable', () => {
+    const script = render(
+      [
+        'sex,Sex,nominal,analysis,M=Male; F=Female,,,,',
+        'arm,Arm,binary,analysis,1=A; 2=B,,,,',
+        'income,Income,continuous,analysis,,,0,,',
+      ],
+      'analysis_ready_imputation',
+    )
+    const mi = script.content
+      .split('\n')
+      .filter((line) => line.startsWith('mi '))
+
+    expect(mi.join('\n')).toContain('income')
+    expect(mi.join('\n')).not.toMatch(/\bsex\b/)
+  })
+})

@@ -60,6 +60,26 @@ const imputationRuns: Record<string, string> = {
 
 const messages: Array<[RegExp, (...parts: string[]) => string | undefined]> = [
   [
+    /^Step "([^"]*)": Stata cannot attach some value labels of "([^"]*)"; they are listed in a comment\.$/,
+    (step, variable) =>
+      `Étape "${step}" : Stata ne peut pas attacher certaines étiquettes de valeurs de "${variable}"; elles sont listées dans un commentaire.`,
+  ],
+  [
+    /^Stata cannot attach some value labels of "([^"]*)"; they are listed in a comment\.$/,
+    (variable) =>
+      `Stata ne peut pas attacher certaines étiquettes de valeurs de "${variable}"; elles sont listées dans un commentaire.`,
+  ],
+  [
+    /^Step "([^"]*)": Text variable "([^"]*)" was left out of the Stata imputation model\.$/,
+    (step, variable) =>
+      `Étape "${step}" : la variable textuelle "${variable}" a été écartée du modèle d’imputation Stata.`,
+  ],
+  [
+    /^Text variable "([^"]*)" was left out of the Stata imputation model\.$/,
+    (variable) =>
+      `La variable textuelle "${variable}" a été écartée du modèle d’imputation Stata.`,
+  ],
+  [
     /^Imputation method "([^"]*)" is not implemented; (.*) is run instead\.$/,
     (method, run) =>
       `La méthode d’imputation « ${method} » n’est pas implémentée ; ${imputationRuns[run] ?? run} est exécutée à la place.`,

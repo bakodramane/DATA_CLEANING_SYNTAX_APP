@@ -125,6 +125,8 @@ const en: RendererCommentDictionary = {
     'Outliers of {variable} need at least 20 valid values and a spread above zero.',
   'outlier.notAssessed':
     'Outliers of {variable} not assessed: fewer than 20 valid values or zero spread. The flag is missing for every record.',
+  'comment.stataUnlabelled':
+    'Stata labels only integers and .a to .z on numeric variables. Not labelled for {variable}: {labels}',
   'comment.stataTextCodes':
     'Text codes of {variable} are blanked, as R and Python recode them.',
   'comment.stataImputationLast':
@@ -276,6 +278,8 @@ const fr: RendererCommentDictionary = {
     'Les valeurs aberrantes de {variable} exigent au moins 20 valeurs valides et une dispersion non nulle.',
   'outlier.notAssessed':
     'Valeurs aberrantes de {variable} non évaluées : moins de 20 valeurs valides ou dispersion nulle. L’indicateur est manquant pour tous les enregistrements.',
+  'comment.stataUnlabelled':
+    'Stata n’étiquette que les entiers et .a à .z des variables numériques. Sans étiquette pour {variable} : {labels}',
   'comment.stataTextCodes':
     'Les codes textuels de {variable} sont remplacés par un texte vide, comme R et Python les recodent.',
   'comment.stataImputationLast':
