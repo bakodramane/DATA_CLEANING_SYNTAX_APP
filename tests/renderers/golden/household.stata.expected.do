@@ -13,6 +13,27 @@
 * No records are deleted and validation checks write flag variables
 * =============================================================================
 
+* Output names created by this script (name: step; source variables):
+* - sex_lbl: household_value_labels; sex
+* - education_lbl: household_value_labels; education
+* - flag_age_range: household_age_range; age
+* - flag_income_range: household_income_range; income
+* - flag_weight_range: household_income_range; weight
+* - flag_sex_domain: household_sex_domain; sex
+* - flag_education_domain: household_sex_domain; education
+* - flag_household_id_dupid: household_duplicate_id; household_id
+* - income_q1: household_income_outlier; income
+* - income_q3: household_income_outlier; income
+* - income_iqr: household_income_outlier; income
+* - income_lower_tukey: household_income_outlier; income
+* - income_upper_tukey: household_income_outlier; income
+* - flag_income_outlier_tukey: household_income_outlier; income
+* - missing_age: household_missingness; age
+* - missing_sex: household_missingness; sex
+* - missing_education: household_missingness; education
+* - missing_income: household_missingness; income
+* Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
 * -----------------------------------------------------------------------------
 * Step ID: household_variable_labels
 * Step type: variable_label
@@ -110,9 +131,9 @@ label variable flag_education_domain "Flag: education outside allowed domain"
 * Review requirement: Requires user review
 * -----------------------------------------------------------------------------
 * Duplicate identifier checks tag records; no records are deleted.
-duplicates tag household_id, generate(flag_household_duplicate_id_dupl)
-replace flag_household_duplicate_id_dupl = flag_household_duplicate_id_dupl > 0 if !missing(household_id)
-label variable flag_household_duplicate_id_dupl "Flag: duplicate identifier for household_id"
+duplicates tag household_id, generate(flag_household_id_dupid)
+replace flag_household_id_dupid = flag_household_id_dupid > 0 if !missing(household_id)
+label variable flag_household_id_dupid "Flag: duplicate identifier for household_id"
 
 * -----------------------------------------------------------------------------
 * Step ID: household_income_outlier
@@ -125,10 +146,10 @@ label variable flag_household_duplicate_id_dupl "Flag: duplicate identifier for 
 quietly summarize income, detail
 scalar income_q1 = r(p25)
 scalar income_q3 = r(p75)
-scalar income_iqr = income_q3 - income_q1
-scalar income_lower_tukey = income_q1 - 1.5 * income_iqr
-scalar income_upper_tukey = income_q3 + 1.5 * income_iqr
-generate byte flag_income_outlier_tukey = !missing(income) & (income < income_lower_tukey | income > income_upper_tukey)
+scalar income_iqr = scalar(income_q3) - scalar(income_q1)
+scalar income_lower_tukey = scalar(income_q1) - 1.5 * scalar(income_iqr)
+scalar income_upper_tukey = scalar(income_q3) + 1.5 * scalar(income_iqr)
+generate byte flag_income_outlier_tukey = !missing(income) & (income < scalar(income_lower_tukey) | income > scalar(income_upper_tukey))
 label variable flag_income_outlier_tukey "Flag: income possible Tukey outlier"
 
 * -----------------------------------------------------------------------------

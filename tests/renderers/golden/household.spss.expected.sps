@@ -13,6 +13,22 @@
 * No records are deleted and source variables are not overwritten by validation checks.
 * =============================================================================.
 
+* Output names created by this script (name: step; source variables):.
+* - flag_age_range: household_age_range; age.
+* - flag_income_range: household_income_range; income.
+* - flag_weight_range: household_income_range; weight.
+* - flag_sex_domain: household_sex_domain; sex.
+* - flag_education_domain: household_sex_domain; education.
+* - flag_household_id_dupid: household_duplicate_id; household_id.
+* - flag_household_id_first: household_duplicate_id; household_id.
+* - flag_household_id_last: household_duplicate_id; household_id.
+* - flag_income_outlier_tukey: household_income_outlier; income.
+* - missing_age: household_missingness; age.
+* - missing_sex: household_missingness; sex.
+* - missing_education: household_missingness; education.
+* - missing_income: household_missingness; income.
+* Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
 * -----------------------------------------------------------------------------.
 * Step ID: household_variable_labels.
 * Step type: variable_label.
@@ -132,10 +148,10 @@ EXECUTE.
 * -----------------------------------------------------------------------------.
 * Duplicate identifier checks sort cases to tag duplicates; no records are deleted.
 SORT CASES BY household_id.
-MATCH FILES FILE=* /BY household_id /FIRST=flag_household_duplicate_id_duplicate_id_first /LAST=flag_household_duplicate_id_duplicate_id_last.
-NUMERIC flag_household_duplicate_id_duplicate_id (F1.0).
-COMPUTE flag_household_duplicate_id_duplicate_id = (flag_household_duplicate_id_duplicate_id_first = 0 OR flag_household_duplicate_id_duplicate_id_last = 0).
-VARIABLE LABELS flag_household_duplicate_id_duplicate_id "Flag: duplicate identifier for household_id".
+MATCH FILES FILE=* /BY household_id /FIRST=flag_household_id_first /LAST=flag_household_id_last.
+NUMERIC flag_household_id_dupid (F1.0).
+COMPUTE flag_household_id_dupid = (flag_household_id_first = 0 OR flag_household_id_last = 0).
+VARIABLE LABELS flag_household_id_dupid "Flag: duplicate identifier for household_id".
 EXECUTE.
 
 * -----------------------------------------------------------------------------.

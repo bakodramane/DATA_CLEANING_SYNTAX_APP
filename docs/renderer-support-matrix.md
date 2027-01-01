@@ -54,6 +54,12 @@ Status labels:
 - R and Python conditions are executed by `npm run test:exec`. SPSS condition
   syntax was checked once in GNU PSPP 2.0.0, which is not SPSS. Stata syntax has
   not been executed.
+- Output names are limited to 32 characters and listed in each script header.
+  Data columns absent from the dictionary are not checked for name clashes.
+- More than three declared missing codes are written for SPSS as a range where
+  that is exact, otherwise recoded (see `docs/methodology.md`). Checked in GNU
+  PSPP 2.0.0, not in SPSS.
+- R imputation copies use plain names when a variable name needs backticks.
 - Imputation of identifier, weight, stratum and sampling-unit variables is
   refused by plan validation and by every renderer.
 - Consistency checks are rendered only when the plan provides a simple flag

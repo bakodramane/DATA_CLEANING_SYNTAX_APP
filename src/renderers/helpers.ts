@@ -6,7 +6,9 @@ import type {
   VariableValue,
   VariableType,
 } from '../core'
-import type { TargetLanguage } from '../core/models'
+import { unusableNameMessage, unusableVariableNames } from '../core'
+import type { TargetLanguage, UnusableName } from '../core/models'
+import { rendererWarning, type LanguageCode } from '../i18n'
 import {
   DOCUMENTED_RENDERER_STEP_TYPES,
   getRendererCapability,
@@ -42,7 +44,7 @@ export function findStepVariables(
   step: CleaningStep,
   variablesByName: Map<string, SurveyVariable>,
 ): SurveyVariable[] {
-  return step.variables.flatMap((variableName) => {
+  return unique(step.variables).flatMap((variableName) => {
     const variable = variablesByName.get(variableName)
     return variable ? [variable] : []
   })
@@ -72,22 +74,6 @@ export function makeScriptFilename(
 
 export function formatCitationKeys(citationKeys: string[]): string {
   return citationKeys.length > 0 ? citationKeys.join(', ') : 'None provided'
-}
-
-export function flagName(
-  variable: SurveyVariable,
-  suffix: string,
-  method?: string,
-): string {
-  return ['flag', variable.name, suffix, method]
-    .filter((part): part is string => Boolean(part))
-    .join('_')
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, '_')
-}
-
-export function missingIndicatorName(variable: SurveyVariable): string {
-  return `missing_${variable.name}`.replace(/[^a-zA-Z0-9_]+/g, '_')
 }
 
 export function normalizeMethodName(value: unknown): string | undefined {
@@ -233,10 +219,6 @@ export function stepFlagName(step: CleaningStep, suffix: string): string {
     .replace(/^_|_$/g, '')
 }
 
-export function duplicateFlagName(step: CleaningStep): string {
-  return stepFlagName(step, 'duplicate_id').slice(0, 48)
-}
-
 export function isStataExtendedMissingValue(value: VariableValue): boolean {
   return typeof value === 'string' && /^\.[a-z]$/i.test(value.trim())
 }
@@ -274,4 +256,21 @@ export function createUnsupportedStep(
     type: step.type,
     reason: `Step type "${step.type}" is not yet supported by the current ${rendererName} renderer.`,
   }
+}
+
+/** Warns, in the script and the result, about names the software cannot hold. */
+export function renderUnusableNames(
+  plan: CleaningPlan,
+  context: { warnings: string[]; commentLanguage: LanguageCode },
+  software: UnusableName['software'],
+  comment: (message: string) => string,
+): string {
+  return unusableVariableNames(plan.variables.map(({ name }) => name))
+    .filter((unusable) => unusable.software === software)
+    .map((unusable) => {
+      const message = unusableNameMessage(unusable)
+      context.warnings.push(message)
+      return comment(rendererWarning(context.commentLanguage, message))
+    })
+    .join('\n')
 }

@@ -25,6 +25,30 @@ library(mice)
 # Rename your imported survey dataset to this object before running the script,
 # or regenerate the script with a different data frame name.
 
+# Output names created by this script (name: step; source variables):
+# - flag_age_range: struct_age_range; age
+# - flag_employment_status_domain: struct_employment_domain; employment_status
+# - flag_school_attendance_domain: struct_employment_domain; school_attendance
+# - flag_reason_not_working_domain: struct_employment_domain; reason_not_working
+# - flag_person_id_dupid: struct_duplicate_person; person_id
+# - person_id_key: struct_duplicate_person; person_id
+# - flag_wage_income_struct: struct_wage_structural_missing; wage_income
+# - flag_wage_income_skip_pattern: struct_wage_skip_pattern; wage_income
+# - flag_school_attendance_skip: struct_school_skip_pattern; school_attendance
+# - flag_reason_not_working_skip: struct_reason_skip_pattern; reason_not_working
+# - missing_employment_status: struct_missingness; employment_status
+# - missing_wage_income: struct_missingness; wage_income
+# - missing_school_attendance: struct_missingness; school_attendance
+# - missing_reason_not_working: struct_missingness; reason_not_working
+# - mice_fit: struct_wage_imputation; person_id, wage_income, school_attendance
+# - completed_data_example: struct_wage_imputation; person_id, wage_income, school_attendance
+# - imputation_data: temporary object
+# - imputation_variables: temporary object
+# - mice_methods: temporary object
+# - missingness_summary: temporary object
+# - summary_report_variables: temporary object
+# Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
 # -----------------------------------------------------------------------------
 # Step ID: struct_variable_labels
 # Step type: variable_label
@@ -125,10 +149,10 @@ data <- data %>%
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
 # Duplicate identifier checks tag records; no records are deleted.
-flag_struct_duplicate_person_duplicate_id_key <- data %>% select(all_of(c("person_id")))
+person_id_key <- data %>% select(all_of(c("person_id")))
 data <- data %>%
   mutate(
-    flag_struct_duplicate_person_duplicate_id = if_else(if_all(all_of(c("person_id")), ~ !is.na(.x)) & (duplicated(flag_struct_duplicate_person_duplicate_id_key) | duplicated(flag_struct_duplicate_person_duplicate_id_key, fromLast = TRUE)), 1L, 0L)
+    flag_person_id_dupid = if_else(if_all(all_of(c("person_id")), ~ !is.na(.x)) & (duplicated(person_id_key) | duplicated(person_id_key, fromLast = TRUE)), 1L, 0L)
   )
 
 # -----------------------------------------------------------------------------
@@ -143,7 +167,7 @@ data <- data %>%
 # Structural-missing condition: employment_status != 1
 data <- data %>%
   mutate(
-    flag_wage_income_structural_missing = if_else((data$employment_status != 1) & !is.na(wage_income), 1L, 0L)
+    flag_wage_income_struct = if_else((data$employment_status != 1) & !is.na(wage_income), 1L, 0L)
   )
 
 # -----------------------------------------------------------------------------
@@ -173,7 +197,7 @@ data <- data %>%
 # Applicable when: (age >= 6) && (age <= 24)
 data <- data %>%
   mutate(
-    flag_school_attendance_skip_pattern = if_else(!((data$age >= 6) & (data$age <= 24)) & !is.na(school_attendance), 1L, 0L)
+    flag_school_attendance_skip = if_else(!((data$age >= 6) & (data$age <= 24)) & !is.na(school_attendance), 1L, 0L)
   )
 
 # -----------------------------------------------------------------------------
@@ -188,7 +212,7 @@ data <- data %>%
 # Applicable when: employment_status != 1
 data <- data %>%
   mutate(
-    flag_reason_not_working_skip_pattern = if_else(!(data$employment_status != 1) & !is.na(reason_not_working), 1L, 0L)
+    flag_reason_not_working_skip = if_else(!(data$employment_status != 1) & !is.na(reason_not_working), 1L, 0L)
   )
 
 # -----------------------------------------------------------------------------

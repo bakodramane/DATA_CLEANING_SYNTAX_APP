@@ -8,21 +8,20 @@ import type {
 } from '../../core'
 import { isDesignVariable, stepCondition } from '../../core'
 import { renderAdaptationNote, translateCondition } from '../conditions'
+import {
+  createOutputNames,
+  renderOutputNames,
+  type OutputNames,
+} from '../outputNames'
 import { rendererComment, type LanguageCode } from '../../i18n'
 import type {
   RenderedScript,
   RenderOptions,
   UnsupportedRenderedStep,
 } from '../types'
-import {
-  createUnsupportedStep,
-  duplicateFlagName,
-  selectsStructuralMissing,
-  stepFlagName,
-} from '../helpers'
+import { createUnsupportedStep, selectsStructuralMissing } from '../helpers'
 import {
   findStepVariables,
-  flagName,
   formatGeneratedAt,
   formatRCharacterVector,
   formatRValue,
@@ -36,6 +35,7 @@ import {
   numberOrStringParameter,
   numberParameter,
   quoteRString,
+  rName,
   rVariableReference,
   stringArrayParameter,
   unique,
@@ -73,6 +73,7 @@ interface RenderContext {
   unsupportedSteps: UnsupportedRenderedStep[]
   requiresAdaptation: StepRequiringAdaptation[]
   commentLanguage: LanguageCode
+  names: OutputNames
 }
 
 export function renderRScript(
@@ -87,8 +88,10 @@ export function renderRScript(
     unsupportedSteps: [],
     requiresAdaptation: [],
     commentLanguage: options.language ?? 'en',
+    names: createOutputNames(cleaningPlan, options.dataFrameName),
   }
 
+  const body = cleaningPlan.steps.map((step) => renderStep(step, context))
   const sections = [
     renderTitleBlock(
       cleaningPlan,
@@ -96,7 +99,12 @@ export function renderRScript(
       context.commentLanguage,
     ),
     renderPackageSection(dataFrameName, context.commentLanguage),
-    ...cleaningPlan.steps.map((step) => renderStep(step, context)),
+    renderOutputNames(
+      context.names,
+      context.commentLanguage,
+      (message) => `# ${message}`,
+    ),
+    ...body,
   ]
 
   return {
@@ -244,7 +252,7 @@ function renderMissingValueDeclarations(
       `# ${rendererComment(context.commentLanguage, 'comment.rRecodedMissing')}`,
       `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
       '  mutate(',
-      `    ${variable.name} = if_else(${variable.name} %in% ${formatRVector(codes)}, ${naLiteralForVariable(variable)}, ${variable.name})`,
+      `    ${rName(variable.name)} = if_else(${rName(variable.name)} %in% ${formatRVector(codes)}, ${naLiteralForVariable(variable)}, ${rName(variable.name)})`,
       '  )',
     )
   })
@@ -260,8 +268,12 @@ function renderRangeCheck(step: CleaningStep, context: RenderContext): string {
     const min = numberOrStringParameter(step, 'min') ?? variable.validRange?.min
     const max = numberOrStringParameter(step, 'max') ?? variable.validRange?.max
     const conditions = [
-      min !== undefined ? `${variable.name} < ${formatRValue(min)}` : undefined,
-      max !== undefined ? `${variable.name} > ${formatRValue(max)}` : undefined,
+      min !== undefined
+        ? `${rName(variable.name)} < ${formatRValue(min)}`
+        : undefined,
+      max !== undefined
+        ? `${rName(variable.name)} > ${formatRValue(max)}`
+        : undefined,
     ].filter((condition): condition is string => Boolean(condition))
 
     if (conditions.length === 0) {
@@ -274,7 +286,7 @@ function renderRangeCheck(step: CleaningStep, context: RenderContext): string {
     lines.push(
       `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
       '  mutate(',
-      `    ${flagName(variable, 'range')} = if_else(!is.na(${variable.name}) & (${conditions.join(' | ')}), 1L, 0L)`,
+      `    ${context.names.forVariable('range', step, variable.name)} = if_else(!is.na(${rName(variable.name)}) & (${conditions.join(' | ')}), 1L, 0L)`,
       '  )',
     )
   })
@@ -299,7 +311,7 @@ function renderDomainCheck(step: CleaningStep, context: RenderContext): string {
     lines.push(
       `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
       '  mutate(',
-      `    ${flagName(variable, 'domain')} = if_else(!is.na(${variable.name}) & !(${variable.name} %in% ${formatRVector(allowedValues)}), 1L, 0L)`,
+      `    ${context.names.forVariable('domain', step, variable.name)} = if_else(!is.na(${rName(variable.name)}) & !(${rName(variable.name)} %in% ${formatRVector(allowedValues)}), 1L, 0L)`,
       '  )',
     )
   })
@@ -321,14 +333,12 @@ function renderOutlierFlag(step: CleaningStep, context: RenderContext): string {
     }
 
     if (method === 'mad' || method === 'mad_robust') {
-      lines.push(...renderMadOutlierCode(step, variable, context.dataFrameName))
+      lines.push(...renderMadOutlierCode(step, variable, context))
       return
     }
 
     if (method === 'tukey' || method === 'tukey_fences') {
-      lines.push(
-        ...renderTukeyOutlierCode(step, variable, context.dataFrameName),
-      )
+      lines.push(...renderTukeyOutlierCode(step, variable, context))
       return
     }
 
@@ -400,7 +410,7 @@ function renderStructuralMissingCheck(
     )}`,
     `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
     '  mutate(',
-    `    ${flagName(targetVariable, 'structural_missing')} = if_else((${translatedCondition}) & !is.na(${targetVariable.name}), 1L, 0L)`,
+    `    ${context.names.forVariable('structural_missing', step, targetVariable.name)} = if_else((${translatedCondition}) & !is.na(${rName(targetVariable.name)}), 1L, 0L)`,
     '  )',
   )
 
@@ -463,7 +473,7 @@ function renderSkipPatternCheck(
     })}`,
     `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
     '  mutate(',
-    `    ${flagName(targetVariable, 'skip_pattern')} = if_else(!(${translatedCondition}) & !is.na(${targetVariable.name}), 1L, 0L)`,
+    `    ${context.names.forVariable('skip_pattern', step, targetVariable.name)} = if_else(!(${translatedCondition}) & !is.na(${rName(targetVariable.name)}), 1L, 0L)`,
     '  )',
   )
 
@@ -516,7 +526,7 @@ function renderConsistencyCheck(
     })}`,
     `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
     '  mutate(',
-    `    ${stepFlagName(step, 'consistency')} = if_else(${translatedCondition}, 1L, 0L)`,
+    `    ${context.names.forStep('consistency', step)} = if_else(${translatedCondition}, 1L, 0L)`,
     '  )',
   )
 
@@ -538,8 +548,8 @@ function renderDuplicateIdCheck(
   }
 
   const variableNames = variables.map((variable) => variable.name)
-  const keyName = `${duplicateFlagName(step)}_key`
-  const flag = duplicateFlagName(step)
+  const keyName = context.names.forStep('duplicate_r_key', step)
+  const flag = context.names.forStep('duplicate', step)
 
   lines.push(
     `# ${rendererComment(context.commentLanguage, 'comment.duplicateNoDelete')}`,
@@ -573,11 +583,13 @@ function renderMissingnessDiagnosis(
     ].join('\n'),
   )
 
+  const summary = context.names.scratch('missingness_summary')
+
   lines.push(
-    'missingness_summary <- bind_rows(',
+    `${summary} <- bind_rows(`,
     summaries.join(',\n'),
     ')',
-    'print(missingness_summary)',
+    `print(${summary})`,
   )
 
   if (createIndicators) {
@@ -585,10 +597,14 @@ function renderMissingnessDiagnosis(
       `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
       '  mutate(',
       variables
-        .map(
-          (variable) =>
-            `    missing_${variable.name} = if_else(is.na(${variable.name}), 1L, 0L)`,
-        )
+        .map((variable) => {
+          const indicator = context.names.forVariable(
+            'missing_indicator',
+            step,
+            variable.name,
+          )
+          return `    ${indicator} = if_else(is.na(${rName(variable.name)}), 1L, 0L)`
+        })
         .join(',\n'),
       '  )',
     )
@@ -658,6 +674,25 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
     ...predictorVariables,
   ])
 
+  // mice builds formulas from column names and fails on names that need
+  // backticks, so the copy gets plain ones.
+  const needsPlainNames = imputationVariables.some(
+    (name) => rName(name) !== name,
+  )
+  const copyName = (name: string): string => {
+    if (rName(name) === name) {
+      return name
+    }
+
+    let plain = `v_${name.replace(/^_+/, '')}`
+
+    while (context.variablesByName.has(plain)) {
+      plain = `${plain}_`
+    }
+
+    return plain
+  }
+
   // mice needs factors for categorical variables and plain vectors for the
   // others; labelled columns are converted in the copy only.
   const typeConversions = imputationVariables.flatMap((name) => {
@@ -667,7 +702,7 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
       return []
     }
 
-    const plain = `haven::zap_labels(${variable.name})`
+    const plain = `haven::zap_labels(${copyName(variable.name)})`
     const converted =
       variable.type === 'ordinal'
         ? `ordered(${plain})`
@@ -675,31 +710,45 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
           ? `factor(${plain})`
           : plain
 
-    return [`    ${variable.name} = ${converted}`]
+    return [`    ${copyName(variable.name)} = ${converted}`]
   })
 
+  const names = context.names
+  const list = names.scratch('imputation_variables')
+  const copy = names.scratch('imputation_data')
+  const methods = names.scratch('mice_methods')
+  const fit = names.forStep('mice_fit', step)
+  const completed = names.forStep('completed_data', step)
+
   lines.push(
-    `imputation_variables <- ${formatRCharacterVector(imputationVariables)}`,
-    `imputation_data <- ${context.dataFrameName} %>% select(all_of(imputation_variables))`,
+    `${list} <- ${formatRCharacterVector(imputationVariables)}`,
+    `${copy} <- ${context.dataFrameName} %>% select(all_of(${list}))`,
+    ...(needsPlainNames
+      ? [
+          `# ${rendererComment(context.commentLanguage, 'comment.rPlainNames')}`,
+          `names(${copy}) <- ${formatRCharacterVector(imputationVariables.map(copyName))}`,
+        ]
+      : []),
     `# ${rendererComment(context.commentLanguage, 'comment.rImputationTypes', { dataFrameName: context.dataFrameName })}`,
-    'imputation_data <- imputation_data %>%',
+    `${copy} <- ${copy} %>%`,
     '  mutate(',
     typeConversions.join(',\n'),
     '  )',
     '',
-    'mice_methods <- mice::make.method(imputation_data)',
-    'mice_methods[] <- ""',
+    `${methods} <- mice::make.method(${copy})`,
+    `${methods}[] <- ""`,
     ...imputedVariables.map(
       (variable) =>
-        `mice_methods[${quoteRString(variable.name)}] <- ${quoteRString(methodForMice(variable))}`,
+        `${methods}[${quoteRString(copyName(variable.name))}] <- ${quoteRString(methodForMice(variable))}`,
     ),
     '',
     'set.seed(12345)',
-    'mice_fit <- mice(imputation_data, m = 5, method = mice_methods, maxit = 10, seed = 12345)',
-    'completed_data_example <- complete(mice_fit, action = 1)',
+    `${fit} <- mice(${copy}, m = 5, method = ${methods}, maxit = 10, seed = 12345)`,
+    `${completed} <- complete(${fit}, action = 1)`,
+    ...(needsPlainNames ? [`names(${completed}) <- ${list}`] : []),
     '',
     `# ${rendererComment(context.commentLanguage, 'comment.rAnalysisGuidance')}`,
-    '# fit <- with(mice_fit, lm(outcome ~ income + age + sex))',
+    `# fit <- with(${fit}, lm(outcome ~ income + age + sex))`,
     '# pooled <- pool(fit)',
     '# summary(pooled)',
   )
@@ -735,9 +784,10 @@ function renderSummaryReport(
 
   if (variables.length > 0) {
     const variableNames = variables.map((variable) => variable.name)
+    const list = context.names.scratch('summary_report_variables')
     lines.push(
-      `summary_report_variables <- ${formatRCharacterVector(variableNames)}`,
-      `print(summary(${context.dataFrameName}[summary_report_variables]))`,
+      `${list} <- ${formatRCharacterVector(variableNames)}`,
+      `print(summary(${context.dataFrameName}[${list}]))`,
     )
   } else {
     lines.push(
@@ -766,23 +816,30 @@ function allowedDomainValues(
   ]
 }
 
+// Inside mutate() a data column would hide an object of the same name, so the
+// computed values are read through .env.
 function renderTukeyOutlierCode(
   step: CleaningStep,
   variable: SurveyVariable,
-  dataFrameName: string,
+  context: RenderContext,
 ): string[] {
   const multiplier = numberParameter(step, 'multiplier') ?? 1.5
-  const reference = rVariableReference(dataFrameName, variable.name)
+  const reference = rVariableReference(context.dataFrameName, variable.name)
+  const column = rName(variable.name)
+  const [q1, q3, iqr, lower, upper] = (
+    ['q1', 'q3', 'iqr', 'lower', 'upper'] as const
+  ).map((kind) => rName(context.names.forVariable(kind, step, variable.name)))
+  const flag = context.names.forVariable('tukey', step, variable.name)
 
   return [
-    `${variable.name}_q1 <- quantile(${reference}, 0.25, na.rm = TRUE)`,
-    `${variable.name}_q3 <- quantile(${reference}, 0.75, na.rm = TRUE)`,
-    `${variable.name}_iqr <- ${variable.name}_q3 - ${variable.name}_q1`,
-    `${variable.name}_lower_tukey <- ${variable.name}_q1 - ${multiplier} * ${variable.name}_iqr`,
-    `${variable.name}_upper_tukey <- ${variable.name}_q3 + ${multiplier} * ${variable.name}_iqr`,
-    `${dataFrameName} <- ${dataFrameName} %>%`,
+    `${q1} <- quantile(${reference}, 0.25, na.rm = TRUE)`,
+    `${q3} <- quantile(${reference}, 0.75, na.rm = TRUE)`,
+    `${iqr} <- ${q3} - ${q1}`,
+    `${lower} <- ${q1} - ${multiplier} * ${iqr}`,
+    `${upper} <- ${q3} + ${multiplier} * ${iqr}`,
+    `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
     '  mutate(',
-    `    ${flagName(variable, 'outlier', 'tukey')} = if_else(!is.na(${variable.name}) & (${variable.name} < ${variable.name}_lower_tukey | ${variable.name} > ${variable.name}_upper_tukey), 1L, 0L)`,
+    `    ${flag} = if_else(!is.na(${column}) & (${column} < .env$${lower} | ${column} > .env$${upper}), 1L, 0L)`,
     '  )',
   ]
 }
@@ -790,17 +847,21 @@ function renderTukeyOutlierCode(
 function renderMadOutlierCode(
   step: CleaningStep,
   variable: SurveyVariable,
-  dataFrameName: string,
+  context: RenderContext,
 ): string[] {
   const threshold = numberParameter(step, 'threshold') ?? 3.5
-  const reference = rVariableReference(dataFrameName, variable.name)
+  const reference = rVariableReference(context.dataFrameName, variable.name)
+  const column = rName(variable.name)
+  const median = rName(context.names.forVariable('median', step, variable.name))
+  const mad = rName(context.names.forVariable('mad_value', step, variable.name))
+  const flag = context.names.forVariable('mad', step, variable.name)
 
   return [
-    `${variable.name}_median <- median(${reference}, na.rm = TRUE)`,
-    `${variable.name}_mad <- mad(${reference}, constant = 1.4826, na.rm = TRUE)`,
-    `${dataFrameName} <- ${dataFrameName} %>%`,
+    `${median} <- median(${reference}, na.rm = TRUE)`,
+    `${mad} <- mad(${reference}, constant = 1.4826, na.rm = TRUE)`,
+    `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
     '  mutate(',
-    `    ${flagName(variable, 'outlier', 'mad')} = if_else(!is.na(${variable.name}) & ${variable.name}_mad > 0 & abs(${variable.name} - ${variable.name}_median) / ${variable.name}_mad > ${threshold}, 1L, 0L)`,
+    `    ${flag} = if_else(!is.na(${column}) & .env$${mad} > 0 & abs(${column} - .env$${median}) / .env$${mad} > ${threshold}, 1L, 0L)`,
     '  )',
   ]
 }

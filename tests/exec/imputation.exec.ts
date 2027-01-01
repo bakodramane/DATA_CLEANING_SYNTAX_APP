@@ -37,7 +37,10 @@ const rows: Row[] = Array.from({ length: 60 }, (_, i) => {
 const probe = `
 imputed <- names(mice_methods)[mice_methods != ""]
 cat("PROBE imputed", sort(imputed), "\\n")
-cat("PROBE left", sum(is.na(completed_data_example[imputed])), "\\n")
+# Each block keeps its own output; mice_methods is that of the last one.
+blocks <- length(ls(pattern = "^completed_data_example"))
+last <- paste0("completed_data_example", if (blocks > 1) paste0("_", blocks))
+cat("PROBE left", sum(is.na(get(last)[imputed])), "\\n")
 for (v in c("sex", "urban", "education", "age", "income"))
   cat("PROBE class", v, class(imputation_data[[v]])[1], class(data[[v]])[1], "\\n")
 # Declared codes become NA; every other value must be as it was read.

@@ -1,0 +1,54 @@
+// Reads the names a generated script creates, and the names its header lists.
+export type ScriptLanguage = 'spss18' | 'stata14' | 'r' | 'python'
+
+const unquote = (name: string) => name.replaceAll('`', '')
+
+export function headerNames(script: string): string[] {
+  return [...script.matchAll(/^(?:#|\*) - `?([A-Za-z0-9_]+)`?: /gm)].map(
+    (match) => match[1],
+  )
+}
+
+export function createdNames(
+  language: ScriptLanguage,
+  script: string,
+  planVariables: string[],
+): string[] {
+  const names = new Set<string>()
+  let inMutate = false
+
+  for (const line of script.split('\n')) {
+    if (/^\s*(#|\*)/.test(line)) {
+      continue
+    }
+
+    const add = (pattern: RegExp) => {
+      const match = pattern.exec(line)
+      match?.slice(1).forEach((name) => names.add(unquote(name)))
+    }
+
+    if (language === 'spss18') {
+      add(/^NUMERIC (\w+) /)
+      add(/\/FIRST=(\w+) \/LAST=(\w+)\./)
+    } else if (language === 'stata14') {
+      add(/^generate (?:byte|double) `?(\w+)'? =/)
+      add(/^scalar (\w+) =/)
+      add(/^tempvar (\w+)/)
+      add(/^label define (\w+) /)
+      add(/ generate\((\w+)\)/)
+    } else if (language === 'r') {
+      add(/^(`[^`]+`|\w+) <- /)
+      if (inMutate) {
+        add(/^ {4}(`[^`]+`|\w+) = /)
+      }
+      inMutate = /mutate\($/.test(line) || (inMutate && !/^ {2}\)/.test(line))
+    } else {
+      add(/^(\w+) = /)
+      add(/^data\["(\w+)"\] = /)
+    }
+  }
+
+  return [...names].filter(
+    (name) => name !== 'data' && !planVariables.includes(name),
+  )
+}

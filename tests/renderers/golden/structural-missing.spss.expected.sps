@@ -13,6 +13,24 @@
 * No records are deleted and source variables are not overwritten by validation checks.
 * =============================================================================.
 
+* Output names created by this script (name: step; source variables):.
+* - flag_age_range: struct_age_range; age.
+* - flag_employment_status_domain: struct_employment_domain; employment_status.
+* - flag_school_attendance_domain: struct_employment_domain; school_attendance.
+* - flag_reason_not_working_domain: struct_employment_domain; reason_not_working.
+* - flag_person_id_dupid: struct_duplicate_person; person_id.
+* - flag_person_id_first: struct_duplicate_person; person_id.
+* - flag_person_id_last: struct_duplicate_person; person_id.
+* - flag_wage_income_struct: struct_wage_structural_missing; wage_income.
+* - flag_wage_income_skip_pattern: struct_wage_skip_pattern; wage_income.
+* - flag_school_attendance_skip: struct_school_skip_pattern; school_attendance.
+* - flag_reason_not_working_skip: struct_reason_skip_pattern; reason_not_working.
+* - missing_employment_status: struct_missingness; employment_status.
+* - missing_wage_income: struct_missingness; wage_income.
+* - missing_school_attendance: struct_missingness; school_attendance.
+* - missing_reason_not_working: struct_missingness; reason_not_working.
+* Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
 * -----------------------------------------------------------------------------.
 * Step ID: struct_variable_labels.
 * Step type: variable_label.
@@ -114,10 +132,10 @@ EXECUTE.
 * -----------------------------------------------------------------------------.
 * Duplicate identifier checks sort cases to tag duplicates; no records are deleted.
 SORT CASES BY person_id.
-MATCH FILES FILE=* /BY person_id /FIRST=flag_struct_duplicate_person_duplicate_id_first /LAST=flag_struct_duplicate_person_duplicate_id_last.
-NUMERIC flag_struct_duplicate_person_duplicate_id (F1.0).
-COMPUTE flag_struct_duplicate_person_duplicate_id = (flag_struct_duplicate_person_duplicate_id_first = 0 OR flag_struct_duplicate_person_duplicate_id_last = 0).
-VARIABLE LABELS flag_struct_duplicate_person_duplicate_id "Flag: duplicate identifier for person_id".
+MATCH FILES FILE=* /BY person_id /FIRST=flag_person_id_first /LAST=flag_person_id_last.
+NUMERIC flag_person_id_dupid (F1.0).
+COMPUTE flag_person_id_dupid = (flag_person_id_first = 0 OR flag_person_id_last = 0).
+VARIABLE LABELS flag_person_id_dupid "Flag: duplicate identifier for person_id".
 EXECUTE.
 
 * -----------------------------------------------------------------------------.
@@ -130,10 +148,10 @@ EXECUTE.
 * -----------------------------------------------------------------------------.
 * WARNING: SPSS structural-missing checks are rendered as review flags only; values are not recoded or imputed.
 * Structural-missing condition: employment_status != 1.
-NUMERIC flag_wage_income_structural_missing (F1.0).
-COMPUTE flag_wage_income_structural_missing = 0.
-IF ((employment_status <> 1) AND NOT MISSING(wage_income)) flag_wage_income_structural_missing = 1.
-VARIABLE LABELS flag_wage_income_structural_missing "Flag: wage_income present when structurally missing".
+NUMERIC flag_wage_income_struct (F1.0).
+COMPUTE flag_wage_income_struct = 0.
+IF ((employment_status <> 1) AND NOT MISSING(wage_income)) flag_wage_income_struct = 1.
+VARIABLE LABELS flag_wage_income_struct "Flag: wage_income present when structurally missing".
 EXECUTE.
 
 * -----------------------------------------------------------------------------.
@@ -162,10 +180,10 @@ EXECUTE.
 * -----------------------------------------------------------------------------.
 * WARNING: SPSS skip-pattern checks use simple applicability conditions and only flag possible routing violations.
 * Applicable when: (age >= 6) && (age <= 24).
-NUMERIC flag_school_attendance_skip_pattern (F1.0).
-COMPUTE flag_school_attendance_skip_pattern = 0.
-IF (NOT ((age >= 6) AND (age <= 24)) AND NOT MISSING(school_attendance)) flag_school_attendance_skip_pattern = 1.
-VARIABLE LABELS flag_school_attendance_skip_pattern "Flag: school_attendance present outside skip pattern".
+NUMERIC flag_school_attendance_skip (F1.0).
+COMPUTE flag_school_attendance_skip = 0.
+IF (NOT ((age >= 6) AND (age <= 24)) AND NOT MISSING(school_attendance)) flag_school_attendance_skip = 1.
+VARIABLE LABELS flag_school_attendance_skip "Flag: school_attendance present outside skip pattern".
 EXECUTE.
 
 * -----------------------------------------------------------------------------.
@@ -178,10 +196,10 @@ EXECUTE.
 * -----------------------------------------------------------------------------.
 * WARNING: SPSS skip-pattern checks use simple applicability conditions and only flag possible routing violations.
 * Applicable when: employment_status != 1.
-NUMERIC flag_reason_not_working_skip_pattern (F1.0).
-COMPUTE flag_reason_not_working_skip_pattern = 0.
-IF (NOT (employment_status <> 1) AND NOT MISSING(reason_not_working)) flag_reason_not_working_skip_pattern = 1.
-VARIABLE LABELS flag_reason_not_working_skip_pattern "Flag: reason_not_working present outside skip pattern".
+NUMERIC flag_reason_not_working_skip (F1.0).
+COMPUTE flag_reason_not_working_skip = 0.
+IF (NOT (employment_status <> 1) AND NOT MISSING(reason_not_working)) flag_reason_not_working_skip = 1.
+VARIABLE LABELS flag_reason_not_working_skip "Flag: reason_not_working present outside skip pattern".
 EXECUTE.
 
 * -----------------------------------------------------------------------------.

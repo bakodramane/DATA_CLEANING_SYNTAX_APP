@@ -6,10 +6,16 @@ import {
 } from '../conditions'
 import { isCleaningStepType } from '../cleaning-plan'
 import type { SurveyVariable, VariableType } from '../models'
-import { isDesignVariable, isVariableType } from '../models'
+import {
+  isDesignVariable,
+  isVariableType,
+  unusableNameMessage,
+  unusableVariableNames,
+} from '../models'
 
 export const VALIDATION_ISSUE_CODES = [
   'invalid_variable_name',
+  'name_unusable_in_language',
   'duplicate_variable_name',
   'unsupported_variable_type',
   'invalid_cleaning_step',
@@ -79,6 +85,17 @@ export function validateVariableNames(
   })
 }
 
+function validateUsableNames(variables: SurveyVariable[]): ValidationIssue[] {
+  return unusableVariableNames(variables.map(({ name }) => name)).map(
+    (unusable) => ({
+      code: 'name_unusable_in_language',
+      severity: 'warning',
+      message: unusableNameMessage(unusable),
+      path: 'variables',
+    }),
+  )
+}
+
 export function validateDuplicateVariableNames(
   variables: SurveyVariable[],
 ): ValidationIssue[] {
@@ -113,6 +130,7 @@ export function validateCleaningPlan(plan: CleaningPlan): ValidationResult {
     ...validateCleaningSteps(plan),
     ...validateConditions(plan),
     ...validateMissingDeclarations(plan),
+    ...validateUsableNames(plan.variables),
   ]
 
   return toValidationResult(issues)

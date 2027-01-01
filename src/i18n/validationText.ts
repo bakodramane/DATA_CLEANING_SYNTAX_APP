@@ -60,6 +60,11 @@ const messages: Array<[RegExp, (...parts: string[]) => string | undefined]> = [
     (variable) =>
       `La variable de plan de sondage "${variable}" a été exclue de l'imputation.`,
   ],
+  [
+    /^Variable name "([^"]*)" is reserved or invalid in (SPSS|Stata): the data cannot hold it under this name\./,
+    (variable, software) =>
+      `Le nom de variable "${variable}" est réservé ou non valide dans ${software} : les données ne peuvent pas le contenir sous ce nom. Renommez-le dans les données et le dictionnaire avant d'utiliser le script ${software}.`,
+  ],
 ]
 
 export function translateValidationText(message: string): string | undefined {

@@ -57,6 +57,9 @@ conditions are translated from a checked model (`docs/methodology.md`). The
 tables below still describe v0.9.0. Missing values in conditions behave as
 before: the three-valued rule is not yet applied. A range `a..b` is inclusive.
 
+Update, task 3: there is one range check per variable (U11), and output names
+follow `docs/methodology.md` rather than the forms shown below.
+
 ## 3. Every step type in the model
 
 From `CLEANING_STEP_TYPES` in `src/core/cleaning-plan/cleaning-step.ts` (18 types).

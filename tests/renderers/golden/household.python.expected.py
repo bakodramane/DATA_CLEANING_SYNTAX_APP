@@ -22,6 +22,35 @@ from sklearn.impute import IterativeImputer
 
 # Expected input: a pandas DataFrame named data.
 
+# Output names created by this script (name: step; source variables):
+# - flag_age_range: household_age_range; age
+# - flag_income_range: household_income_range; income
+# - flag_weight_range: household_income_range; weight
+# - flag_sex_domain: household_sex_domain; sex
+# - flag_education_domain: household_sex_domain; education
+# - flag_household_id_dupid: household_duplicate_id; household_id
+# - dupkey_household_id: household_duplicate_id; household_id
+# - income_q1: household_income_outlier; income
+# - income_q3: household_income_outlier; income
+# - income_iqr: household_income_outlier; income
+# - income_lower_tukey: household_income_outlier; income
+# - income_upper_tukey: household_income_outlier; income
+# - flag_income_outlier_tukey: household_income_outlier; income
+# - missing_age: household_missingness; age
+# - missing_sex: household_missingness; sex
+# - missing_education: household_missingness; education
+# - missing_income: household_missingness; income
+# - completed_data_example: household_income_imputation; household_id, income
+# - data_for_imputation: temporary object
+# - imputation_variables: temporary object
+# - imputed_array: temporary object
+# - imputer: temporary object
+# - missing_summary: temporary object
+# - summary_report_variables: temporary object
+# - value_labels: temporary object
+# - variable_labels: temporary object
+# Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
 # -----------------------------------------------------------------------------
 # Step ID: household_variable_labels
 # Step type: variable_label
@@ -148,9 +177,9 @@ data["flag_education_domain"] = np.where(
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
 # Duplicate identifier checks tag records; no records are deleted.
-duplicate_key_flag_household_duplicate_id_duplicate_id = ["household_id"]
-data["flag_household_duplicate_id_duplicate_id"] = np.where(
-    data[duplicate_key_flag_household_duplicate_id_duplicate_id].notna().all(axis=1) & data.duplicated(subset=duplicate_key_flag_household_duplicate_id_duplicate_id, keep=False),
+dupkey_household_id = ["household_id"]
+data["flag_household_id_dupid"] = np.where(
+    data[dupkey_household_id].notna().all(axis=1) & data.duplicated(subset=dupkey_household_id, keep=False),
     1,
     0,
 )

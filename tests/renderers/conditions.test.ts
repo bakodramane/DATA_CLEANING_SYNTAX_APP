@@ -93,8 +93,10 @@ describe('translations', () => {
     const script = render(buildPlan(dictionary(text)))[language]
     return script.content
       .split('\n')
-      .find((candidate) =>
-        /(flag_hours_skip_pattern|~\(|!\(|NOT \().*hours/.test(candidate),
+      .find(
+        (candidate) =>
+          !/^\s*(#|\*)/.test(candidate) &&
+          /(flag_hours_skip_pattern|~\(|!\(|NOT \().*hours/.test(candidate),
       )!
   }
 

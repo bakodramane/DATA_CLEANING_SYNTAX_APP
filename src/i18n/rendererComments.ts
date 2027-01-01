@@ -104,6 +104,16 @@ const en: RendererCommentDictionary = {
   'comment.rAnalysisGuidance':
     'Example analysis and pooling guidance, to be adapted by the analyst:',
   'comment.conditionText': 'Condition text, not executed: {condition}',
+  'names.heading':
+    'Output names created by this script (name: step; source variables):',
+  'names.temporary': 'temporary object',
+  'names.limit':
+    'Columns in your data that are not in the dictionary cannot be checked for name clashes.',
+  'comment.spssMissingRecoded':
+    'SPSS cannot declare these codes for {variable} ({values}). They are recoded to {target} in the working file, so the reason for missingness is lost.',
+  'comment.spssBlank': 'blank',
+  'comment.rPlainNames':
+    'mice() cannot take some of these names; the copy uses plain names until the completed data.',
   'comment.rImputationTypes':
     'Categorical variables are passed to mice() as factors. Only this copy is converted; {dataFrameName} is not changed.',
   'comment.pythonVariableLabels':
@@ -236,6 +246,16 @@ const fr: RendererCommentDictionary = {
   'comment.rIdentifierExclusion':
     "Les variables d'identification sont exclues des méthodes d'imputation.",
   'comment.conditionText': 'Texte de la condition, non exécuté : {condition}',
+  'names.heading':
+    'Noms de sortie créés par ce script (nom : étape; variables sources) :',
+  'names.temporary': 'objet temporaire',
+  'names.limit':
+    'Les colonnes de vos données absentes du dictionnaire ne peuvent pas être vérifiées contre les doublons de noms.',
+  'comment.spssMissingRecoded':
+    'SPSS ne peut pas déclarer ces codes pour {variable} ({values}). Ils sont recodés en {target} dans le fichier de travail : la raison de la non-réponse est perdue.',
+  'comment.spssBlank': 'vide',
+  'comment.rPlainNames':
+    'mice() n’accepte pas certains de ces noms; la copie utilise des noms simples jusqu’aux données complétées.',
   'comment.rImputationTypes':
     "Les variables catégorielles sont transmises à mice() comme facteurs. Seule cette copie est convertie; {dataFrameName} n'est pas modifié.",
   'comment.rAnalysisGuidance':

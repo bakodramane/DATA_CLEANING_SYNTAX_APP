@@ -13,6 +13,25 @@
 * No records are deleted and validation checks write flag variables
 * =============================================================================
 
+* Output names created by this script (name: step; source variables):
+* - employment_status_lbl: struct_value_labels; employment_status
+* - school_attendance_lbl: struct_value_labels; school_attendance
+* - reason_not_working_lbl: struct_value_labels; reason_not_working
+* - flag_age_range: struct_age_range; age
+* - flag_employment_status_domain: struct_employment_domain; employment_status
+* - flag_school_attendance_domain: struct_employment_domain; school_attendance
+* - flag_reason_not_working_domain: struct_employment_domain; reason_not_working
+* - flag_person_id_dupid: struct_duplicate_person; person_id
+* - flag_wage_income_struct: struct_wage_structural_missing; wage_income
+* - flag_wage_income_skip_pattern: struct_wage_skip_pattern; wage_income
+* - flag_school_attendance_skip: struct_school_skip_pattern; school_attendance
+* - flag_reason_not_working_skip: struct_reason_skip_pattern; reason_not_working
+* - missing_employment_status: struct_missingness; employment_status
+* - missing_wage_income: struct_missingness; wage_income
+* - missing_school_attendance: struct_missingness; school_attendance
+* - missing_reason_not_working: struct_missingness; reason_not_working
+* Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
 * -----------------------------------------------------------------------------
 * Step ID: struct_variable_labels
 * Step type: variable_label
@@ -93,9 +112,9 @@ label variable flag_reason_not_working_domain "Flag: reason_not_working outside 
 * Review requirement: Requires user review
 * -----------------------------------------------------------------------------
 * Duplicate identifier checks tag records; no records are deleted.
-duplicates tag person_id, generate(flag_struct_duplicate_person_dup)
-replace flag_struct_duplicate_person_dup = flag_struct_duplicate_person_dup > 0 if !missing(person_id)
-label variable flag_struct_duplicate_person_dup "Flag: duplicate identifier for person_id"
+duplicates tag person_id, generate(flag_person_id_dupid)
+replace flag_person_id_dupid = flag_person_id_dupid > 0 if !missing(person_id)
+label variable flag_person_id_dupid "Flag: duplicate identifier for person_id"
 
 * -----------------------------------------------------------------------------
 * Step ID: struct_wage_structural_missing
@@ -107,8 +126,8 @@ label variable flag_struct_duplicate_person_dup "Flag: duplicate identifier for 
 * -----------------------------------------------------------------------------
 * WARNING: Stata structural-missing checks are rendered as review flags only; values are not recoded or imputed.
 * Structural-missing condition: employment_status != 1
-generate byte flag_wage_income_structural_missing = (employment_status != 1) & !missing(wage_income)
-label variable flag_wage_income_structural_missing "Flag: wage_income present when structurally missing"
+generate byte flag_wage_income_struct = (employment_status != 1) & !missing(wage_income)
+label variable flag_wage_income_struct "Flag: wage_income present when structurally missing"
 
 * -----------------------------------------------------------------------------
 * Step ID: struct_wage_skip_pattern
@@ -133,8 +152,8 @@ label variable flag_wage_income_skip_pattern "Flag: wage_income present outside 
 * -----------------------------------------------------------------------------
 * WARNING: Stata skip-pattern checks use simple applicability conditions and only flag possible routing violations.
 * Applicable when: (age >= 6) && (age <= 24)
-generate byte flag_school_attendance_skip_pattern = !((age >= 6) & (age <= 24)) & !missing(school_attendance)
-label variable flag_school_attendance_skip_pattern "Flag: school_attendance present outside skip pattern"
+generate byte flag_school_attendance_skip = !((age >= 6) & (age <= 24)) & !missing(school_attendance)
+label variable flag_school_attendance_skip "Flag: school_attendance present outside skip pattern"
 
 * -----------------------------------------------------------------------------
 * Step ID: struct_reason_skip_pattern
@@ -146,8 +165,8 @@ label variable flag_school_attendance_skip_pattern "Flag: school_attendance pres
 * -----------------------------------------------------------------------------
 * WARNING: Stata skip-pattern checks use simple applicability conditions and only flag possible routing violations.
 * Applicable when: employment_status != 1
-generate byte flag_reason_not_working_skip_pattern = !(employment_status != 1) & !missing(reason_not_working)
-label variable flag_reason_not_working_skip_pattern "Flag: reason_not_working present outside skip pattern"
+generate byte flag_reason_not_working_skip = !(employment_status != 1) & !missing(reason_not_working)
+label variable flag_reason_not_working_skip "Flag: reason_not_working present outside skip pattern"
 
 * -----------------------------------------------------------------------------
 * Step ID: struct_missingness

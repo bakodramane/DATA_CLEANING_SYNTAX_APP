@@ -1,9 +1,4 @@
-import type {
-  CleaningPlan,
-  CleaningStep,
-  SurveyVariable,
-  VariableValue,
-} from '../../core'
+import type { CleaningPlan, CleaningStep, VariableValue } from '../../core'
 import {
   rendererCitationKeys,
   rendererComment,
@@ -131,8 +126,4 @@ export function renderStataStepComment(
     ),
     stataComment(rendererComment(language, 'step.separator')),
   ].join('\n')
-}
-
-export function stataLabelName(variable: SurveyVariable): string {
-  return `${variable.name}_lbl`.replace(/[^A-Za-z0-9_]+/g, '_').slice(0, 32)
 }

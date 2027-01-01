@@ -11,7 +11,7 @@ import {
 } from '../core'
 import { rendererComment, rendererWarning, type LanguageCode } from '../i18n'
 import { quotePythonString } from './python/helpers'
-import { quoteRString } from './r/helpers'
+import { quoteRString, rVariableReference } from './r/helpers'
 import { quoteSpssString } from './spss/helpers'
 import { quoteStataString } from './stata/helpers'
 
@@ -37,7 +37,7 @@ const C_COMPARATORS: Record<Comparator, string> = {
 
 const DIALECTS: Record<TargetLanguage, Dialect> = {
   r: {
-    reference: (name, dataFrameName) => `${dataFrameName}$${name}`,
+    reference: (name, dataFrameName) => rVariableReference(dataFrameName, name),
     quote: quoteRString,
     comparators: C_COMPARATORS,
     and: '&',

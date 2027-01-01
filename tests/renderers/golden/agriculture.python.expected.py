@@ -22,6 +22,37 @@ from sklearn.impute import IterativeImputer
 
 # Expected input: a pandas DataFrame named data.
 
+# Output names created by this script (name: step; source variables):
+# - flag_parcel_area_range: ag_non_negative_ranges; parcel_area
+# - flag_livestock_count_range: ag_non_negative_ranges; livestock_count
+# - flag_production_qty_range: ag_non_negative_ranges; production_qty
+# - flag_sales_value_range: ag_non_negative_ranges; sales_value
+# - flag_crop_code_domain: ag_categorical_domains; crop_code
+# - flag_irrigation_status_domain: ag_categorical_domains; irrigation_status
+# - flag_holding_id_dupid: ag_duplicate_holding; holding_id
+# - dupkey_holding_id: ag_duplicate_holding; holding_id
+# - flag_ag_sales_consistenc_consist: ag_sales_consistency; sales_value, production_qty
+# - production_qty_median: ag_production_outlier; production_qty
+# - production_qty_mad: ag_production_outlier; production_qty
+# - flag_production_qty_outlier_mad: ag_production_outlier; production_qty
+# - sales_value_median: ag_production_outlier; sales_value
+# - sales_value_mad: ag_production_outlier; sales_value
+# - flag_sales_value_outlier_mad: ag_production_outlier; sales_value
+# - missing_parcel_area: ag_missingness; parcel_area
+# - missing_crop_code: ag_missingness; crop_code
+# - missing_production_qty: ag_missingness; production_qty
+# - missing_sales_value: ag_missingness; sales_value
+# - completed_data_example: ag_production_imputation; production_qty, crop_code
+# - data_for_imputation: temporary object
+# - imputation_variables: temporary object
+# - imputed_array: temporary object
+# - imputer: temporary object
+# - missing_summary: temporary object
+# - summary_report_variables: temporary object
+# - value_labels: temporary object
+# - variable_labels: temporary object
+# Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
 # -----------------------------------------------------------------------------
 # Step ID: ag_variable_labels
 # Step type: variable_label
@@ -139,9 +170,9 @@ data["flag_irrigation_status_domain"] = np.where(
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
 # Duplicate identifier checks tag records; no records are deleted.
-duplicate_key_flag_ag_duplicate_holding_duplicate_id = ["holding_id"]
-data["flag_ag_duplicate_holding_duplicate_id"] = np.where(
-    data[duplicate_key_flag_ag_duplicate_holding_duplicate_id].notna().all(axis=1) & data.duplicated(subset=duplicate_key_flag_ag_duplicate_holding_duplicate_id, keep=False),
+dupkey_holding_id = ["holding_id"]
+data["flag_holding_id_dupid"] = np.where(
+    data[dupkey_holding_id].notna().all(axis=1) & data.duplicated(subset=dupkey_holding_id, keep=False),
     1,
     0,
 )
@@ -156,7 +187,7 @@ data["flag_ag_duplicate_holding_duplicate_id"] = np.where(
 # -----------------------------------------------------------------------------
 # WARNING: Python consistency checks are rendered only when the Cleaning Plan supplies a simple flag condition.
 # Flag condition: sales_value > 0 && production_qty <= 0
-data["flag_ag_sales_consistency_consistency"] = np.where(
+data["flag_ag_sales_consistenc_consist"] = np.where(
     (data["sales_value"] > 0) & (data["production_qty"] <= 0),
     1,
     0,

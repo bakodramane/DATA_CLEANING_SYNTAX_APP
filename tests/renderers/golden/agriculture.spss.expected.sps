@@ -13,6 +13,25 @@
 * No records are deleted and source variables are not overwritten by validation checks.
 * =============================================================================.
 
+* Output names created by this script (name: step; source variables):.
+* - flag_parcel_area_range: ag_non_negative_ranges; parcel_area.
+* - flag_livestock_count_range: ag_non_negative_ranges; livestock_count.
+* - flag_production_qty_range: ag_non_negative_ranges; production_qty.
+* - flag_sales_value_range: ag_non_negative_ranges; sales_value.
+* - flag_crop_code_domain: ag_categorical_domains; crop_code.
+* - flag_irrigation_status_domain: ag_categorical_domains; irrigation_status.
+* - flag_holding_id_dupid: ag_duplicate_holding; holding_id.
+* - flag_holding_id_first: ag_duplicate_holding; holding_id.
+* - flag_holding_id_last: ag_duplicate_holding; holding_id.
+* - flag_ag_sales_consistenc_consist: ag_sales_consistency; sales_value, production_qty.
+* - flag_production_qty_outlier_mad: ag_production_outlier; production_qty.
+* - flag_sales_value_outlier_mad: ag_production_outlier; sales_value.
+* - missing_parcel_area: ag_missingness; parcel_area.
+* - missing_crop_code: ag_missingness; crop_code.
+* - missing_production_qty: ag_missingness; production_qty.
+* - missing_sales_value: ag_missingness; sales_value.
+* Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
 * -----------------------------------------------------------------------------.
 * Step ID: ag_variable_labels.
 * Step type: variable_label.
@@ -123,10 +142,10 @@ EXECUTE.
 * -----------------------------------------------------------------------------.
 * Duplicate identifier checks sort cases to tag duplicates; no records are deleted.
 SORT CASES BY holding_id.
-MATCH FILES FILE=* /BY holding_id /FIRST=flag_ag_duplicate_holding_duplicate_id_first /LAST=flag_ag_duplicate_holding_duplicate_id_last.
-NUMERIC flag_ag_duplicate_holding_duplicate_id (F1.0).
-COMPUTE flag_ag_duplicate_holding_duplicate_id = (flag_ag_duplicate_holding_duplicate_id_first = 0 OR flag_ag_duplicate_holding_duplicate_id_last = 0).
-VARIABLE LABELS flag_ag_duplicate_holding_duplicate_id "Flag: duplicate identifier for holding_id".
+MATCH FILES FILE=* /BY holding_id /FIRST=flag_holding_id_first /LAST=flag_holding_id_last.
+NUMERIC flag_holding_id_dupid (F1.0).
+COMPUTE flag_holding_id_dupid = (flag_holding_id_first = 0 OR flag_holding_id_last = 0).
+VARIABLE LABELS flag_holding_id_dupid "Flag: duplicate identifier for holding_id".
 EXECUTE.
 
 * -----------------------------------------------------------------------------.
@@ -139,10 +158,10 @@ EXECUTE.
 * -----------------------------------------------------------------------------.
 * WARNING: SPSS consistency checks are rendered only when the Cleaning Plan supplies a simple flag condition.
 * Flag condition: sales_value > 0 && production_qty <= 0.
-NUMERIC flag_ag_sales_consistency_consistency (F1.0).
-COMPUTE flag_ag_sales_consistency_consistency = 0.
-IF ((sales_value > 0) AND (production_qty <= 0)) flag_ag_sales_consistency_consistency = 1.
-VARIABLE LABELS flag_ag_sales_consistency_consistency "Flag: consistency review for ag_sales_consistency".
+NUMERIC flag_ag_sales_consistenc_consist (F1.0).
+COMPUTE flag_ag_sales_consistenc_consist = 0.
+IF ((sales_value > 0) AND (production_qty <= 0)) flag_ag_sales_consistenc_consist = 1.
+VARIABLE LABELS flag_ag_sales_consistenc_consist "Flag: consistency review for ag_sales_consistency".
 EXECUTE.
 
 * -----------------------------------------------------------------------------.

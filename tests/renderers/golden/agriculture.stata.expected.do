@@ -13,6 +13,31 @@
 * No records are deleted and validation checks write flag variables
 * =============================================================================
 
+* Output names created by this script (name: step; source variables):
+* - crop_code_lbl: ag_value_labels; crop_code
+* - irrigation_status_lbl: ag_value_labels; irrigation_status
+* - flag_parcel_area_range: ag_non_negative_ranges; parcel_area
+* - flag_livestock_count_range: ag_non_negative_ranges; livestock_count
+* - flag_production_qty_range: ag_non_negative_ranges; production_qty
+* - flag_sales_value_range: ag_non_negative_ranges; sales_value
+* - flag_crop_code_domain: ag_categorical_domains; crop_code
+* - flag_irrigation_status_domain: ag_categorical_domains; irrigation_status
+* - flag_holding_id_dupid: ag_duplicate_holding; holding_id
+* - flag_ag_sales_consistenc_consist: ag_sales_consistency; sales_value, production_qty
+* - production_qty_median: ag_production_outlier; production_qty
+* - production_qty_mad: ag_production_outlier; production_qty
+* - absdev_production_qty: ag_production_outlier; production_qty
+* - flag_production_qty_outlier_mad: ag_production_outlier; production_qty
+* - sales_value_median: ag_production_outlier; sales_value
+* - sales_value_mad: ag_production_outlier; sales_value
+* - absdev_sales_value: ag_production_outlier; sales_value
+* - flag_sales_value_outlier_mad: ag_production_outlier; sales_value
+* - missing_parcel_area: ag_missingness; parcel_area
+* - missing_crop_code: ag_missingness; crop_code
+* - missing_production_qty: ag_missingness; production_qty
+* - missing_sales_value: ag_missingness; sales_value
+* Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
 * -----------------------------------------------------------------------------
 * Step ID: ag_variable_labels
 * Step type: variable_label
@@ -99,9 +124,9 @@ label variable flag_irrigation_status_domain "Flag: irrigation_status outside al
 * Review requirement: Requires user review
 * -----------------------------------------------------------------------------
 * Duplicate identifier checks tag records; no records are deleted.
-duplicates tag holding_id, generate(flag_ag_duplicate_holding_duplic)
-replace flag_ag_duplicate_holding_duplic = flag_ag_duplicate_holding_duplic > 0 if !missing(holding_id)
-label variable flag_ag_duplicate_holding_duplic "Flag: duplicate identifier for holding_id"
+duplicates tag holding_id, generate(flag_holding_id_dupid)
+replace flag_holding_id_dupid = flag_holding_id_dupid > 0 if !missing(holding_id)
+label variable flag_holding_id_dupid "Flag: duplicate identifier for holding_id"
 
 * -----------------------------------------------------------------------------
 * Step ID: ag_sales_consistency
@@ -113,8 +138,8 @@ label variable flag_ag_duplicate_holding_duplic "Flag: duplicate identifier for 
 * -----------------------------------------------------------------------------
 * WARNING: Stata consistency checks are rendered only when the Cleaning Plan supplies a simple flag condition.
 * Flag condition: sales_value > 0 && production_qty <= 0
-generate byte flag_ag_sales_consistency_consis = ((sales_value > 0) & (production_qty <= 0))
-label variable flag_ag_sales_consistency_consis "Flag: consistency review for ag_sales_consistency"
+generate byte flag_ag_sales_consistenc_consist = ((sales_value > 0) & (production_qty <= 0))
+label variable flag_ag_sales_consistenc_consist "Flag: consistency review for ag_sales_consistency"
 
 * -----------------------------------------------------------------------------
 * Step ID: ag_production_outlier
@@ -127,18 +152,18 @@ label variable flag_ag_sales_consistency_consis "Flag: consistency review for ag
 quietly summarize production_qty, detail
 scalar production_qty_median = r(p50)
 tempvar absdev_production_qty
-generate double `absdev_production_qty' = abs(production_qty - production_qty_median)
+generate double `absdev_production_qty' = abs(production_qty - scalar(production_qty_median))
 quietly summarize `absdev_production_qty', detail
 scalar production_qty_mad = r(p50) * 1.4826
-generate byte flag_production_qty_outlier_mad = !missing(production_qty) & production_qty_mad > 0 & abs(production_qty - production_qty_median) / production_qty_mad > 3.5
+generate byte flag_production_qty_outlier_mad = !missing(production_qty) & scalar(production_qty_mad) > 0 & abs(production_qty - scalar(production_qty_median)) / scalar(production_qty_mad) > 3.5
 label variable flag_production_qty_outlier_mad "Flag: production_qty possible MAD outlier"
 quietly summarize sales_value, detail
 scalar sales_value_median = r(p50)
 tempvar absdev_sales_value
-generate double `absdev_sales_value' = abs(sales_value - sales_value_median)
+generate double `absdev_sales_value' = abs(sales_value - scalar(sales_value_median))
 quietly summarize `absdev_sales_value', detail
 scalar sales_value_mad = r(p50) * 1.4826
-generate byte flag_sales_value_outlier_mad = !missing(sales_value) & sales_value_mad > 0 & abs(sales_value - sales_value_median) / sales_value_mad > 3.5
+generate byte flag_sales_value_outlier_mad = !missing(sales_value) & scalar(sales_value_mad) > 0 & abs(sales_value - scalar(sales_value_median)) / scalar(sales_value_mad) > 3.5
 label variable flag_sales_value_outlier_mad "Flag: sales_value possible MAD outlier"
 
 * -----------------------------------------------------------------------------

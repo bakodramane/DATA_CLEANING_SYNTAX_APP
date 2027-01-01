@@ -24,7 +24,7 @@ describe('execution harness', () => {
         ok: true,
         flags: {
           flag_age_range: [0, 1, 1, 0],
-          flag_step_unit_id_duplicate_identifier_check_dup: [0, 1, 1, 0],
+          flag_unit_id_dupid: [0, 1, 1, 0],
         },
         counts: { flag_age_range: { one: 2, zero: 2, missing: 0 } },
       })

@@ -89,6 +89,26 @@ Range checks flag numeric, date, time, weight, or count values that fall outside
 metadata-defined minimum and maximum bounds. A value outside a range is not
 automatically wrong; it is a review item that needs a subject-matter decision.
 
+A variable gets one range check. It uses the dictionary limits; the
+non-negative rule supplies a minimum of 0 only when the dictionary gives none.
+
+## Output Names
+
+Every name a script creates (flags, indicators, working values and imputation
+outputs) is at most 32 characters, unique ignoring case, different from every
+dictionary variable, and the same in all four languages. A script header lists
+each name with its step and source variables. Long names keep the start of the
+variable name and a short suffix; a number is added when needed. Columns in the
+data that are not in the dictionary cannot be checked for name clashes.
+
+Reserved or over-long variable names are quoted in R. Stata and SPSS data cannot
+hold them, so the plan and those scripts warn and the variable must be renamed.
+
+SPSS declares at most three missing values, or a range and one value. With more
+codes the script uses a range only for consecutive integer codes of a discrete
+variable. Otherwise it recodes them to system missing (blank for text) in the
+working file, and the reason for missingness is lost.
+
 ## Domain Checks
 
 Domain checks flag categorical values that are not listed in documented value

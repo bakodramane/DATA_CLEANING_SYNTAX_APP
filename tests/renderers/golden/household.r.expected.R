@@ -25,6 +25,33 @@ library(mice)
 # Rename your imported survey dataset to this object before running the script,
 # or regenerate the script with a different data frame name.
 
+# Output names created by this script (name: step; source variables):
+# - flag_age_range: household_age_range; age
+# - flag_income_range: household_income_range; income
+# - flag_weight_range: household_income_range; weight
+# - flag_sex_domain: household_sex_domain; sex
+# - flag_education_domain: household_sex_domain; education
+# - flag_household_id_dupid: household_duplicate_id; household_id
+# - household_id_key: household_duplicate_id; household_id
+# - income_q1: household_income_outlier; income
+# - income_q3: household_income_outlier; income
+# - income_iqr: household_income_outlier; income
+# - income_lower_tukey: household_income_outlier; income
+# - income_upper_tukey: household_income_outlier; income
+# - flag_income_outlier_tukey: household_income_outlier; income
+# - missing_age: household_missingness; age
+# - missing_sex: household_missingness; sex
+# - missing_education: household_missingness; education
+# - missing_income: household_missingness; income
+# - mice_fit: household_income_imputation; household_id, income
+# - completed_data_example: household_income_imputation; household_id, income
+# - imputation_data: temporary object
+# - imputation_variables: temporary object
+# - mice_methods: temporary object
+# - missingness_summary: temporary object
+# - summary_report_variables: temporary object
+# Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
 # -----------------------------------------------------------------------------
 # Step ID: household_variable_labels
 # Step type: variable_label
@@ -152,10 +179,10 @@ data <- data %>%
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
 # Duplicate identifier checks tag records; no records are deleted.
-flag_household_duplicate_id_duplicate_id_key <- data %>% select(all_of(c("household_id")))
+household_id_key <- data %>% select(all_of(c("household_id")))
 data <- data %>%
   mutate(
-    flag_household_duplicate_id_duplicate_id = if_else(if_all(all_of(c("household_id")), ~ !is.na(.x)) & (duplicated(flag_household_duplicate_id_duplicate_id_key) | duplicated(flag_household_duplicate_id_duplicate_id_key, fromLast = TRUE)), 1L, 0L)
+    flag_household_id_dupid = if_else(if_all(all_of(c("household_id")), ~ !is.na(.x)) & (duplicated(household_id_key) | duplicated(household_id_key, fromLast = TRUE)), 1L, 0L)
   )
 
 # -----------------------------------------------------------------------------
@@ -173,7 +200,7 @@ income_lower_tukey <- income_q1 - 1.5 * income_iqr
 income_upper_tukey <- income_q3 + 1.5 * income_iqr
 data <- data %>%
   mutate(
-    flag_income_outlier_tukey = if_else(!is.na(income) & (income < income_lower_tukey | income > income_upper_tukey), 1L, 0L)
+    flag_income_outlier_tukey = if_else(!is.na(income) & (income < .env$income_lower_tukey | income > .env$income_upper_tukey), 1L, 0L)
   )
 
 # -----------------------------------------------------------------------------

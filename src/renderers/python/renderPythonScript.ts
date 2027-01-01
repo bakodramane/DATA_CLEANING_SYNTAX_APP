@@ -6,25 +6,26 @@ import type {
 } from '../../core'
 import { isDesignVariable, stepCondition } from '../../core'
 import { renderAdaptationNote, translateCondition } from '../conditions'
+import {
+  createOutputNames,
+  renderOutputNames,
+  type OutputNames,
+} from '../outputNames'
 import { rendererComment, rendererWarning, type LanguageCode } from '../../i18n'
 import {
   allowedDomainValues,
   canImputeVariable,
   createUnsupportedStep,
   defaultImputationPredictors,
-  duplicateFlagName,
   findStepVariables,
-  flagName,
   indexVariables,
   isContinuousOutlierVariable,
   isIdentifierVariable,
-  missingIndicatorName,
   MVP_RENDERED_STEP_TYPES,
   normalizeMethodName,
   numberOrStringParameter,
   numberParameter,
   selectsStructuralMissing,
-  stepFlagName,
   unique,
 } from '../helpers'
 import type {
@@ -50,6 +51,7 @@ interface RenderContext {
   unsupportedSteps: UnsupportedRenderedStep[]
   requiresAdaptation: StepRequiringAdaptation[]
   commentLanguage: LanguageCode
+  names: OutputNames
 }
 
 export function renderPythonScript(
@@ -64,8 +66,10 @@ export function renderPythonScript(
     unsupportedSteps: [],
     requiresAdaptation: [],
     commentLanguage: options.language ?? 'en',
+    names: createOutputNames(cleaningPlan, options.dataFrameName),
   }
 
+  const body = cleaningPlan.steps.map((step) => renderStep(step, context))
   const sections = [
     renderPythonTitleBlock(
       cleaningPlan,
@@ -73,7 +77,8 @@ export function renderPythonScript(
       context.commentLanguage,
     ),
     renderPythonPackageSection(dataFrameName, context.commentLanguage),
-    ...cleaningPlan.steps.map((step) => renderStep(step, context)),
+    renderOutputNames(context.names, context.commentLanguage, pythonComment),
+    ...body,
   ]
 
   return {
@@ -146,14 +151,15 @@ function renderVariableLabels(
   context: RenderContext,
 ): string {
   const variables = findStepVariables(step, context.variablesByName)
+  const labels = context.names.scratch('variable_labels')
 
   return [
     renderPythonStepComment(step, context.commentLanguage),
     pythonComment(
       rendererComment(context.commentLanguage, 'comment.pythonVariableLabels'),
     ),
-    'variable_labels = globals().get("variable_labels", {})',
-    'variable_labels.update({',
+    `${labels} = globals().get("${labels}", {})`,
+    `${labels}.update({`,
     ...variables.map(
       (variable) =>
         `    ${quotePythonString(variable.name)}: ${quotePythonString(variable.label)},`,
@@ -163,13 +169,14 @@ function renderVariableLabels(
 }
 
 function renderValueLabels(step: CleaningStep, context: RenderContext): string {
+  const labels = context.names.scratch('value_labels')
   const lines = [
     renderPythonStepComment(step, context.commentLanguage),
     pythonComment(
       rendererComment(context.commentLanguage, 'comment.pythonValueLabels'),
     ),
-    'value_labels = globals().get("value_labels", {})',
-    'value_labels.update({',
+    `${labels} = globals().get("${labels}", {})`,
+    `${labels}.update({`,
   ]
 
   findStepVariables(step, context.variablesByName).forEach((variable) => {
@@ -262,7 +269,7 @@ function renderRangeCheck(step: CleaningStep, context: RenderContext): string {
 
     const series = `${context.dataFrameName}[${quotePythonString(variable.name)}]`
     lines.push(
-      `${context.dataFrameName}[${quotePythonString(flagName(variable, 'range'))}] = np.where(`,
+      `${context.dataFrameName}[${quotePythonString(context.names.forVariable('range', step, variable.name))}] = np.where(`,
       `    ${series}.notna() & (${conditions.join(' | ')}),`,
       '    1,',
       '    0,',
@@ -290,7 +297,7 @@ function renderDomainCheck(step: CleaningStep, context: RenderContext): string {
 
     const series = `${context.dataFrameName}[${quotePythonString(variable.name)}]`
     lines.push(
-      `${context.dataFrameName}[${quotePythonString(flagName(variable, 'domain'))}] = np.where(`,
+      `${context.dataFrameName}[${quotePythonString(context.names.forVariable('domain', step, variable.name))}] = np.where(`,
       `    ${series}.notna() & ~${series}.isin(${formatPythonList(allowedValues)}),`,
       '    1,',
       '    0,',
@@ -316,12 +323,12 @@ function renderOutlierFlag(step: CleaningStep, context: RenderContext): string {
     }
 
     if (method === 'mad' || method === 'mad_robust') {
-      lines.push(...renderMadOutlier(step, variable, context.dataFrameName))
+      lines.push(...renderMadOutlier(step, variable, context))
       return
     }
 
     if (method === 'tukey' || method === 'tukey_fences') {
-      lines.push(...renderTukeyOutlier(step, variable, context.dataFrameName))
+      lines.push(...renderTukeyOutlier(step, variable, context))
       return
     }
 
@@ -386,7 +393,7 @@ function renderStructuralMissingCheck(
         condition,
       }),
     ),
-    `${context.dataFrameName}[${quotePythonString(flagName(targetVariable, 'structural_missing'))}] = np.where(`,
+    `${context.dataFrameName}[${quotePythonString(context.names.forVariable('structural_missing', step, targetVariable.name))}] = np.where(`,
     `    (${translatedCondition}) & ${context.dataFrameName}[${quotePythonString(targetVariable.name)}].notna(),`,
     '    1,',
     '    0,',
@@ -449,7 +456,7 @@ function renderSkipPatternCheck(
         condition,
       }),
     ),
-    `${context.dataFrameName}[${quotePythonString(flagName(targetVariable, 'skip_pattern'))}] = np.where(`,
+    `${context.dataFrameName}[${quotePythonString(context.names.forVariable('skip_pattern', step, targetVariable.name))}] = np.where(`,
     `    ~(${translatedCondition}) & ${context.dataFrameName}[${quotePythonString(targetVariable.name)}].notna(),`,
     '    1,',
     '    0,',
@@ -502,7 +509,7 @@ function renderConsistencyCheck(
         condition,
       }),
     ),
-    `${context.dataFrameName}[${quotePythonString(stepFlagName(step, 'consistency'))}] = np.where(`,
+    `${context.dataFrameName}[${quotePythonString(context.names.forStep('consistency', step))}] = np.where(`,
     `    ${translatedCondition},`,
     '    1,',
     '    0,',
@@ -527,15 +534,16 @@ function renderDuplicateIdCheck(
   }
 
   const variableNames = variables.map((variable) => variable.name)
-  const flag = duplicateFlagName(step)
+  const flag = context.names.forStep('duplicate', step)
+  const key = context.names.forStep('duplicate_python_key', step)
 
   lines.push(
     pythonComment(
       rendererComment(context.commentLanguage, 'comment.duplicateNoDelete'),
     ),
-    `duplicate_key_${flag} = [${variableNames.map(quotePythonString).join(', ')}]`,
+    `${key} = [${variableNames.map(quotePythonString).join(', ')}]`,
     `${context.dataFrameName}[${quotePythonString(flag)}] = np.where(`,
-    `    ${context.dataFrameName}[duplicate_key_${flag}].notna().all(axis=1) & ${context.dataFrameName}.duplicated(subset=duplicate_key_${flag}, keep=False),`,
+    `    ${context.dataFrameName}[${key}].notna().all(axis=1) & ${context.dataFrameName}.duplicated(subset=${key}, keep=False),`,
     '    1,',
     '    0,',
     ')',
@@ -550,16 +558,17 @@ function renderMissingnessDiagnosis(
 ): string {
   const variables = findStepVariables(step, context.variablesByName)
   const variableNames = variables.map((variable) => variable.name)
+  const summary = context.names.scratch('missing_summary')
   const lines = [
     renderPythonStepComment(step, context.commentLanguage),
-    `missing_summary = ${context.dataFrameName}[${JSON.stringify(variableNames)}].isna().sum().to_frame("n_missing")`,
-    `missing_summary["pct_missing"] = missing_summary["n_missing"] / len(${context.dataFrameName}) * 100`,
-    'print(missing_summary)',
+    `${summary} = ${context.dataFrameName}[${JSON.stringify(variableNames)}].isna().sum().to_frame("n_missing")`,
+    `${summary}["pct_missing"] = ${summary}["n_missing"] / len(${context.dataFrameName}) * 100`,
+    `print(${summary})`,
   ]
 
   variables.forEach((variable) => {
     lines.push(
-      `${context.dataFrameName}[${quotePythonString(missingIndicatorName(variable))}] = np.where(${context.dataFrameName}[${quotePythonString(variable.name)}].isna(), 1, 0)`,
+      `${context.dataFrameName}[${quotePythonString(context.names.forVariable('missing_indicator', step, variable.name))}] = np.where(${context.dataFrameName}[${quotePythonString(variable.name)}].isna(), 1, 0)`,
     )
   })
 
@@ -644,13 +653,20 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
     ...defaultImputationPredictors(context.variablesByName, step),
   ])
 
+  const names = context.names
+  const list = names.scratch('imputation_variables')
+  const copy = names.scratch('data_for_imputation')
+  const imputer = names.scratch('imputer')
+  const array = names.scratch('imputed_array')
+  const completed = names.forStep('completed_data', step)
+
   lines.push(
-    `imputation_variables = [${imputationVariables.map(quotePythonString).join(', ')}]`,
-    `${context.dataFrameName}_for_imputation = ${context.dataFrameName}[imputation_variables].copy()`,
-    'imputer = IterativeImputer(random_state=12345, max_iter=10, sample_posterior=True)',
-    `imputed_array = imputer.fit_transform(${context.dataFrameName}_for_imputation)`,
-    `completed_data_example = ${context.dataFrameName}.copy()`,
-    'completed_data_example[imputation_variables] = imputed_array',
+    `${list} = [${imputationVariables.map(quotePythonString).join(', ')}]`,
+    `${copy} = ${context.dataFrameName}[${list}].copy()`,
+    `${imputer} = IterativeImputer(random_state=12345, max_iter=10, sample_posterior=True)`,
+    `${array} = ${imputer}.fit_transform(${copy})`,
+    `${completed} = ${context.dataFrameName}.copy()`,
+    `${completed}[${list}] = ${array}`,
     '',
     pythonComment(
       rendererComment(context.commentLanguage, 'comment.pythonPoolingGuidance'),
@@ -693,10 +709,11 @@ function renderSummaryReport(
 
   if (variables.length > 0) {
     const variableNames = variables.map((variable) => variable.name)
+    const list = context.names.scratch('summary_report_variables')
     lines.push(
-      `summary_report_variables = [${variableNames.map(quotePythonString).join(', ')}]`,
-      `print(${context.dataFrameName}[summary_report_variables].describe(include="all"))`,
-      `print(${context.dataFrameName}[summary_report_variables].isna().sum())`,
+      `${list} = [${variableNames.map(quotePythonString).join(', ')}]`,
+      `print(${context.dataFrameName}[${list}].describe(include="all"))`,
+      `print(${context.dataFrameName}[${list}].isna().sum())`,
     )
   } else {
     lines.push(
@@ -712,20 +729,23 @@ function renderSummaryReport(
 function renderTukeyOutlier(
   step: CleaningStep,
   variable: SurveyVariable,
-  dataFrameName: string,
+  context: RenderContext,
 ): string[] {
   const multiplier = numberParameter(step, 'multiplier') ?? 1.5
-  const series = `${dataFrameName}[${quotePythonString(variable.name)}]`
-  const flag = `${dataFrameName}[${quotePythonString(flagName(variable, 'outlier', 'tukey'))}]`
+  const series = `${context.dataFrameName}[${quotePythonString(variable.name)}]`
+  const [q1, q3, iqr, lower, upper] = (
+    ['q1', 'q3', 'iqr', 'lower', 'upper'] as const
+  ).map((kind) => context.names.forVariable(kind, step, variable.name))
+  const flag = `${context.dataFrameName}[${quotePythonString(context.names.forVariable('tukey', step, variable.name))}]`
 
   return [
-    `${variable.name}_q1 = ${series}.quantile(0.25)`,
-    `${variable.name}_q3 = ${series}.quantile(0.75)`,
-    `${variable.name}_iqr = ${variable.name}_q3 - ${variable.name}_q1`,
-    `${variable.name}_lower_tukey = ${variable.name}_q1 - ${multiplier} * ${variable.name}_iqr`,
-    `${variable.name}_upper_tukey = ${variable.name}_q3 + ${multiplier} * ${variable.name}_iqr`,
+    `${q1} = ${series}.quantile(0.25)`,
+    `${q3} = ${series}.quantile(0.75)`,
+    `${iqr} = ${q3} - ${q1}`,
+    `${lower} = ${q1} - ${multiplier} * ${iqr}`,
+    `${upper} = ${q3} + ${multiplier} * ${iqr}`,
     `${flag} = np.where(`,
-    `    ${series}.notna() & ((${series} < ${variable.name}_lower_tukey) | (${series} > ${variable.name}_upper_tukey)),`,
+    `    ${series}.notna() & ((${series} < ${lower}) | (${series} > ${upper})),`,
     '    1,',
     '    0,',
     ')',
@@ -735,17 +755,19 @@ function renderTukeyOutlier(
 function renderMadOutlier(
   step: CleaningStep,
   variable: SurveyVariable,
-  dataFrameName: string,
+  context: RenderContext,
 ): string[] {
   const threshold = numberParameter(step, 'threshold') ?? 3.5
-  const series = `${dataFrameName}[${quotePythonString(variable.name)}]`
-  const flag = `${dataFrameName}[${quotePythonString(flagName(variable, 'outlier', 'mad'))}]`
+  const series = `${context.dataFrameName}[${quotePythonString(variable.name)}]`
+  const median = context.names.forVariable('median', step, variable.name)
+  const mad = context.names.forVariable('mad_value', step, variable.name)
+  const flag = `${context.dataFrameName}[${quotePythonString(context.names.forVariable('mad', step, variable.name))}]`
 
   return [
-    `${variable.name}_median = ${series}.median(skipna=True)`,
-    `${variable.name}_mad = (${series} - ${variable.name}_median).abs().median(skipna=True) * 1.4826`,
+    `${median} = ${series}.median(skipna=True)`,
+    `${mad} = (${series} - ${median}).abs().median(skipna=True) * 1.4826`,
     `${flag} = np.where(`,
-    `    ${series}.notna() & (${variable.name}_mad > 0) & ((${series} - ${variable.name}_median).abs() / ${variable.name}_mad > ${threshold}),`,
+    `    ${series}.notna() & (${mad} > 0) & ((${series} - ${median}).abs() / ${mad} > ${threshold}),`,
     '    1,',
     '    0,',
     ')',

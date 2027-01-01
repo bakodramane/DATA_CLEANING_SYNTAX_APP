@@ -48,6 +48,12 @@ Never copy condition text into a command. Get the condition from
 text that goes into comments through `sanitizeCommentText` (values given to
 `rendererComment` already are).
 
+## Output Names
+
+Never build an output name in a renderer. Ask `createOutputNames(plan)`
+(`src/renderers/outputNames.ts`) for it, add a kind there if a new object is
+created, and quote variable names the language cannot take bare.
+
 ## Adding A Future Target Language
 
 A new target language should include:

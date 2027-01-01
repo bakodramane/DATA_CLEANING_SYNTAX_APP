@@ -18,9 +18,24 @@ This project uses conventional commits and versioned release tags.
   languages and a plan warning, and no flag variable.
 - Plan validation rejects imputation of weights, strata and sampling units, and
   warns when a variable is read before its missing codes are declared.
+- Output names are at most 32 characters, unique, the same in all four
+  languages and listed in each script header. Some long names are shorter than
+  before (`_skip`, `_struct`, `_consist`, `_dupid`), and later imputation blocks
+  write `mice_fit_2`, `completed_data_example_2` and so on.
+- One range check per variable: dictionary limits, with minimum 0 only when the
+  dictionary gives no minimum.
 
 ### Fixed
 
+- Two range rules no longer write the same flag, which lost breaches in R and
+  Python and stopped SPSS and Stata.
+- SPSS scripts handle more than three missing codes, as a range where that
+  captures no other value and otherwise by recoding.
+- SPSS checks on text variables no longer use `MISSING()`.
+- R scripts quote reserved variable names; Stata and SPSS scripts and the plan
+  warn about names those packages cannot hold.
+- A data column named like a temporary object no longer replaces it in R or
+  Stata.
 - Free text no longer reaches executable code, including through survey titles
   and labels with line breaks.
 - Compound conditions are bracketed in Python, and Stata uses `&` and `|`.

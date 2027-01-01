@@ -25,6 +25,35 @@ library(mice)
 # Rename your imported survey dataset to this object before running the script,
 # or regenerate the script with a different data frame name.
 
+# Output names created by this script (name: step; source variables):
+# - flag_parcel_area_range: ag_non_negative_ranges; parcel_area
+# - flag_livestock_count_range: ag_non_negative_ranges; livestock_count
+# - flag_production_qty_range: ag_non_negative_ranges; production_qty
+# - flag_sales_value_range: ag_non_negative_ranges; sales_value
+# - flag_crop_code_domain: ag_categorical_domains; crop_code
+# - flag_irrigation_status_domain: ag_categorical_domains; irrigation_status
+# - flag_holding_id_dupid: ag_duplicate_holding; holding_id
+# - holding_id_key: ag_duplicate_holding; holding_id
+# - flag_ag_sales_consistenc_consist: ag_sales_consistency; sales_value, production_qty
+# - production_qty_median: ag_production_outlier; production_qty
+# - production_qty_mad: ag_production_outlier; production_qty
+# - flag_production_qty_outlier_mad: ag_production_outlier; production_qty
+# - sales_value_median: ag_production_outlier; sales_value
+# - sales_value_mad: ag_production_outlier; sales_value
+# - flag_sales_value_outlier_mad: ag_production_outlier; sales_value
+# - missing_parcel_area: ag_missingness; parcel_area
+# - missing_crop_code: ag_missingness; crop_code
+# - missing_production_qty: ag_missingness; production_qty
+# - missing_sales_value: ag_missingness; sales_value
+# - mice_fit: ag_production_imputation; production_qty, crop_code
+# - completed_data_example: ag_production_imputation; production_qty, crop_code
+# - imputation_data: temporary object
+# - imputation_variables: temporary object
+# - mice_methods: temporary object
+# - missingness_summary: temporary object
+# - summary_report_variables: temporary object
+# Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
 # -----------------------------------------------------------------------------
 # Step ID: ag_variable_labels
 # Step type: variable_label
@@ -139,10 +168,10 @@ data <- data %>%
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
 # Duplicate identifier checks tag records; no records are deleted.
-flag_ag_duplicate_holding_duplicate_id_key <- data %>% select(all_of(c("holding_id")))
+holding_id_key <- data %>% select(all_of(c("holding_id")))
 data <- data %>%
   mutate(
-    flag_ag_duplicate_holding_duplicate_id = if_else(if_all(all_of(c("holding_id")), ~ !is.na(.x)) & (duplicated(flag_ag_duplicate_holding_duplicate_id_key) | duplicated(flag_ag_duplicate_holding_duplicate_id_key, fromLast = TRUE)), 1L, 0L)
+    flag_holding_id_dupid = if_else(if_all(all_of(c("holding_id")), ~ !is.na(.x)) & (duplicated(holding_id_key) | duplicated(holding_id_key, fromLast = TRUE)), 1L, 0L)
   )
 
 # -----------------------------------------------------------------------------
@@ -157,7 +186,7 @@ data <- data %>%
 # Flag condition: sales_value > 0 && production_qty <= 0
 data <- data %>%
   mutate(
-    flag_ag_sales_consistency_consistency = if_else((data$sales_value > 0) & (data$production_qty <= 0), 1L, 0L)
+    flag_ag_sales_consistenc_consist = if_else((data$sales_value > 0) & (data$production_qty <= 0), 1L, 0L)
   )
 
 # -----------------------------------------------------------------------------
@@ -172,13 +201,13 @@ production_qty_median <- median(data$production_qty, na.rm = TRUE)
 production_qty_mad <- mad(data$production_qty, constant = 1.4826, na.rm = TRUE)
 data <- data %>%
   mutate(
-    flag_production_qty_outlier_mad = if_else(!is.na(production_qty) & production_qty_mad > 0 & abs(production_qty - production_qty_median) / production_qty_mad > 3.5, 1L, 0L)
+    flag_production_qty_outlier_mad = if_else(!is.na(production_qty) & .env$production_qty_mad > 0 & abs(production_qty - .env$production_qty_median) / .env$production_qty_mad > 3.5, 1L, 0L)
   )
 sales_value_median <- median(data$sales_value, na.rm = TRUE)
 sales_value_mad <- mad(data$sales_value, constant = 1.4826, na.rm = TRUE)
 data <- data %>%
   mutate(
-    flag_sales_value_outlier_mad = if_else(!is.na(sales_value) & sales_value_mad > 0 & abs(sales_value - sales_value_median) / sales_value_mad > 3.5, 1L, 0L)
+    flag_sales_value_outlier_mad = if_else(!is.na(sales_value) & .env$sales_value_mad > 0 & abs(sales_value - .env$sales_value_median) / .env$sales_value_mad > 3.5, 1L, 0L)
   )
 
 # -----------------------------------------------------------------------------

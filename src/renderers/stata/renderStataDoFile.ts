@@ -6,15 +6,19 @@ import type {
 } from '../../core'
 import { isDesignVariable, stepCondition } from '../../core'
 import { renderAdaptationNote, translateCondition } from '../conditions'
+import {
+  createOutputNames,
+  renderOutputNames,
+  type OutputNames,
+  type VariableNameKind,
+} from '../outputNames'
 import { rendererComment, rendererWarning, type LanguageCode } from '../../i18n'
 import {
   allowedDomainValues,
   canImputeVariable,
   createUnsupportedStep,
   defaultImputationPredictors,
-  duplicateFlagName,
   findStepVariables,
-  flagName,
   indexVariables,
   isContinuousOutlierVariable,
   isIdentifierVariable,
@@ -23,8 +27,8 @@ import {
   normalizeMethodName,
   numberOrStringParameter,
   numberParameter,
+  renderUnusableNames,
   selectsStructuralMissing,
-  stepFlagName,
   unique,
 } from '../helpers'
 import type {
@@ -41,7 +45,6 @@ import {
   renderStataStepComment,
   renderStataTitleBlock,
   stataComment,
-  stataLabelName,
 } from './helpers'
 
 interface RenderContext {
@@ -50,6 +53,7 @@ interface RenderContext {
   unsupportedSteps: UnsupportedRenderedStep[]
   requiresAdaptation: StepRequiringAdaptation[]
   commentLanguage: LanguageCode
+  names: OutputNames
 }
 
 export function renderStataDoFile(
@@ -62,15 +66,19 @@ export function renderStataDoFile(
     unsupportedSteps: [],
     requiresAdaptation: [],
     commentLanguage: options.language ?? 'en',
+    names: createOutputNames(cleaningPlan),
   }
 
+  const body = cleaningPlan.steps.map((step) => renderStep(step, context))
   const sections = [
     renderStataTitleBlock(
       cleaningPlan,
       options.generatedAt,
       context.commentLanguage,
     ),
-    ...cleaningPlan.steps.map((step) => renderStep(step, context)),
+    renderUnusableNames(cleaningPlan, context, 'Stata', stataComment),
+    renderOutputNames(context.names, context.commentLanguage, stataComment),
+    ...body,
   ]
 
   return {
@@ -164,7 +172,11 @@ function renderValueLabels(step: CleaningStep, context: RenderContext): string {
       return
     }
 
-    const labelName = stataLabelName(variable)
+    const labelName = context.names.forVariable(
+      'value_label',
+      step,
+      variable.name,
+    )
     const labelPairs = variable.valueLabels
       .map(
         (label) =>
@@ -255,7 +267,7 @@ function renderRangeCheck(step: CleaningStep, context: RenderContext): string {
       return
     }
 
-    const flag = flagName(variable, 'range')
+    const flag = context.names.forVariable('range', step, variable.name)
     lines.push(
       `generate byte ${flag} = !missing(${variable.name}) & (${conditions.join(' | ')})`,
       `label variable ${flag} ${quoteStataString(`Flag: ${variable.name} outside expected range`)}`,
@@ -280,7 +292,7 @@ function renderDomainCheck(step: CleaningStep, context: RenderContext): string {
       return
     }
 
-    const flag = flagName(variable, 'domain')
+    const flag = context.names.forVariable('domain', step, variable.name)
     lines.push(
       `generate byte ${flag} = !missing(${variable.name}) & !inlist(${variable.name}, ${formatStataCommaList(allowedValues)})`,
       `label variable ${flag} ${quoteStataString(`Flag: ${variable.name} outside allowed domain`)}`,
@@ -305,12 +317,12 @@ function renderOutlierFlag(step: CleaningStep, context: RenderContext): string {
     }
 
     if (method === 'mad' || method === 'mad_robust') {
-      lines.push(...renderMadOutlier(step, variable))
+      lines.push(...renderMadOutlier(step, variable, context.names))
       return
     }
 
     if (method === 'tukey' || method === 'tukey_fences') {
-      lines.push(...renderTukeyOutlier(step, variable))
+      lines.push(...renderTukeyOutlier(step, variable, context.names))
       return
     }
 
@@ -362,7 +374,11 @@ function renderStructuralMissingCheck(
 
   const condition = resolved.text
 
-  const flag = flagName(targetVariable, 'structural_missing')
+  const flag = context.names.forVariable(
+    'structural_missing',
+    step,
+    targetVariable.name,
+  )
   const translatedCondition = translateCondition(
     resolved.condition,
     'stata14',
@@ -422,7 +438,11 @@ function renderSkipPatternCheck(
 
   const condition = resolved.text
 
-  const flag = flagName(targetVariable, 'skip_pattern')
+  const flag = context.names.forVariable(
+    'skip_pattern',
+    step,
+    targetVariable.name,
+  )
   const translatedCondition = translateCondition(
     resolved.condition,
     'stata14',
@@ -472,7 +492,7 @@ function renderConsistencyCheck(
 
   const condition = resolved.text
 
-  const flag = stepFlagName(step, 'consistency').slice(0, 32)
+  const flag = context.names.forStep('consistency', step)
   const translatedCondition = translateCondition(
     resolved.condition,
     'stata14',
@@ -507,7 +527,7 @@ function renderDuplicateIdCheck(
   }
 
   const byVariables = variables.map((variable) => variable.name).join(' ')
-  const flag = duplicateFlagName(step).slice(0, 32)
+  const flag = context.names.forStep('duplicate', step)
 
   lines.push(
     stataComment(
@@ -532,9 +552,14 @@ function renderMissingnessDiagnosis(
   ]
 
   variables.forEach((variable) => {
+    const indicator = context.names.forVariable(
+      'missing_indicator',
+      step,
+      variable.name,
+    )
     lines.push(
-      `generate byte missing_${variable.name} = missing(${variable.name})`,
-      `label variable missing_${variable.name} ${quoteStataString(`Indicator: ${variable.name} is missing`)}`,
+      `generate byte ${indicator} = missing(${variable.name})`,
+      `label variable ${indicator} ${quoteStataString(`Indicator: ${variable.name} is missing`)}`,
     )
   })
 
@@ -667,21 +692,29 @@ function renderSummaryReport(
   return lines.join('\n')
 }
 
+// scalar() stops Stata from reading a data column of the same name, or one the
+// scalar's name abbreviates, in place of the scalar.
 function renderTukeyOutlier(
   step: CleaningStep,
   variable: SurveyVariable,
+  names: OutputNames,
 ): string[] {
   const multiplier = numberParameter(step, 'multiplier') ?? 1.5
-  const flag = flagName(variable, 'outlier', 'tukey')
+  const name = (kind: VariableNameKind) =>
+    names.forVariable(kind, step, variable.name)
+  const [q1, q3, iqr, lower, upper] = (
+    ['q1', 'q3', 'iqr', 'lower', 'upper'] as const
+  ).map(name)
+  const flag = name('tukey')
 
   return [
     `quietly summarize ${variable.name}, detail`,
-    `scalar ${variable.name}_q1 = r(p25)`,
-    `scalar ${variable.name}_q3 = r(p75)`,
-    `scalar ${variable.name}_iqr = ${variable.name}_q3 - ${variable.name}_q1`,
-    `scalar ${variable.name}_lower_tukey = ${variable.name}_q1 - ${multiplier} * ${variable.name}_iqr`,
-    `scalar ${variable.name}_upper_tukey = ${variable.name}_q3 + ${multiplier} * ${variable.name}_iqr`,
-    `generate byte ${flag} = !missing(${variable.name}) & (${variable.name} < ${variable.name}_lower_tukey | ${variable.name} > ${variable.name}_upper_tukey)`,
+    `scalar ${q1} = r(p25)`,
+    `scalar ${q3} = r(p75)`,
+    `scalar ${iqr} = scalar(${q3}) - scalar(${q1})`,
+    `scalar ${lower} = scalar(${q1}) - ${multiplier} * scalar(${iqr})`,
+    `scalar ${upper} = scalar(${q3}) + ${multiplier} * scalar(${iqr})`,
+    `generate byte ${flag} = !missing(${variable.name}) & (${variable.name} < scalar(${lower}) | ${variable.name} > scalar(${upper}))`,
     `label variable ${flag} ${quoteStataString(`Flag: ${variable.name} possible Tukey outlier`)}`,
   ]
 }
@@ -689,19 +722,24 @@ function renderTukeyOutlier(
 function renderMadOutlier(
   step: CleaningStep,
   variable: SurveyVariable,
+  names: OutputNames,
 ): string[] {
   const threshold = numberParameter(step, 'threshold') ?? 3.5
-  const flag = flagName(variable, 'outlier', 'mad')
-  const tempVariable = `absdev_${variable.name}`.slice(0, 28)
+  const name = (kind: VariableNameKind) =>
+    names.forVariable(kind, step, variable.name)
+  const median = name('median')
+  const mad = name('mad_value')
+  const deviation = name('absdev')
+  const flag = name('mad')
 
   return [
     `quietly summarize ${variable.name}, detail`,
-    `scalar ${variable.name}_median = r(p50)`,
-    `tempvar ${tempVariable}`,
-    `generate double \`${tempVariable}' = abs(${variable.name} - ${variable.name}_median)`,
-    `quietly summarize \`${tempVariable}', detail`,
-    `scalar ${variable.name}_mad = r(p50) * 1.4826`,
-    `generate byte ${flag} = !missing(${variable.name}) & ${variable.name}_mad > 0 & abs(${variable.name} - ${variable.name}_median) / ${variable.name}_mad > ${threshold}`,
+    `scalar ${median} = r(p50)`,
+    `tempvar ${deviation}`,
+    `generate double \`${deviation}' = abs(${variable.name} - scalar(${median}))`,
+    `quietly summarize \`${deviation}', detail`,
+    `scalar ${mad} = r(p50) * 1.4826`,
+    `generate byte ${flag} = !missing(${variable.name}) & scalar(${mad}) > 0 & abs(${variable.name} - scalar(${median})) / scalar(${mad}) > ${threshold}`,
     `label variable ${flag} ${quoteStataString(`Flag: ${variable.name} possible MAD outlier`)}`,
   ]
 }

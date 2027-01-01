@@ -52,6 +52,8 @@ Confirmed by the owner (1 January 2027), options listed in `docs/semantics.md`, 
   `tests/exec/expected-failures.ts` lists F6 differences between R and Python (skip-pattern flags),
   owned by task 4; it must be empty when the package closes.
 - Condition text is the only stored form; no plan schema change.
+- Task 3 done: one output-name map (F4), one range check per variable (N1, U11), SPSS missing
+  codes (N4), reserved names.
 
 ### NEEDS_STATISTICAL_REVIEW
 
@@ -61,3 +63,8 @@ Confirmed by the owner (1 January 2027), options listed in `docs/semantics.md`, 
 - A range that contains a declared missing code is treated as testing it (U9). Alternative: reject
   only when an end of the range is a code.
 - Several different conditions on one variable give a review note. Alternatives: require all, or any.
+- SPSS with more than three codes that do not fit a range and one value: codes are recoded to
+  system missing or blank, losing the reason (N4). Alternative: keep the values and add the
+  exclusion to every check.
+- The non-negative rule, selected alone, also takes the dictionary limits (U11). Alternative:
+  it tests only `< 0`.

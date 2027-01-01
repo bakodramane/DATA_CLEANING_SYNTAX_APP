@@ -25,9 +25,9 @@ generate byte flag_sex_domain = !missing(sex) & !inlist(sex, 1, 2, 9)
 quietly summarize income, detail
 scalar income_median = r(p50)
 tempvar absdev_income
-generate double `absdev_income' = abs(income - income_median)
+generate double `absdev_income' = abs(income - scalar(income_median))
 ---
-generate byte flag_income_outlier_mad = !missing(income) & income_mad > 0 & abs(income - income_median) / income_mad > 3.5
+generate byte flag_income_outlier_mad = !missing(income) & scalar(income_mad) > 0 & abs(income - scalar(income_median)) / scalar(income_mad) > 3.5
 ---
 misstable summarize income
 generate byte missing_income = missing(income)

@@ -22,6 +22,32 @@ from sklearn.impute import IterativeImputer
 
 # Expected input: a pandas DataFrame named data.
 
+# Output names created by this script (name: step; source variables):
+# - flag_age_range: struct_age_range; age
+# - flag_employment_status_domain: struct_employment_domain; employment_status
+# - flag_school_attendance_domain: struct_employment_domain; school_attendance
+# - flag_reason_not_working_domain: struct_employment_domain; reason_not_working
+# - flag_person_id_dupid: struct_duplicate_person; person_id
+# - dupkey_person_id: struct_duplicate_person; person_id
+# - flag_wage_income_struct: struct_wage_structural_missing; wage_income
+# - flag_wage_income_skip_pattern: struct_wage_skip_pattern; wage_income
+# - flag_school_attendance_skip: struct_school_skip_pattern; school_attendance
+# - flag_reason_not_working_skip: struct_reason_skip_pattern; reason_not_working
+# - missing_employment_status: struct_missingness; employment_status
+# - missing_wage_income: struct_missingness; wage_income
+# - missing_school_attendance: struct_missingness; school_attendance
+# - missing_reason_not_working: struct_missingness; reason_not_working
+# - completed_data_example: struct_wage_imputation; person_id, wage_income, school_attendance
+# - data_for_imputation: temporary object
+# - imputation_variables: temporary object
+# - imputed_array: temporary object
+# - imputer: temporary object
+# - missing_summary: temporary object
+# - summary_report_variables: temporary object
+# - value_labels: temporary object
+# - variable_labels: temporary object
+# Columns in your data that are not in the dictionary cannot be checked for name clashes.
+
 # -----------------------------------------------------------------------------
 # Step ID: struct_variable_labels
 # Step type: variable_label
@@ -130,9 +156,9 @@ data["flag_reason_not_working_domain"] = np.where(
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
 # Duplicate identifier checks tag records; no records are deleted.
-duplicate_key_flag_struct_duplicate_person_duplicate_id = ["person_id"]
-data["flag_struct_duplicate_person_duplicate_id"] = np.where(
-    data[duplicate_key_flag_struct_duplicate_person_duplicate_id].notna().all(axis=1) & data.duplicated(subset=duplicate_key_flag_struct_duplicate_person_duplicate_id, keep=False),
+dupkey_person_id = ["person_id"]
+data["flag_person_id_dupid"] = np.where(
+    data[dupkey_person_id].notna().all(axis=1) & data.duplicated(subset=dupkey_person_id, keep=False),
     1,
     0,
 )
@@ -147,7 +173,7 @@ data["flag_struct_duplicate_person_duplicate_id"] = np.where(
 # -----------------------------------------------------------------------------
 # WARNING: Python structural-missing checks are rendered as review flags only; values are not recoded or imputed.
 # Structural-missing condition: employment_status != 1
-data["flag_wage_income_structural_missing"] = np.where(
+data["flag_wage_income_struct"] = np.where(
     (data["employment_status"] != 1) & data["wage_income"].notna(),
     1,
     0,
@@ -179,7 +205,7 @@ data["flag_wage_income_skip_pattern"] = np.where(
 # -----------------------------------------------------------------------------
 # WARNING: Python skip-pattern checks use simple applicability conditions and only flag possible routing violations.
 # Applicable when: (age >= 6) && (age <= 24)
-data["flag_school_attendance_skip_pattern"] = np.where(
+data["flag_school_attendance_skip"] = np.where(
     ~((data["age"] >= 6) & (data["age"] <= 24)) & data["school_attendance"].notna(),
     1,
     0,
@@ -195,7 +221,7 @@ data["flag_school_attendance_skip_pattern"] = np.where(
 # -----------------------------------------------------------------------------
 # WARNING: Python skip-pattern checks use simple applicability conditions and only flag possible routing violations.
 # Applicable when: employment_status != 1
-data["flag_reason_not_working_skip_pattern"] = np.where(
+data["flag_reason_not_working_skip"] = np.where(
     ~(data["employment_status"] != 1) & data["reason_not_working"].notna(),
     1,
     0,

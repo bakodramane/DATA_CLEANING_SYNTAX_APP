@@ -32,7 +32,7 @@ flag_sex_domain = if_else(!is.na(sex) & !(sex %in% c(1, 2, 9)), 1L, 0L)
 income_median <- median(data$income, na.rm = TRUE)
 income_mad <- mad(data$income, constant = 1.4826, na.rm = TRUE)
 ---
-flag_income_outlier_mad = if_else(!is.na(income) & income_mad > 0 & abs(income - income_median) / income_mad > 3.5, 1L, 0L)
+flag_income_outlier_mad = if_else(!is.na(income) & .env$income_mad > 0 & abs(income - .env$income_median) / .env$income_mad > 3.5, 1L, 0L)
 ---
 missingness_summary <- bind_rows(
   data.frame(

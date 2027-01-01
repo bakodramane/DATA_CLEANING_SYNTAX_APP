@@ -88,18 +88,6 @@ export function formatCitationKeys(citationKeys: string[]): string {
   return citationKeys.length > 0 ? citationKeys.join(', ') : 'None provided'
 }
 
-export function flagName(
-  variable: SurveyVariable,
-  suffix: string,
-  method?: string,
-): string {
-  return ['flag', variable.name, suffix, method]
-    .filter((part): part is string => Boolean(part))
-    .join('_')
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, '_')
-}
-
 export function normalizeMethodName(value: unknown): string | undefined {
   return typeof value === 'string'
     ? value.trim().toLowerCase().replaceAll(' ', '_').replaceAll('-', '_')
@@ -178,11 +166,24 @@ export function naLiteralForVariable(variable: SurveyVariable): string {
   return 'NA'
 }
 
+const R_RESERVED = new Set(
+  'if else repeat while function for next break TRUE FALSE NULL Inf NaN NA NA_integer_ NA_real_ NA_character_ NA_complex_ in'.split(
+    ' ',
+  ),
+)
+
+/** A name as R code can hold it: in backticks unless it is a plain name. */
+export function rName(name: string): string {
+  return /^[A-Za-z][A-Za-z0-9._]*$/.test(name) && !R_RESERVED.has(name)
+    ? name
+    : `\`${name.replace(/[\\`]/g, '\\$&')}\``
+}
+
 export function rVariableReference(
   dataFrameName: string,
   variableName: string,
 ): string {
-  return `${dataFrameName}$${variableName}`
+  return `${dataFrameName}$${rName(variableName)}`
 }
 
 export function isContinuousOutlierVariable(variable: SurveyVariable): boolean {

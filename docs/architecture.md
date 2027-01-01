@@ -41,6 +41,9 @@ time, so no stored model can disagree with it and older plans need no migration.
 each rendered script carries the same list in `requiresAdaptation`.
 `src/renderers/conditions.ts` translates the model once per language.
 
+`src/renderers/outputNames.ts` derives one name map from the plan, so all four
+renderers use the same output names without storing them in the plan.
+
 ### `src/importers`
 
 Dictionary importers, manual-entry conversion, value parsing, XML parsing,

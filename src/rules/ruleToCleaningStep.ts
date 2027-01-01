@@ -11,9 +11,46 @@ export function createCleaningStepsFromRules(
   rules: CleaningRule[],
   context: RuleEngineContext = {},
 ): CleaningStep[] {
-  return rules.map((rule) =>
-    createCleaningStepFromRule(variable, rule, context),
+  return combineRangeChecks(
+    rules.map((rule) => createCleaningStepFromRule(variable, rule, context)),
   )
+}
+
+/**
+ * One range check per variable (U11). Both range rules take the dictionary
+ * limits, so when both are selected the first step stands for the two.
+ */
+function combineRangeChecks(steps: CleaningStep[]): CleaningStep[] {
+  const ranges = steps.filter((step) => step.type === 'range_check')
+
+  if (ranges.length < 2) {
+    return steps
+  }
+
+  // The dictionary rule names the step when it is selected.
+  const kept =
+    ranges.find((step) => step.parameters.source === undefined) ?? ranges[0]
+  const combined: CleaningStep = {
+    ...kept,
+    parameters: {
+      ...kept.parameters,
+      combinedRuleIds: ranges.map((step) => String(step.parameters.ruleId)),
+    },
+    citationKeys: [...new Set(ranges.flatMap((step) => step.citationKeys))],
+  }
+
+  ranges.forEach((step) => {
+    combined.parameters.min ??= step.parameters.min
+    combined.parameters.max ??= step.parameters.max
+  })
+
+  return steps.flatMap((step) => {
+    if (step === kept) {
+      return [combined]
+    }
+
+    return step.type === 'range_check' ? [] : [step]
+  })
 }
 
 export function createCleaningStepFromRule(
@@ -80,8 +117,9 @@ function buildStepParameters(
   }
 
   if (rule.generatedStepType === 'range_check') {
-    parameters.min ??= variable.validRange?.min
-    parameters.max ??= variable.validRange?.max
+    // Dictionary limits win over a rule's own, such as the heuristic 0.
+    parameters.min = variable.validRange?.min ?? parameters.min
+    parameters.max = variable.validRange?.max ?? parameters.max
   }
 
   if (rule.generatedStepType === 'domain_check') {
