@@ -2,6 +2,7 @@ import type {
   CleaningPlan,
   CleaningStep,
   SurveyVariable,
+  VariableValue,
   StepRequiringAdaptation,
 } from '../../core'
 import { isDesignVariable, stepCondition, untestedChecks } from '../../core'
@@ -35,10 +36,10 @@ import {
   numberParameter,
   renderUnusableNames,
   selectsStructuralMissing,
-  unique,
   createsIndicators,
   renderFlagGuide,
   unassessed,
+  substitutedImputation,
 } from '../helpers'
 import type {
   RenderedScript,
@@ -46,7 +47,6 @@ import type {
   UnsupportedRenderedStep,
 } from '../types'
 import {
-  formatStataCommaList,
   formatStataList,
   formatStataValue,
   makeStataFilename,
@@ -54,6 +54,7 @@ import {
   renderStataStepComment,
   renderStataTitleBlock,
   stataComment,
+  stataInList,
 } from './helpers'
 
 interface RenderContext {
@@ -64,6 +65,10 @@ interface RenderContext {
   commentLanguage: LanguageCode
   names: OutputNames
   tests: MissingTests
+  imputation: {
+    variables: Map<string, SurveyVariable>
+    predictors: Set<string>
+  }
 }
 
 export function renderStataDoFile(
@@ -78,6 +83,7 @@ export function renderStataDoFile(
     commentLanguage: options.language ?? 'en',
     names: createOutputNames(cleaningPlan),
     tests: undefined as unknown as MissingTests,
+    imputation: { variables: new Map(), predictors: new Set() },
   }
 
   context.tests = createMissingTests('stata14', {
@@ -98,6 +104,7 @@ export function renderStataDoFile(
     renderOutputNames(context.names, context.commentLanguage, stataComment),
     context.tests.preamble().join('\n'),
     ...body,
+    renderImputationRun(context),
   ]
 
   return {
@@ -230,19 +237,6 @@ function renderMissingValueDeclarations(
       return
     }
 
-    const isText = isTextColumn(variable)
-
-    if (isText) {
-      lines.push(
-        stataComment(
-          rendererComment(context.commentLanguage, 'comment.stataTextCodes', {
-            variable: variable.name,
-          }),
-        ),
-      )
-      return
-    }
-
     const values = missingCodes.map((missingCode) => missingCode.value)
     const extendedMissingValues = values.filter(isStataExtendedMissingValue)
 
@@ -259,27 +253,54 @@ function renderMissingValueDeclarations(
         rendererComment(
           context.commentLanguage,
           'comment.declaredMissingCodes',
-          {
-            variable: variable.name,
-            values: formatStataList(values),
-          },
+          { variable: variable.name, values: formatStataList(values) },
         ),
       ),
-      stataComment(
-        rendererComment(context.commentLanguage, 'comment.stataMvdecode'),
-      ),
-      ...(isText === false
-        ? [`mvdecode ${variable.name}, mv(${formatStataList(values)})`]
-        : [
-            `capture confirm numeric variable ${variable.name}`,
-            'if _rc == 0 {',
-            `    mvdecode ${variable.name}, mv(${formatStataList(values)})`,
-            '}',
-          ]),
+      ...recodeDeclaredCodes(variable, values, context.commentLanguage),
     )
   })
 
   return lines.join('\n')
+}
+
+// mvdecode takes numbers only. Text codes are blanked, which is Stata's missing
+// text, as R and Python recode them; the type is looked up when the script runs.
+function recodeDeclaredCodes(
+  variable: SurveyVariable,
+  values: VariableValue[],
+  language: LanguageCode,
+): string[] {
+  const name = variable.name
+  const isText = isTextColumn(variable)
+  const numeric = values.filter(
+    (value) => typeof value !== 'string' || isStataExtendedMissingValue(value),
+  )
+  const decode =
+    numeric.length > 0
+      ? [
+          stataComment(rendererComment(language, 'comment.stataMvdecode')),
+          `mvdecode ${name}, mv(${formatStataList(numeric)})`,
+        ]
+      : []
+
+  if (isText === false && numeric.length === values.length) {
+    return decode
+  }
+
+  const indent = (lines: string[]) => lines.map((line) => `    ${line}`)
+  const blank = [
+    stataComment(
+      rendererComment(language, 'comment.stataTextCodes', { variable: name }),
+    ),
+    `capture confirm string variable ${name}`,
+    'if _rc == 0 {',
+    `    replace ${name} = "" if ${stataInList(name, values.map(String))}`,
+    '}',
+  ]
+
+  return decode.length > 0
+    ? [...blank, 'else {', ...indent(decode), '}']
+    : blank
 }
 
 /** The flag rule: a certain breach is 1, else missing if unassessable. */
@@ -376,7 +397,7 @@ function renderDomainCheck(step: CleaningStep, context: RenderContext): string {
         `Flag: ${variable.name} outside allowed domain`,
         joinTests('stata14', 'and', [
           context.tests.present(variable.name),
-          `!inlist(${variable.name}, ${formatStataCommaList(allowedValues)})`,
+          `!${stataInList(variable.name, allowedValues)}`,
         ]),
         context.tests.missing(variable.name),
       ),
@@ -702,6 +723,18 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
     ),
   ]
 
+  const substituted = substitutedImputation(
+    step,
+    'chained-equation multiple imputation (mi impute chained)',
+  )
+
+  if (substituted) {
+    context.warnings.push(`Step "${step.id}": ${substituted}`)
+    lines.push(
+      stataComment(rendererWarning(context.commentLanguage, substituted)),
+    )
+  }
+
   if (selectsStructuralMissing(step.parameters)) {
     const message =
       'Structural missing values were requested for imputation and have been blocked.'
@@ -741,27 +774,56 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
     return lines.join('\n')
   }
 
-  const predictors = unique(
-    defaultImputationPredictors(context.variablesByName, step).filter(
-      (name) => !imputedVariables.some((variable) => variable.name === name),
+  imputedVariables.forEach((variable) =>
+    context.imputation.variables.set(variable.name, variable),
+  )
+  defaultImputationPredictors(context.variablesByName, step).forEach((name) =>
+    context.imputation.predictors.add(name),
+  )
+  lines.push(
+    stataComment(
+      rendererComment(context.commentLanguage, 'comment.stataImputationLast', {
+        variables: imputedVariables.map(({ name }) => name).join(' '),
+      }),
     ),
   )
-  const imputationTerms = imputedVariables
+
+  return lines.join('\n')
+}
+
+// mi keeps the imputed copies in the data, so one chained model for all the
+// imputation steps is run after every check and summary.
+function renderImputationRun(context: RenderContext): string {
+  const imputed = [...context.imputation.variables.values()]
+
+  if (imputed.length === 0) {
+    return ''
+  }
+
+  const names = imputed.map(({ name }) => name)
+  const predictors = [...context.imputation.predictors].filter(
+    (name) => !context.imputation.variables.has(name),
+  )
+  const terms = imputed
     .map((variable) => `(${stataMiMethod(variable)}) ${variable.name}`)
     .join(' ')
+  const right = predictors.length > 0 ? ` = ${predictors.join(' ')}` : ''
 
-  lines.push(
+  return [
+    stataComment(
+      rendererComment(context.commentLanguage, 'comment.stataImputationRun'),
+    ),
     'mi set mlong',
-    `mi register imputed ${imputedVariables.map((variable) => variable.name).join(' ')}`,
-    `mi register regular ${predictors.join(' ')}`,
-    `mi impute chained ${imputationTerms} = ${predictors.join(' ')}, add(20) rseed(12345)`,
+    `mi register imputed ${names.join(' ')}`,
+    ...(predictors.length > 0
+      ? [`mi register regular ${predictors.join(' ')}`]
+      : []),
+    `mi impute chained ${terms}${right}, add(20) rseed(12345)`,
     stataComment(
       rendererComment(context.commentLanguage, 'comment.stataPoolingGuidance'),
     ),
     stataComment('mi estimate: regress outcome income age sex'),
-  )
-
-  return lines.join('\n')
+  ].join('\n')
 }
 
 function renderAuditLog(step: CleaningStep, context: RenderContext): string {
@@ -941,6 +1003,6 @@ function stataMiMethod(variable: SurveyVariable): string {
     case 'ordinal':
       return 'ologit'
     default:
-      return 'pmm'
+      return 'pmm, knn(5)'
   }
 }

@@ -38,7 +38,7 @@ describe('renderPythonScript', () => {
 
     expect(rendered.unsupportedSteps).toHaveLength(0)
     expect(rendered.warnings.join('\n')).toContain(
-      'Python imputation uses an experimental IterativeImputer example',
+      'Python imputation uses an IterativeImputer example',
     )
     expect(rendered.warnings.join('\n')).toContain(
       'Python structural-missing checks are rendered as review flags only',

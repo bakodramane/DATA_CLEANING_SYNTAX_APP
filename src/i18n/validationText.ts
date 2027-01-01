@@ -47,7 +47,28 @@ conditionReasons.push(
   ],
 )
 
+const imputationRuns: Record<string, string> = {
+  'SPSS MULTIPLE IMPUTATION with METHOD=AUTO':
+    'MULTIPLE IMPUTATION de SPSS avec METHOD=AUTO',
+  'chained-equation multiple imputation (mi impute chained)':
+    'une imputation multiple par équations chaînées (mi impute chained)',
+  'multiple imputation with mice, by variable type,':
+    'une imputation multiple avec mice, selon le type de variable,',
+  'one dataset from scikit-learn IterativeImputer':
+    'un seul jeu de données avec IterativeImputer de scikit-learn',
+}
+
 const messages: Array<[RegExp, (...parts: string[]) => string | undefined]> = [
+  [
+    /^Imputation method "([^"]*)" is not implemented; (.*) is run instead\.$/,
+    (method, run) =>
+      `La méthode d’imputation « ${method} » n’est pas implémentée ; ${imputationRuns[run] ?? run} est exécutée à la place.`,
+  ],
+  [
+    /^Step "([^"]*)": Imputation method "([^"]*)" is not implemented; (.*) is run instead\.$/,
+    (step, method, run) =>
+      `Étape "${step}" : la méthode d’imputation « ${method} » n’est pas implémentée ; ${imputationRuns[run] ?? run} est exécutée à la place.`,
+  ],
   [
     /^Step "([^"]*)" requires adaptation: (.*)\. No check was generated\.$/,
     (step, reason) => {

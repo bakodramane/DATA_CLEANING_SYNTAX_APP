@@ -13,6 +13,8 @@ export interface MissingTests {
   /** Missing, blank text or (where the value is kept) a declared code. */
   missing: (name: string) => string
   present: (name: string) => string
+  /** Name of the R or Python function that tests a column for missing. */
+  helper: () => string
   /** Lines the script needs before its steps. */
   preamble: () => string[]
 }
@@ -120,6 +122,10 @@ export function createMissingTests(
   }
 
   return {
+    helper: () => {
+      usesHelper = true
+      return names.scratch('is_blank')
+    },
     missing: (name) => test(name).missing,
     present: (name) => test(name).present,
     preamble: () => {

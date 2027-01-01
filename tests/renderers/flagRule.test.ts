@@ -8,6 +8,7 @@ import {
 } from '../../src/core'
 import { translateKnownMessage } from '../../src/i18n'
 import { buildPlan } from '../exec/harness'
+import { joinSpssLines } from './testUtils'
 
 const header =
   'variable_name,variable_label,data_type,role,value_labels,missing_codes,valid_min,valid_max,skip_pattern'
@@ -86,7 +87,7 @@ describe('script headers', () => {
 
     for (const script of all) {
       for (const part of parts) {
-        expect(script.content).toContain(part)
+        expect(joinSpssLines(script.content)).toContain(part)
       }
     }
   })

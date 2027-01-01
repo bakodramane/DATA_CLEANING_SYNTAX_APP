@@ -23,6 +23,7 @@ import {
   type OutputNames,
   type VariableNameKind,
 } from '../outputNames'
+import { wrapSpssSyntax } from './wrapLines'
 import { rendererComment, rendererWarning, type LanguageCode } from '../../i18n'
 import {
   allowedDomainValues,
@@ -41,6 +42,7 @@ import {
   createsIndicators,
   renderFlagGuide,
   unassessed,
+  substitutedImputation,
 } from '../helpers'
 import type {
   RenderedScript,
@@ -106,7 +108,7 @@ export function renderSpssScript(
   return {
     language: 'spss18',
     filename: options.filename ?? makeSpssFilename(cleaningPlan),
-    content: `${sections.filter(Boolean).join('\n\n')}\n`,
+    content: wrapSpssSyntax(`${sections.filter(Boolean).join('\n\n')}\n`),
     warnings: context.warnings,
     unsupportedSteps: context.unsupportedSteps,
     requiresAdaptation: context.requiresAdaptation,
@@ -740,6 +742,18 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
   context.warnings.push(
     `Step "${step.id}": SPSS v18 multiple imputation syntax requires module availability and analyst review.`,
   )
+
+  const substituted = substitutedImputation(
+    step,
+    'SPSS MULTIPLE IMPUTATION with METHOD=AUTO',
+  )
+
+  if (substituted) {
+    context.warnings.push(`Step "${step.id}": ${substituted}`)
+    lines.push(
+      spssComment(rendererWarning(context.commentLanguage, substituted)),
+    )
+  }
 
   if (selectsStructuralMissing(step.parameters)) {
     const message =

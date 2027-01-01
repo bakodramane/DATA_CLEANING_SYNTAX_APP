@@ -13,3 +13,8 @@ export function expectGoldenFragments(content: string, fragments: string[]) {
     expect(content).toContain(fragment)
   })
 }
+
+/** Undoes SPSS line wrapping: one line for each command and comment. */
+export function joinSpssLines(content: string): string {
+  return content.replace(/\.?\n\* (?=[a-zà-ÿ])/g, ' ').replace(/\n {2}/g, ' ')
+}

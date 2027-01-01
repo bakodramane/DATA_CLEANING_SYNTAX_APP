@@ -227,12 +227,7 @@ label variable missing_reason_not_working "Indicator: reason_not_working is miss
 * Identifier variables are excluded from mi register imputed lists
 * WARNING: Structural missing values were requested for imputation and have been blocked.
 * WARNING: Identifier variable "person_id" was excluded from imputation.
-mi set mlong
-mi register imputed wage_income school_attendance
-mi register regular age employment_status
-mi impute chained (pmm) wage_income (logit) school_attendance = age employment_status, add(20) rseed(12345)
-* Example pooling guidance, to be adapted by the analyst:
-* mi estimate: regress outcome income age sex
+* Imputation of wage_income school_attendance runs once, with the other imputation steps, at the end of this do-file.
 
 * -----------------------------------------------------------------------------
 * Step ID: struct_audit_log
@@ -256,3 +251,11 @@ mi impute chained (pmm) wage_income (logit) school_attendance = age employment_s
 * WARNING: Stata summary-report support is partial: basic summaries are emitted for review, not a publication-ready report.
 summarize employment_status wage_income school_attendance reason_not_working
 misstable summarize employment_status wage_income school_attendance reason_not_working
+
+* Imputation runs last: mi keeps imputed copies in the data, so run no check after it. mi impute stops if a predictor has missing values; review predictors first.
+mi set mlong
+mi register imputed wage_income school_attendance
+mi register regular age employment_status
+mi impute chained (pmm, knn(5)) wage_income (logit) school_attendance = age employment_status, add(20) rseed(12345)
+* Example pooling guidance, to be adapted by the analyst:
+* mi estimate: regress outcome income age sex

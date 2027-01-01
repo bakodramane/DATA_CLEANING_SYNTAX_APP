@@ -203,7 +203,8 @@ DELETE VARIABLES row_order flag_holding_id_first flag_holding_id_last.
 NUMERIC flag_ag_sales_consistenc_consist (F1.0).
 COMPUTE flag_ag_sales_consistenc_consist = 0.
 IF ((MISSING(sales_value)) OR (MISSING(production_qty))) flag_ag_sales_consistenc_consist = $SYSMIS.
-IF (((NOT MISSING(sales_value)) AND (sales_value > 0)) AND ((NOT MISSING(production_qty)) AND (production_qty <= 0))) flag_ag_sales_consistenc_consist = 1.
+IF (((NOT MISSING(sales_value)) AND (sales_value > 0)) AND ((NOT MISSING(production_qty)) AND (production_qty <= 0)))
+  flag_ag_sales_consistenc_consist = 1.
 VARIABLE LABELS flag_ag_sales_consistenc_consist "Flag: consistency review for ag_sales_consistency".
 EXECUTE.
 
@@ -254,16 +255,19 @@ IF (production_qty_n_valid >= 20 AND production_qty_mad > 0) production_qty_mad_
 NUMERIC flag_production_qty_outlier_mad (F1.0).
 COMPUTE flag_production_qty_outlier_mad = 0.
 IF ((production_qty_mad_ok = 0) OR (MISSING(production_qty))) flag_production_qty_outlier_mad = $SYSMIS.
-IF ((production_qty_mad_ok = 1) AND (NOT MISSING(production_qty)) AND (ABS(production_qty - production_qty_median) / production_qty_mad > 3.5)) flag_production_qty_outlier_mad = 1.
+IF ((production_qty_mad_ok = 1) AND (NOT MISSING(production_qty)) AND (ABS(production_qty - production_qty_median) /
+  production_qty_mad > 3.5)) flag_production_qty_outlier_mad = 1.
 VARIABLE LABELS flag_production_qty_outlier_mad "Flag: production_qty possible MAD outlier".
 EXECUTE.
 DO IF ($CASENUM = 1 AND production_qty_mad_ok = 0).
-  PRINT /"Outliers of production_qty not assessed: fewer than 20 valid values or zero spread. The flag is missing for every record.".
+  PRINT /"Outliers of production_qty not assessed: fewer than 20 valid values or zero "
+  /"spread. The flag is missing for every record.".
 END IF.
 EXECUTE.
 SORT CASES BY row_order.
 EXECUTE.
-DELETE VARIABLES row_order work_group work_valid production_qty_values production_qty_n_valid production_qty_mad_ok production_qty_median absdev_production_qty production_qty_mad.
+DELETE VARIABLES row_order work_group work_valid production_qty_values production_qty_n_valid production_qty_mad_ok
+  production_qty_median absdev_production_qty production_qty_mad.
 * WARNING: SPSS v18 mad outlier syntax has been run in PSPP, not in IBM SPSS; verify the flags before production use.
 * Outliers of sales_value need at least 20 valid values and a spread above zero.
 COMPUTE row_order = $CASENUM.
@@ -303,16 +307,19 @@ IF (sales_value_n_valid >= 20 AND sales_value_mad > 0) sales_value_mad_ok = 1.
 NUMERIC flag_sales_value_outlier_mad (F1.0).
 COMPUTE flag_sales_value_outlier_mad = 0.
 IF ((sales_value_mad_ok = 0) OR (MISSING(sales_value))) flag_sales_value_outlier_mad = $SYSMIS.
-IF ((sales_value_mad_ok = 1) AND (NOT MISSING(sales_value)) AND (ABS(sales_value - sales_value_median) / sales_value_mad > 3.5)) flag_sales_value_outlier_mad = 1.
+IF ((sales_value_mad_ok = 1) AND (NOT MISSING(sales_value)) AND (ABS(sales_value - sales_value_median) / sales_value_mad
+  > 3.5)) flag_sales_value_outlier_mad = 1.
 VARIABLE LABELS flag_sales_value_outlier_mad "Flag: sales_value possible MAD outlier".
 EXECUTE.
 DO IF ($CASENUM = 1 AND sales_value_mad_ok = 0).
-  PRINT /"Outliers of sales_value not assessed: fewer than 20 valid values or zero spread. The flag is missing for every record.".
+  PRINT /"Outliers of sales_value not assessed: fewer than 20 valid values or zero "
+  /"spread. The flag is missing for every record.".
 END IF.
 EXECUTE.
 SORT CASES BY row_order.
 EXECUTE.
-DELETE VARIABLES row_order work_group work_valid sales_value_values sales_value_n_valid sales_value_mad_ok sales_value_median absdev_sales_value sales_value_mad.
+DELETE VARIABLES row_order work_group work_valid sales_value_values sales_value_n_valid sales_value_mad_ok
+  sales_value_median absdev_sales_value sales_value_mad.
 
 * -----------------------------------------------------------------------------.
 * Step ID: ag_missingness.
@@ -369,7 +376,8 @@ MULTIPLE IMPUTATION production_qty crop_code
 * Citation: DE_WAAL_2011.
 * Review requirement: Automatic step.
 * -----------------------------------------------------------------------------.
-* WARNING: SPSS audit-log support is partial: this section documents review guidance but does not create a separate audit table.
+* WARNING: SPSS audit-log support is partial: this section documents review guidance but does not create a separate.
+* audit table.
 * Review generated flag_* variables and preserve reviewer decisions outside the source variables.
 
 * -----------------------------------------------------------------------------.
@@ -380,5 +388,6 @@ MULTIPLE IMPUTATION production_qty crop_code
 * Citation: DE_WAAL_2011.
 * Review requirement: Automatic step.
 * -----------------------------------------------------------------------------.
-* WARNING: SPSS summary-report support is partial: basic summaries are emitted for review, not a publication-ready report.
+* WARNING: SPSS summary-report support is partial: basic summaries are emitted for review, not a publication-ready.
+* report.
 FREQUENCIES VARIABLES=parcel_area crop_code production_qty sales_value /MISSING=INCLUDE.

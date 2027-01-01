@@ -43,6 +43,7 @@ const renderers = [
   },
 ] as const
 
+import { joinSpssLines } from './testUtils'
 describe('all MVP renderers', () => {
   it('renders the same sample Cleaning Plan in all four target languages', () => {
     const renderedScripts = renderers.map((renderer) => renderer.render())
@@ -104,7 +105,10 @@ describe('all MVP renderers', () => {
       // Run-time notes about outliers are printed text, so they are
       // translated; the statements around them must not change.
       const statements = (content: string) =>
-        executableLines(content, renderer.language).map((line) =>
+        executableLines(
+          renderer.language === 'spss18' ? joinSpssLines(content) : content,
+          renderer.language,
+        ).map((line) =>
           line.replace(
             /(message\(|print\(|display |PRINT \/)(["']).*(?:Outliers of|Valeurs aberrantes de).*\2/,
             '$1<note>',

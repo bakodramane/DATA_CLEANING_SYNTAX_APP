@@ -172,7 +172,8 @@ DELETE VARIABLES row_order flag_person_id_first flag_person_id_last.
 NUMERIC flag_wage_income_struct (F1.0).
 COMPUTE flag_wage_income_struct = 0.
 IF (MISSING(employment_status)) flag_wage_income_struct = $SYSMIS.
-IF ((NOT MISSING(wage_income)) AND ((NOT MISSING(employment_status)) AND (employment_status <> 1))) flag_wage_income_struct = 1.
+IF ((NOT MISSING(wage_income)) AND ((NOT MISSING(employment_status)) AND (employment_status <> 1)))
+  flag_wage_income_struct = 1.
 VARIABLE LABELS flag_wage_income_struct "Flag: wage_income present when structurally missing".
 EXECUTE.
 
@@ -189,7 +190,8 @@ EXECUTE.
 NUMERIC flag_wage_income_skip_pattern (F1.0).
 COMPUTE flag_wage_income_skip_pattern = 0.
 IF (MISSING(employment_status)) flag_wage_income_skip_pattern = $SYSMIS.
-IF ((NOT MISSING(wage_income)) AND ((NOT MISSING(employment_status)) AND (employment_status <> 1))) flag_wage_income_skip_pattern = 1.
+IF ((NOT MISSING(wage_income)) AND ((NOT MISSING(employment_status)) AND (employment_status <> 1)))
+  flag_wage_income_skip_pattern = 1.
 VARIABLE LABELS flag_wage_income_skip_pattern "Flag: wage_income present outside skip pattern".
 EXECUTE.
 
@@ -206,7 +208,8 @@ EXECUTE.
 NUMERIC flag_school_attendance_skip (F1.0).
 COMPUTE flag_school_attendance_skip = 0.
 IF (MISSING(age)) flag_school_attendance_skip = $SYSMIS.
-IF ((NOT MISSING(school_attendance)) AND (((NOT MISSING(age)) AND (age < 6)) OR ((NOT MISSING(age)) AND (age > 24)))) flag_school_attendance_skip = 1.
+IF ((NOT MISSING(school_attendance)) AND (((NOT MISSING(age)) AND (age < 6)) OR ((NOT MISSING(age)) AND (age > 24))))
+  flag_school_attendance_skip = 1.
 VARIABLE LABELS flag_school_attendance_skip "Flag: school_attendance present outside skip pattern".
 EXECUTE.
 
@@ -223,7 +226,8 @@ EXECUTE.
 NUMERIC flag_reason_not_working_skip (F1.0).
 COMPUTE flag_reason_not_working_skip = 0.
 IF (MISSING(employment_status)) flag_reason_not_working_skip = $SYSMIS.
-IF ((NOT MISSING(reason_not_working)) AND ((NOT MISSING(employment_status)) AND (employment_status = 1))) flag_reason_not_working_skip = 1.
+IF ((NOT MISSING(reason_not_working)) AND ((NOT MISSING(employment_status)) AND (employment_status = 1)))
+  flag_reason_not_working_skip = 1.
 VARIABLE LABELS flag_reason_not_working_skip "Flag: reason_not_working present outside skip pattern".
 EXECUTE.
 
@@ -235,7 +239,8 @@ EXECUTE.
 * Citation: DE_WAAL_2011.
 * Review requirement: Automatic step.
 * -----------------------------------------------------------------------------.
-FREQUENCIES VARIABLES=employment_status wage_income school_attendance reason_not_working /FORMAT=NOTABLE /MISSING=INCLUDE.
+FREQUENCIES VARIABLES=employment_status wage_income school_attendance reason_not_working /FORMAT=NOTABLE
+  /MISSING=INCLUDE.
 NUMERIC missing_employment_status (F1.0).
 COMPUTE missing_employment_status = 0.
 IF (MISSING(employment_status)) missing_employment_status = 1.
@@ -284,7 +289,8 @@ MULTIPLE IMPUTATION wage_income school_attendance
 * Citation: DE_WAAL_2011.
 * Review requirement: Automatic step.
 * -----------------------------------------------------------------------------.
-* WARNING: SPSS audit-log support is partial: this section documents review guidance but does not create a separate audit table.
+* WARNING: SPSS audit-log support is partial: this section documents review guidance but does not create a separate.
+* audit table.
 * Review generated flag_* variables and preserve reviewer decisions outside the source variables.
 
 * -----------------------------------------------------------------------------.
@@ -295,5 +301,6 @@ MULTIPLE IMPUTATION wage_income school_attendance
 * Citation: DE_WAAL_2011.
 * Review requirement: Automatic step.
 * -----------------------------------------------------------------------------.
-* WARNING: SPSS summary-report support is partial: basic summaries are emitted for review, not a publication-ready report.
+* WARNING: SPSS summary-report support is partial: basic summaries are emitted for review, not a publication-ready.
+* report.
 FREQUENCIES VARIABLES=employment_status wage_income school_attendance reason_not_working /MISSING=INCLUDE.

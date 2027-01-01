@@ -57,7 +57,7 @@ data["missing_income"] = make_flag(
     is_blank(data["income"]),
 )
 ---
-# WARNING: IterativeImputer is experimental in scikit-learn and must be reviewed before production use.
+# WARNING: IterativeImputer output must be reviewed before production use.
 ---
 imputation_variables = ["income", "weight", "age", "sex", "education_level", "employment_status"]
 ---

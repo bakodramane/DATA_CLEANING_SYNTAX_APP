@@ -31,6 +31,7 @@ import {
   createsIndicators,
   renderFlagGuide,
   unassessed,
+  substitutedImputation,
 } from '../helpers'
 import {
   findStepVariables,
@@ -719,6 +720,16 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
     `# ${rendererComment(context.commentLanguage, 'comment.rStructuralExclusion')}`,
     `# ${rendererComment(context.commentLanguage, 'comment.rIdentifierExclusion')}`,
   ]
+
+  const substituted = substitutedImputation(
+    step,
+    'multiple imputation with mice, by variable type,',
+  )
+
+  if (substituted) {
+    context.warnings.push(`Step "${step.id}": ${substituted}`)
+    lines.push(renderWarningComment(substituted, context.commentLanguage))
+  }
 
   if (selectsStructuralMissing(step.parameters)) {
     const message =

@@ -320,3 +320,25 @@ export function unassessed(
     ? joinTests(language, 'or', needed.map(context.tests.missing))
     : undefined
 }
+
+const IMPLEMENTED_IMPUTATION = [
+  'mice_pmm',
+  'logistic_mice',
+  'multinomial_mice',
+  'ordinal_mice',
+  'mice',
+  'pmm',
+]
+
+/** Says so when the method the plan names is not the one the script runs. */
+export function substitutedImputation(
+  step: CleaningStep,
+  run: string,
+): string | undefined {
+  const method = normalizeMethodName(step.parameters.method)
+
+  // Plan text goes into a comment, so only plain characters are kept.
+  return method && !IMPLEMENTED_IMPUTATION.includes(method)
+    ? `Imputation method "${method.replace(/[^a-z0-9_]/g, '')}" is not implemented; ${run} is run instead.`
+    : undefined
+}

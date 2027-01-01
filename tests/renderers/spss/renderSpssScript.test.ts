@@ -6,7 +6,11 @@ import {
   createRendererTestPlan,
   fixedGeneratedAt,
 } from '../rendererTestFixture'
-import { expectGoldenFragments, readGoldenFragments } from '../testUtils'
+import {
+  expectGoldenFragments,
+  joinSpssLines,
+  readGoldenFragments,
+} from '../testUtils'
 
 function goldenFragments() {
   return readGoldenFragments(
@@ -28,7 +32,10 @@ describe('renderSpssScript', () => {
     expect(rendered.filename).toBe(
       'sample-household-survey-cleaning-plan-spss18-cleaning-script.sps',
     )
-    expectGoldenFragments(rendered.content, goldenFragments())
+    expectGoldenFragments(
+      joinSpssLines(rendered.content),
+      goldenFragments().map(joinSpssLines),
+    )
   })
 
   it('records partially supported SPSS warnings', () => {

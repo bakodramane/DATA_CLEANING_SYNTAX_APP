@@ -126,7 +126,11 @@ const en: RendererCommentDictionary = {
   'outlier.notAssessed':
     'Outliers of {variable} not assessed: fewer than 20 valid values or zero spread. The flag is missing for every record.',
   'comment.stataTextCodes':
-    'Text codes of {variable} are not recoded; the checks treat them as missing.',
+    'Text codes of {variable} are blanked, as R and Python recode them.',
+  'comment.stataImputationLast':
+    'Imputation of {variables} runs once, with the other imputation steps, at the end of this do-file.',
+  'comment.stataImputationRun':
+    'Imputation runs last: mi keeps imputed copies in the data, so run no check after it. mi impute stops if a predictor has missing values; review predictors first.',
   'comment.rPlainNames':
     'mice() cannot take some of these names; the copy uses plain names until the completed data.',
   'comment.rImputationTypes':
@@ -273,7 +277,11 @@ const fr: RendererCommentDictionary = {
   'outlier.notAssessed':
     'Valeurs aberrantes de {variable} non évaluées : moins de 20 valeurs valides ou dispersion nulle. L’indicateur est manquant pour tous les enregistrements.',
   'comment.stataTextCodes':
-    'Les codes textuels de {variable} ne sont pas recodés; les contrôles les traitent comme manquants.',
+    'Les codes textuels de {variable} sont remplacés par un texte vide, comme R et Python les recodent.',
+  'comment.stataImputationLast':
+    'L’imputation de {variables} est exécutée une seule fois, avec les autres étapes d’imputation, à la fin de ce do-file.',
+  'comment.stataImputationRun':
+    'L’imputation est exécutée en dernier : mi conserve des copies imputées dans les données, ne lancez aucun contrôle ensuite. mi impute s’arrête si un prédicteur a des valeurs manquantes ; vérifiez d’abord les prédicteurs.',
   'comment.rPlainNames':
     'mice() n’accepte pas certains de ces noms; la copie utilise des noms simples jusqu’aux données complétées.',
   'comment.rImputationTypes':
@@ -419,8 +427,8 @@ const frenchWarningMessages: Record<string, string> = {
     "Les contrôles Python de cohérence sont rendus uniquement lorsque le Plan d'apurement fournit une condition simple de marquage.",
   'SPSS multiple imputation requires the relevant SPSS functionality and analyst review':
     "L'imputation multiple SPSS exige la fonctionnalité SPSS pertinente et une revue par l analyste.",
-  'IterativeImputer is experimental in scikit-learn and must be reviewed before production use.':
-    'IterativeImputer est expérimental dans scikit-learn et doit être examiné avant toute utilisation en production.',
+  'IterativeImputer output must be reviewed before production use.':
+    'Les résultats d’IterativeImputer doivent être examinés avant toute utilisation en production.',
   'Structural missing values were requested for imputation and have been blocked.':
     "Des valeurs manquantes structurelles ont été demandées pour l'imputation et ont été bloquées.",
 }

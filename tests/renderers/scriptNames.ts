@@ -1,4 +1,6 @@
 // Reads the names a generated script creates, and the names its header lists.
+import { joinSpssLines } from './testUtils'
+
 export type ScriptLanguage = 'spss18' | 'stata14' | 'r' | 'python'
 
 const unquote = (name: string) => name.replaceAll('`', '')
@@ -17,7 +19,10 @@ export function createdNames(
   const names = new Set<string>()
   let inMutate = false
 
-  for (const line of script.split('\n')) {
+  // SPSS commands are wrapped over several lines.
+  const lines = language === 'spss18' ? joinSpssLines(script) : script
+
+  for (const line of lines.split('\n')) {
     if (/^\s*(#|\*)/.test(line)) {
       continue
     }

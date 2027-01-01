@@ -606,3 +606,17 @@ it.each(runners.filter(([name]) => name !== 'PSPP' || psppInstalled))(
     )
   },
 )
+
+it('Python: the summary counts blank text as missing', async () => {
+  const result = await runScript('python', {
+    plan: withChecks(
+      plan('s,S,string,analysis,,,,,', 'n,N,count,analysis,,,,,'),
+      [{ id: 'report', type: 'summary_report' }],
+    ),
+    rows: ['a', '', '   ', null].map((s) => ({ s, n: 1 })),
+  })
+
+  expect(result.ok ? result.output : result.error).toMatch(
+    /^s +3\nn +0\ndtype: int64/m,
+  )
+})

@@ -221,12 +221,7 @@ label variable missing_income "Indicator: income is missing"
 * Structural missing values must be excluded before imputation
 * Identifier variables are excluded from mi register imputed lists
 * WARNING: Identifier variable "household_id" was excluded from imputation.
-mi set mlong
-mi register imputed income
-mi register regular age sex education weight
-mi impute chained (pmm) income = age sex education weight, add(20) rseed(12345)
-* Example pooling guidance, to be adapted by the analyst:
-* mi estimate: regress outcome income age sex
+* Imputation of income runs once, with the other imputation steps, at the end of this do-file.
 
 * -----------------------------------------------------------------------------
 * Step ID: household_audit_log
@@ -250,3 +245,11 @@ mi impute chained (pmm) income = age sex education weight, add(20) rseed(12345)
 * WARNING: Stata summary-report support is partial: basic summaries are emitted for review, not a publication-ready report.
 summarize age sex education income
 misstable summarize age sex education income
+
+* Imputation runs last: mi keeps imputed copies in the data, so run no check after it. mi impute stops if a predictor has missing values; review predictors first.
+mi set mlong
+mi register imputed income
+mi register regular age sex education weight
+mi impute chained (pmm, knn(5)) income = age sex education weight, add(20) rseed(12345)
+* Example pooling guidance, to be adapted by the analyst:
+* mi estimate: regress outcome income age sex

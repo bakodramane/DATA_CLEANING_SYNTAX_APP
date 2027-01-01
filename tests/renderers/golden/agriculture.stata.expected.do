@@ -253,12 +253,7 @@ label variable missing_sales_value "Indicator: sales_value is missing"
 * Multiple imputation model choices require analyst review
 * Structural missing values must be excluded before imputation
 * Identifier variables are excluded from mi register imputed lists
-mi set mlong
-mi register imputed production_qty crop_code
-mi register regular parcel_area livestock_count irrigation_status
-mi impute chained (pmm) production_qty (mlogit) crop_code = parcel_area livestock_count irrigation_status, add(20) rseed(12345)
-* Example pooling guidance, to be adapted by the analyst:
-* mi estimate: regress outcome income age sex
+* Imputation of production_qty crop_code runs once, with the other imputation steps, at the end of this do-file.
 
 * -----------------------------------------------------------------------------
 * Step ID: ag_audit_log
@@ -282,3 +277,11 @@ mi impute chained (pmm) production_qty (mlogit) crop_code = parcel_area livestoc
 * WARNING: Stata summary-report support is partial: basic summaries are emitted for review, not a publication-ready report.
 summarize parcel_area crop_code production_qty sales_value
 misstable summarize parcel_area crop_code production_qty sales_value
+
+* Imputation runs last: mi keeps imputed copies in the data, so run no check after it. mi impute stops if a predictor has missing values; review predictors first.
+mi set mlong
+mi register imputed production_qty crop_code
+mi register regular parcel_area livestock_count irrigation_status
+mi impute chained (pmm, knn(5)) production_qty (mlogit) crop_code = parcel_area livestock_count irrigation_status, add(20) rseed(12345)
+* Example pooling guidance, to be adapted by the analyst:
+* mi estimate: regress outcome income age sex

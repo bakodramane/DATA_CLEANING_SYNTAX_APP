@@ -7,6 +7,7 @@ import {
 } from '../../src/core'
 import { translateKnownMessage } from '../../src/i18n'
 import { buildPlan } from '../exec/harness'
+import { joinSpssLines } from './testUtils'
 
 const dictionary = (condition: string) =>
   [
@@ -97,7 +98,7 @@ describe('translations', () => {
   it('brackets every part with the operators of each language', () => {
     // Order of TARGET_LANGUAGES: spss18, stata14, r, python.
     expect(TARGET_LANGUAGES).toEqual(['spss18', 'stata14', 'r', 'python'])
-    expect(code(0)).toContain(
+    expect(joinSpssLines(code(0))).toContain(
       '(((NOT MISSING(employed)) AND (employed <> 1) AND (employed <> 2)) OR (((NOT (RTRIM(town) = "")) AND (town = "Dakar")) OR (MISSING(hours))))',
     )
     expect(code(1)).toContain(

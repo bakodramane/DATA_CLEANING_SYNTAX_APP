@@ -280,7 +280,7 @@ data["missing_reason_not_working"] = make_flag(
 # Citation: RUBIN_1987
 # Review requirement: Requires user review
 # -----------------------------------------------------------------------------
-# WARNING: IterativeImputer is experimental in scikit-learn and must be reviewed before production use.
+# WARNING: IterativeImputer output must be reviewed before production use.
 # A single completed Python dataset is not equivalent to full Rubin-style multiple-imputation inference.
 # Use statsmodels or a specialised workflow when analysis pooling is required.
 # Identifier variables and structural missing values are excluded from imputation examples.
@@ -319,4 +319,4 @@ completed_data_example[imputation_variables] = imputed_array
 # WARNING: Python summary-report support is partial: basic summaries are emitted for review, not a publication-ready report.
 summary_report_variables = ["employment_status", "wage_income", "school_attendance", "reason_not_working"]
 print(data[summary_report_variables].describe(include="all"))
-print(data[summary_report_variables].isna().sum())
+print(data[summary_report_variables].apply(is_blank).sum())

@@ -127,3 +127,18 @@ export function renderStataStepComment(
     stataComment(rendererComment(language, 'step.separator')),
   ].join('\n')
 }
+
+// inlist() takes 10 arguments for text and 250 for numbers, the tested value
+// included, so long lists are split.
+export function stataInList(name: string, values: VariableValue[]): string {
+  const size = values.some((value) => typeof value === 'string') ? 9 : 249
+  const calls: string[] = []
+
+  for (let start = 0; start < values.length; start += size) {
+    calls.push(
+      `inlist(${name}, ${formatStataCommaList(values.slice(start, start + size))})`,
+    )
+  }
+
+  return calls.length === 1 ? calls[0] : `(${calls.join(' | ')})`
+}

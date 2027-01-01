@@ -36,6 +36,7 @@ import {
   createsIndicators,
   renderFlagGuide,
   unassessed,
+  substitutedImputation,
 } from '../helpers'
 import type {
   RenderedScript,
@@ -693,7 +694,7 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
     pythonComment(
       rendererWarning(
         context.commentLanguage,
-        'IterativeImputer is experimental in scikit-learn and must be reviewed before production use.',
+        'IterativeImputer output must be reviewed before production use.',
       ),
     ),
     pythonComment(
@@ -710,8 +711,20 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
     ),
   ]
   context.warnings.push(
-    `Step "${step.id}": Python imputation uses an experimental IterativeImputer example and does not automate Rubin-style pooling.`,
+    `Step "${step.id}": Python imputation uses an IterativeImputer example and does not automate Rubin-style pooling.`,
   )
+
+  const substituted = substitutedImputation(
+    step,
+    'one dataset from scikit-learn IterativeImputer',
+  )
+
+  if (substituted) {
+    context.warnings.push(`Step "${step.id}": ${substituted}`)
+    lines.push(
+      pythonComment(rendererWarning(context.commentLanguage, substituted)),
+    )
+  }
 
   if (selectsStructuralMissing(step.parameters)) {
     const message =
@@ -825,7 +838,8 @@ function renderSummaryReport(
     lines.push(
       `${list} = [${variableNames.map(quotePythonString).join(', ')}]`,
       `print(${context.dataFrameName}[${list}].describe(include="all"))`,
-      `print(${context.dataFrameName}[${list}].isna().sum())`,
+      // Blank text counts as missing, as in the checks.
+      `print(${context.dataFrameName}[${list}].apply(${context.tests.helper()}).sum())`,
     )
   } else {
     lines.push(

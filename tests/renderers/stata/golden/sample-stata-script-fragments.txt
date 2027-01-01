@@ -43,7 +43,7 @@ generate byte missing_income = missing(income)
 mi set mlong
 mi register imputed income
 mi register regular weight age sex education_level employment_status
-mi impute chained (pmm) income = weight age sex education_level employment_status, add(20) rseed(12345)
+mi impute chained (pmm, knn(5)) income = weight age sex education_level employment_status, add(20) rseed(12345)
 ---
 * mi estimate: regress outcome income age sex
 ---
