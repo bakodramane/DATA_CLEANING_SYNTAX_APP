@@ -23,6 +23,8 @@ Confirmed by the owner (1 January 2027), options listed in `docs/semantics.md`, 
 - U3 A: missingness indicators are always 0 or 1, outside the flag rule and breach totals.
 - U4 A: partly blank composite key gives a missing duplicate flag and a missing-identifier flag.
 - U5 A: outlier limits not calculable or zero spread give a missing flag, with a note.
+- U5 minimum (1 January 2027): fewer than 20 valid observations gives a missing flag with a note.
+  To be implemented in WP1 task 4.
 - U6 A: declared codes in a condition variable are unknown, so the flag is missing.
 - U7 A: one missing flag; "not applicable" counted only where the plan has a validated condition.
 - U8 A: a declared code in a target that should be skipped is no substantive answer (0).
@@ -38,11 +40,11 @@ Confirmed by the owner (1 January 2027), options listed in `docs/semantics.md`, 
 - N3: a condition can run before its variable's missing codes are declared.
 - N4: more than three declared codes break the SPSS syntax.
 
-## Open NEEDS_STATISTICAL_REVIEW
+## WP1. Scripts that run and agree
 
-- U5: minimum number of observations for outlier limits. The owner was asked and gave no number.
-
-## Next
-
-WP1 on a new branch from `wp0-baseline`. Open the WP1 session on `wp0-baseline`, so the builder agent
-in `.claude/agents/` is registered.
+- Branch: `wp1-scripts`
+- State: in progress
+- Tasks: (1) execution harness and F3; (2) typed condition model and plan protections; (3) output
+  names; (4) the flag rule in all check types; (5) SPSS and Stata kit, documentation, closing.
+- Task 1 done: `npm run test:exec`, F3 fixed. `tests/exec/expected-failures.ts` lists the F1 and N2
+  failures; it must be empty when the package closes.
