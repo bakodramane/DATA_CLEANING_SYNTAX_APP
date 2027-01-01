@@ -42,22 +42,24 @@ The checks pass while the faults below exist: golden tests compare script text a
 
 ## Summary
 
-| Fault | Status                                                          |
-| ----- | --------------------------------------------------------------- |
-| F1    | Reproduced                                                      |
-| F2    | Reproduced                                                      |
-| F3    | Reproduced                                                      |
-| F4    | Reproduced, including collisions                                |
-| F5    | Reproduced in the text; effect in Stata not executed            |
-| F6    | Reproduced in R, Python and PSPP; Stata not executed            |
-| F7    | Partly: PSPP as described; R depends on how blank text was read |
-| F8    | Reproduced for Tukey and MAD in SPSS syntax only                |
-| F9    | Reproduced for weight, stratum and PSU                          |
-| F10   | Reproduced                                                      |
-| F11   | Reproduced                                                      |
-| F12   | Reproduced                                                      |
-| N1    | New: every default demo script creates some flags twice         |
-| N2    | New: Python skip-pattern lines use bare variable names          |
+| Fault | Status                                                            |
+| ----- | ----------------------------------------------------------------- |
+| F1    | Reproduced                                                        |
+| F2    | Reproduced                                                        |
+| F3    | Reproduced                                                        |
+| F4    | Reproduced, including collisions                                  |
+| F5    | Reproduced in the text; effect in Stata not executed              |
+| F6    | Reproduced in R, Python and PSPP; Stata not executed              |
+| F7    | Partly: PSPP as described; R depends on how blank text was read   |
+| F8    | Reproduced for Tukey and MAD in SPSS syntax only                  |
+| F9    | Reproduced for weight, stratum and PSU                            |
+| F10   | Reproduced                                                        |
+| F11   | Reproduced                                                        |
+| F12   | Reproduced                                                        |
+| N1    | New: every default demo script creates some flags twice           |
+| N2    | New: Python skip-pattern lines use bare variable names            |
+| N3    | New: a condition can run before its variable's codes are declared |
+| N4    | New: more than three declared codes break the SPSS syntax         |
 
 ## F1. Free-text conditions reach executable code
 
@@ -346,10 +348,14 @@ the same variables and write the same flag name. Names defined twice: household 
 livestock 5, income 6.
 
 - R and Python overwrite the column. In these demos both conditions are identical, so counts are
-  unaffected.
+  unaffected (but see below).
 - PSPP: `NUMERIC: There is already a variable named flag_age_range.`
 - Stata (not executed): the second `generate byte flag_age_range = ...` would stop the do-file with
   "already defined". This would stop every demo do-file under this preset.
+
+With a dictionary minimum other than 0 the two conditions differ. For `age` valid from 15 to 120,
+the second step (minimum 0) overwrites the first: ages 10, 20 and 130 gave flags 0, 0, 1 in R and
+Python (executed). The breach at age 10 is lost without any message.
 
 Source: `src/renderers/helpers.ts:77-88`, `src/rules/config/default-rules.json:104`, `:134`.
 
@@ -368,6 +374,22 @@ R runs because `mutate` resolves bare names. The golden fixtures list both varia
 the golden tests do not see this.
 
 Source: `src/renderers/python/renderPythonScript.ts:384`, `src/renderers/helpers.ts:290-304`.
+
+## N3. Conditions can run before codes are declared (not in the brief)
+
+Steps follow dictionary order. A skip condition on `tgt` reading `src`, listed after `tgt`, runs
+before `src` has its codes declared. With `src = 9` (declared missing) the flag was 1 in R, Python
+and PSPP (executed). See `docs/semantics.md`, section 2.
+
+Source: `src/app/state/appState.ts:238-249`.
+
+## N4. More than three declared codes (not in the brief)
+
+For four codes the app wrote `MISSING VALUES v (96, 97, 98, 99).` PSPP: "Too many numeric missing
+values. At most three individual values or one value and one range are allowed." SPSS documents the
+same limit; not run in SPSS.
+
+Source: `src/renderers/spss/renderSpssScript.ts` (`renderMissingValueDeclarations`).
 
 ## Not executed
 
