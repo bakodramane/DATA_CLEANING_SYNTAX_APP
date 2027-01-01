@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 This project uses conventional commits and versioned release tags.
 
+## Unreleased
+
+### Added
+
+- `npm run test:exec` runs generated R and Python scripts on synthetic files
+  (see `docs/testing-execution.md`).
+
+### Fixed
+
+- The R imputation example runs when categorical variables carry value labels.
+  Only the copy passed to `mice()` is converted.
+- The R imputation example no longer imputes weight, stratum or PSU variables
+  when a plan asks for it.
+
 ## v0.9.0 - 2026-06-04
 
 ### Added

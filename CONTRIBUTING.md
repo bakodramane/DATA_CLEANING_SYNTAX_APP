@@ -32,6 +32,9 @@ npm run build
 npm audit --omit=dev
 ```
 
+Changes to R or Python output should also pass `npm run test:exec`, which runs the generated
+scripts. It needs R and Python; see `docs/testing-execution.md`.
+
 ## Folder Structure
 
 - `src/core`: shared models, capabilities, and Cleaning Plan validation.

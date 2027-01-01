@@ -10,6 +10,7 @@
     "format": "prettier . --check",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:exec": "vitest run --config vitest.exec.config.ts",
     "preview": "vite preview",
     "test:e2e": "playwright test"
   },
