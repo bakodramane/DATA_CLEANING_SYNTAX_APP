@@ -93,7 +93,7 @@ A check that would test nothing makes no flag, and the step is counted as requir
 the `string_length_check` rule (text length is not tested), range limits on text or limits that
 are not numbers (such as dates), a consistency check without a condition, and an unsupported
 outlier method. The `string_blank_check` rule is a `missingness_diagnosis`; blank text now counts
-as missing (U10). NEEDS_STATISTICAL_REVIEW: date limits are not tested; the alternative is a date
+as missing (U10). Date limits are not tested (accepted with WP1); the alternative is a date
 comparison that parses the column in each language.
 
 **Missing** means, in checks, indicators and identifiers: system missing, a declared code once

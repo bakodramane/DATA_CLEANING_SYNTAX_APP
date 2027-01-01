@@ -24,30 +24,36 @@ Confirmed by the owner, 1 January 2027 (options in `docs/semantics.md`, section 
 ## WP1. Scripts that run and agree
 
 - Branch: `wp1-scripts`
-- State: complete, awaiting owner acceptance.
+- State: accepted by the owner, 1 January 2027.
 - Done: execution tests (R, Python), typed conditions and plan protections, output names, the flag
   rule, Stata/SPSS/Python leftovers, `verification/` kit, documentation.
 - Expected failures and R/Python differences: none. SPSS: PSPP only. Stata: not run.
-- Next: the owner runs `verification/`; then WP2 from `wp1-scripts`.
+- Next: WP2 from `wp1-scripts`.
 
 ## Open questions
 
-- `createIndicators` is false below the strict level, as the plan says, so most wizard plans make
-  no missingness indicators. Should the rule default be on?
-- The exported plan's `rendererSupport` still says "supported" for SPSS and Stata.
+- SPSS and Stata have not been run: the owner is to run `verification/` and send the output.
+- The exported plan's `rendererSupport` still says "supported" for SPSS and Stata (WP3).
 - A hand-made plan with two range steps on a variable gives two flags with the same combined rule.
+- Scripts stop when a numeric variable has a text missing code, or its value labels mix numbers
+  and text.
 
-## NEEDS_STATISTICAL_REVIEW
+## Current choices accepted with WP1
+
+`createIndicators` stays false below the strict level. "Recommended": the orchestrator advises
+changing it later; the owner did not take this up, and it is not scheduled work.
 
 - Weight is a default imputation predictor. Alternative: remove it.
 - `in a..b` is inclusive. Alternative: whole numbers only.
 - A range containing a declared code counts as testing it (U9). Alternative: only at its ends.
 - Several conditions on one variable give a note. Alternatives: require all, or any.
 - SPSS recodes more than three codes that fit no range, losing the reason. Alternative: keep them.
-- The non-negative rule alone takes dictionary limits. Alternative: test only `< 0`.
+- The non-negative rule alone takes dictionary limits. Alternative (recommended): test only `< 0`.
 - Date limits are not tested. Alternative: compare parsed dates.
 - SPSS treats a column of unknown type as numeric. Alternative: no check.
-- Without declaration, numeric codes are ordinary values. Alternative: checks exclude them.
+- Without declaration, numeric codes are ordinary values. Alternative (recommended): checks
+  exclude them.
 - Stata `pmm` uses `knn(5)`, as mice uses 5 donors. Alternative: `knn(1)` or another number.
 - Stata imputation steps share one chained model. Alternative: one model per step.
-- Stata `mi impute` stops if a predictor has missing values. Alternative: `force`, or drop it.
+- Stata `mi impute` stops if a predictor has missing values. Alternatives: `force`, or drop the
+  predictor (dropping is recommended).
