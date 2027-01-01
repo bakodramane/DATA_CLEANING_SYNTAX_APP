@@ -5,6 +5,7 @@ import {
   rendererReviewRequirement,
   rendererStepRationale,
   rendererWarning,
+  sanitizeCommentText,
   type LanguageCode,
 } from '../../i18n'
 import type { UnsupportedRenderedStep } from '../types'
@@ -16,7 +17,9 @@ export function renderTitleBlock(
 ): string {
   const assumptions =
     plan.metadata.assumptions.length > 0
-      ? plan.metadata.assumptions.map((assumption) => `# - ${assumption}`)
+      ? plan.metadata.assumptions.map(
+          (assumption) => `# - ${sanitizeCommentText(assumption)}`,
+        )
       : [`# - ${rendererComment(language, 'title.noAssumptions')}.`]
 
   return [

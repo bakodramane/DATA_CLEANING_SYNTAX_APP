@@ -157,7 +157,7 @@ data["flag_ag_duplicate_holding_duplicate_id"] = np.where(
 # WARNING: Python consistency checks are rendered only when the Cleaning Plan supplies a simple flag condition.
 # Flag condition: sales_value > 0 && production_qty <= 0
 data["flag_ag_sales_consistency_consistency"] = np.where(
-    data["sales_value"] > 0  &  data["production_qty"] <= 0,
+    (data["sales_value"] > 0) & (data["production_qty"] <= 0),
     1,
     0,
 )

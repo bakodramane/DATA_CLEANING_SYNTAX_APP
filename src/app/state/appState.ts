@@ -30,6 +30,7 @@ import {
 import {
   ruleWarningsFromStep,
   translate,
+  translateKnownMessage,
   translateRuleLabel,
   translateStepRationale,
   translateWithFallback,
@@ -246,7 +247,7 @@ export function createCleaningPlanFromSelectedRules(
   const planSteps = planRules.map((rule) =>
     createPlanLevelCleaningStep(rule, variables),
   )
-  const steps = dedupeSteps([...variableSteps, ...planSteps])
+  const steps = declarationsFirst(dedupeSteps([...variableSteps, ...planSteps]))
   const citationKeys = unique(steps.flatMap((step) => step.citationKeys))
   const usedRuleIds = new Set(
     steps
@@ -280,6 +281,24 @@ export function createCleaningPlanFromSelectedRules(
       ...(project.notes ? [project.notes] : []),
     ],
   }
+}
+
+// Every missing-code declaration must run before any step that reads a variable,
+// including a condition that reads a variable listed later in the dictionary.
+function declarationsFirst(steps: CleaningStep[]): CleaningStep[] {
+  const metadataTypes: CleaningStepType[] = [
+    'import_declaration',
+    'variable_label',
+    'value_label',
+  ]
+  const phase = (step: CleaningStep) =>
+    metadataTypes.includes(step.type)
+      ? 0
+      : step.type === 'missing_value_declaration'
+        ? 1
+        : 2
+
+  return [...steps].sort((left, right) => phase(left) - phase(right))
 }
 
 export function validatePlanForPreview(
@@ -371,7 +390,9 @@ export function createSummaryReport(
     ) ?? []
   const selectedRuleLines = buildSelectedRuleLines(plan, language)
   const warningLines = [
-    ...(validation?.issues.map((issue) => `- ${issue.message}`) ?? []),
+    ...(validation?.issues.map(
+      (issue) => `- ${translateKnownMessage(language, issue.message)}`,
+    ) ?? []),
     ...(plan?.steps.flatMap((step) =>
       ruleWarningsFromStep(step).map(
         (warning) =>

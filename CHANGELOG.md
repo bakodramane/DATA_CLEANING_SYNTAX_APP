@@ -11,8 +11,24 @@ This project uses conventional commits and versioned release tags.
 - `npm run test:exec` runs generated R and Python scripts on synthetic files
   (see `docs/testing-execution.md`).
 
+### Changed
+
+- Skip, structural and consistency conditions are executed only when the whole
+  text is a supported condition. Other text gives a review note in all four
+  languages and a plan warning, and no flag variable.
+- Plan validation rejects imputation of weights, strata and sampling units, and
+  warns when a variable is read before its missing codes are declared.
+
 ### Fixed
 
+- Free text no longer reaches executable code, including through survey titles
+  and labels with line breaks.
+- Compound conditions are bracketed in Python, and Stata uses `&` and `|`.
+- Python skip patterns refer to data columns.
+- Missing codes are declared before any condition or imputation reads them.
+- Imputation predictor names that are not plan variables are rejected and never
+  written into scripts.
+- SPSS missing tests on text variables no longer use `MISSING()`.
 - The R imputation example runs when categorical variables carry value labels.
   Only the copy passed to `mice()` is converted.
 - The R imputation example no longer imputes weight, stratum or PSU variables

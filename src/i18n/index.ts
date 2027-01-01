@@ -7,6 +7,7 @@ import {
   type TranslationDictionary,
   type TranslationValues,
 } from './types'
+import { translateValidationText } from './validationText'
 
 export const defaultLanguage: LanguageCode = 'en'
 
@@ -79,7 +80,13 @@ export function translateKnownMessage(
   }
   const key = knownMessages[message]
 
-  return key ? translate(language, key) : message
+  if (key) {
+    return translate(language, key)
+  }
+
+  return language === 'fr'
+    ? (translateValidationText(message) ?? message)
+    : message
 }
 
 export type {
@@ -89,5 +96,6 @@ export type {
   TranslationValues,
   Translator,
 } from './types'
+export * from './commentSafety'
 export * from './ruleText'
 export * from './rendererComments'

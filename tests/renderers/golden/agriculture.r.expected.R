@@ -157,7 +157,7 @@ data <- data %>%
 # Flag condition: sales_value > 0 && production_qty <= 0
 data <- data %>%
   mutate(
-    flag_ag_sales_consistency_consistency = if_else(data$sales_value > 0  &  data$production_qty <= 0, 1L, 0L)
+    flag_ag_sales_consistency_consistency = if_else((data$sales_value > 0) & (data$production_qty <= 0), 1L, 0L)
   )
 
 # -----------------------------------------------------------------------------

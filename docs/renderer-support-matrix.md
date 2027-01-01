@@ -31,8 +31,8 @@ Status labels:
 | `range_check`               | Supported   | Supported   | Supported   | Supported   | Renderers create flag variables only; source values are not changed.                                                                                                          |
 | `domain_check`              | Supported   | Supported   | Supported   | Supported   | Renderers create flag variables from explicit allowed values, value labels, and declared missing codes.                                                                       |
 | `structural_missing_check`  | Partial     | Partial     | Partial     | Partial     | Rendered as review flags or warning comments. Structural missing values are not imputed or recoded automatically.                                                             |
-| `skip_pattern_check`        | Partial     | Partial     | Partial     | Partial     | Rendered as routing-violation flags when a simple applicability condition is available.                                                                                       |
-| `consistency_check`         | Partial     | Partial     | Partial     | Partial     | Rendered only when the Cleaning Plan supplies a simple condition; complex consistency edits remain reviewer work.                                                             |
+| `skip_pattern_check`        | Partial     | Partial     | Partial     | Partial     | Rendered as routing-violation flags when the condition is supported (see methodology); otherwise a review note.                                                               |
+| `consistency_check`         | Partial     | Partial     | Partial     | Partial     | Rendered only for a supported condition; otherwise a review note. Complex consistency edits remain reviewer work.                                                             |
 | `duplicate_id_check`        | Supported   | Supported   | Supported   | Supported   | Duplicate identifiers are flagged. No records are deleted.                                                                                                                    |
 | `recode`                    | Unsupported | Unsupported | Unsupported | Unsupported | General recoding is outside the current renderer path.                                                                                                                        |
 | `derived_variable`          | Unsupported | Unsupported | Unsupported | Unsupported | Derived-variable creation is outside the current renderer path.                                                                                                               |
@@ -48,8 +48,14 @@ Status labels:
 - Generated syntax must be reviewed before use in production.
 - The renderers do not execute code and do not inspect or profile
   observation-level records.
-- Structural missing and skip-pattern steps depend on simple conditions in the
-  Cleaning Plan. Complex questionnaire logic may require manual adaptation.
+- Structural missing, skip-pattern and consistency steps run only for supported
+  conditions (`docs/methodology.md`). Other text becomes a review note marked as
+  requiring adaptation, and no flag variable is created.
+- R and Python conditions are executed by `npm run test:exec`. SPSS condition
+  syntax was checked once in GNU PSPP 2.0.0, which is not SPSS. Stata syntax has
+  not been executed.
+- Imputation of identifier, weight, stratum and sampling-unit variables is
+  refused by plan validation and by every renderer.
 - Consistency checks are rendered only when the plan provides a simple flag
   condition. The app does not choose advanced edit or statistical models.
 - Outlier flags do not delete, cap, winsorise, or set values to missing.

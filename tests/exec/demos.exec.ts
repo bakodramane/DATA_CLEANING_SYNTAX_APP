@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { importCsvDictionaryText } from '../../src/app/state/appState'
 import { officialStatisticsDemoDictionaries } from '../../src/core'
 import { methodologyPresetDefinitions } from '../../src/rules'
-import { expectedFailures } from './expected-failures'
+import { expectedDifferences, expectedFailures } from './expected-failures'
 import {
   buildPlan,
   EXEC_LANGUAGES,
@@ -62,28 +62,42 @@ describe.each(cases)('$dictionary.id, $preset', ({ dictionary, preset }) => {
     ).toMatch(expected.error)
   })
 
-  const comparable = EXEC_LANGUAGES.every(
-    (language) => !findExpected(dictionary.id, preset, language),
-  )
+  it('R and Python give the same flags', async () => {
+    const [r, python] = await Promise.all(EXEC_LANGUAGES.map(run))
 
-  it.runIf(comparable)(
-    'R and Python give the same flags (skipped while a script is expected to fail)',
-    async () => {
-      const [r, python] = await Promise.all(EXEC_LANGUAGES.map(run))
-      // Missingness indicators are outside the flag rule, and R creates them
-      // only on request (docs/semantics.md, 3.7).
-      const flags = (result: RunResult) =>
-        result.ok
-          ? Object.fromEntries(
-              Object.entries(result.flags).filter(([name]) =>
-                name.startsWith('flag_'),
-              ),
-            )
-          : result.error
+    if (!r.ok || !python.ok) {
+      expect.fail('both scripts must run to be compared')
+    }
 
-      expect(flags(python)).toEqual(flags(r))
-    },
-  )
+    // Missingness indicators are outside the flag rule, and R creates them
+    // only on request (docs/semantics.md, 3.7).
+    const names = (flags: Record<string, unknown>) =>
+      Object.keys(flags)
+        .filter((name) => name.startsWith('flag_'))
+        .sort()
+    expect(names(python.flags)).toEqual(names(r.flags))
+
+    const differing = names(r.flags).filter(
+      (name) =>
+        JSON.stringify(r.flags[name]) !== JSON.stringify(python.flags[name]),
+    )
+    const listed = expectedDifferences
+      .filter(
+        (entry) =>
+          entry.dictionary === dictionary.id && entry.presets.includes(preset),
+      )
+      .flatMap((entry) => entry.flags)
+
+    expect(differing).toEqual([...listed].sort())
+
+    for (const name of differing) {
+      r.flags[name].forEach((value, record) => {
+        if (value !== python.flags[name][record]) {
+          expect(value, `${name}, record ${record + 1}`).toBeNull()
+        }
+      })
+    }
+  })
 })
 
 it('every expected failure names an existing case', () => {

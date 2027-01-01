@@ -40,6 +40,14 @@ A renderer should:
 5. Update renderer capability expectations if needed.
 6. Add focused tests and golden fragments.
 
+## Conditions And User Text
+
+Never copy condition text into a command. Get the condition from
+`stepCondition`, translate it with `translateCondition`, and for a
+`requires_adaptation` result emit `renderAdaptationNote` and no flag. Pass user
+text that goes into comments through `sanitizeCommentText` (values given to
+`rendererComment` already are).
+
 ## Adding A Future Target Language
 
 A new target language should include:

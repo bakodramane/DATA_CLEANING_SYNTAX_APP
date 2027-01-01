@@ -160,4 +160,24 @@ describe('Cleaning Plan validation', () => {
         ?.status,
     ).toBe('partially_supported')
   })
+
+  it.each(['weight', 'stratum', 'psu'] as const)(
+    'rejects imputation of a variable with the %s role',
+    (role) => {
+      const plan = cloneSamplePlan()
+      const step = plan.steps.find(({ type }) => type === 'imputation')!
+      const variable = findVariable(plan, step.variables[0])
+      variable.role = role
+
+      expectErrorCode(plan, 'design_variable_imputation')
+    },
+  )
+
+  it('rejects imputation of a weight by type', () => {
+    const plan = cloneSamplePlan()
+    const step = plan.steps.find(({ type }) => type === 'imputation')!
+    findVariable(plan, step.variables[0]).type = 'weight'
+
+    expectErrorCode(plan, 'design_variable_imputation')
+  })
 })

@@ -46,5 +46,18 @@ Confirmed by the owner (1 January 2027), options listed in `docs/semantics.md`, 
 - State: in progress
 - Tasks: (1) execution harness and F3; (2) typed condition model and plan protections; (3) output
   names; (4) the flag rule in all check types; (5) SPSS and Stata kit, documentation, closing.
-- Task 1 done: `npm run test:exec`, F3 fixed. `tests/exec/expected-failures.ts` lists the F1 and N2
-  failures; it must be empty when the package closes.
+- Task 1 done: `npm run test:exec`, F3 fixed.
+- Task 2 done: typed condition model (F1, F2, F5, N2, U9), design-variable protection (F9),
+  declarations before reading steps (N3). The script-failure list is empty.
+  `tests/exec/expected-failures.ts` lists F6 differences between R and Python (skip-pattern flags),
+  owned by task 4; it must be empty when the package closes.
+- Condition text is the only stored form; no plan schema change.
+
+### NEEDS_STATISTICAL_REVIEW
+
+- Weight as a default predictor in the R, Python and Stata imputation examples: kept as today.
+  Alternative: remove it from the predictors.
+- `in a..b` is read as an inclusive interval. Alternative: whole numbers only.
+- A range that contains a declared missing code is treated as testing it (U9). Alternative: reject
+  only when an end of the range is a code.
+- Several different conditions on one variable give a review note. Alternatives: require all, or any.

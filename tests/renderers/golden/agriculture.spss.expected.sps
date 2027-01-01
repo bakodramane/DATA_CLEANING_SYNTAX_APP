@@ -141,7 +141,7 @@ EXECUTE.
 * Flag condition: sales_value > 0 && production_qty <= 0.
 NUMERIC flag_ag_sales_consistency_consistency (F1.0).
 COMPUTE flag_ag_sales_consistency_consistency = 0.
-IF (sales_value > 0  AND  production_qty <= 0) flag_ag_sales_consistency_consistency = 1.
+IF ((sales_value > 0) AND (production_qty <= 0)) flag_ag_sales_consistency_consistency = 1.
 VARIABLE LABELS flag_ag_sales_consistency_consistency "Flag: consistency review for ag_sales_consistency".
 EXECUTE.
 

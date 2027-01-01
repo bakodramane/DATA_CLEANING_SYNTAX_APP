@@ -10,16 +10,22 @@ import {
   rendererReviewRequirement,
   rendererStepRationale,
   rendererWarning,
+  sanitizeCommentText,
   type LanguageCode,
 } from '../../i18n'
 import { formatGeneratedAt, makeScriptFilename } from '../helpers'
+
+function sanitizeSingleLine(value: string): string {
+  // eslint-disable-next-line no-control-regex
+  return value.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ')
+}
 
 export function makeSpssFilename(plan: CleaningPlan): string {
   return makeScriptFilename(plan, 'spss18-cleaning-script', 'sps')
 }
 
 export function quoteSpssString(value: string): string {
-  return `"${value.replace(/"/g, '""')}"`
+  return `"${sanitizeSingleLine(value).replace(/"/g, '""')}"`
 }
 
 export function formatSpssValue(value: VariableValue): string {
@@ -31,7 +37,7 @@ export function formatSpssValue(value: VariableValue): string {
     return value ? '1' : '0'
   }
 
-  return value === null ? 'SYSMIS' : String(value)
+  return Number.isFinite(value) ? String(value) : 'SYSMIS'
 }
 
 export function formatSpssList(values: VariableValue[]): string {
@@ -53,7 +59,7 @@ export function renderSpssTitleBlock(
   const assumptions =
     plan.metadata.assumptions.length > 0
       ? plan.metadata.assumptions.map((assumption) =>
-          spssComment(`- ${assumption}`),
+          spssComment(`- ${sanitizeCommentText(assumption)}`),
         )
       : [spssComment(`- ${rendererComment(language, 'title.noAssumptions')}`)]
 

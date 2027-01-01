@@ -1,4 +1,5 @@
-import type { SurveyVariable, VariableRole, VariableType } from '../core'
+import { isDesignVariable } from '../core'
+import type { SurveyVariable, VariableType } from '../core'
 import { loadDefaultRules } from './defaultRules'
 import type {
   BlockedRule,
@@ -8,7 +9,6 @@ import type {
   RuleMetadataRequirement,
 } from './types'
 
-const DESIGN_ROLES = new Set<VariableRole>(['weight', 'stratum', 'psu'])
 const NUMERIC_OUTLIER_TYPES = new Set<VariableType>(['continuous', 'count'])
 
 export function getApplicableRules(
@@ -301,14 +301,6 @@ function hasMetadataRequirement(
 
 function isIdentifierVariable(variable: SurveyVariable): boolean {
   return variable.type === 'identifier' || variable.role === 'identifier'
-}
-
-function isDesignVariable(variable: SurveyVariable): boolean {
-  return (
-    DESIGN_ROLES.has(variable.role) ||
-    variable.type === 'weight' ||
-    variable.type === 'geographic_code'
-  )
 }
 
 function hasStructuralMissingness(variable: SurveyVariable): boolean {

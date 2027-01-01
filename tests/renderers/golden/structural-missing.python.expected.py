@@ -180,7 +180,7 @@ data["flag_wage_income_skip_pattern"] = np.where(
 # WARNING: Python skip-pattern checks use simple applicability conditions and only flag possible routing violations.
 # Applicable when: (age >= 6) && (age <= 24)
 data["flag_school_attendance_skip_pattern"] = np.where(
-    ~((data["age"] >= 6)  &  (data["age"] <= 24)) & data["school_attendance"].notna(),
+    ~((data["age"] >= 6) & (data["age"] <= 24)) & data["school_attendance"].notna(),
     1,
     0,
 )

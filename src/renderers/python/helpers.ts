@@ -5,6 +5,7 @@ import {
   rendererReviewRequirement,
   rendererStepRationale,
   rendererWarning,
+  sanitizeCommentText,
   type LanguageCode,
 } from '../../i18n'
 import { formatGeneratedAt, makeScriptFilename } from '../helpers'
@@ -26,7 +27,7 @@ export function formatPythonValue(value: VariableValue): string {
     return value ? 'True' : 'False'
   }
 
-  return value === null ? 'None' : String(value)
+  return Number.isFinite(value) ? String(value) : 'None'
 }
 
 export function formatPythonList(values: VariableValue[]): string {
@@ -45,7 +46,7 @@ export function renderPythonTitleBlock(
   const assumptions =
     plan.metadata.assumptions.length > 0
       ? plan.metadata.assumptions.map((assumption) =>
-          pythonComment(`- ${assumption}`),
+          pythonComment(`- ${sanitizeCommentText(assumption)}`),
         )
       : [pythonComment(`- ${rendererComment(language, 'title.noAssumptions')}`)]
 

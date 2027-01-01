@@ -113,7 +113,7 @@ label variable flag_ag_duplicate_holding_duplic "Flag: duplicate identifier for 
 * -----------------------------------------------------------------------------
 * WARNING: Stata consistency checks are rendered only when the Cleaning Plan supplies a simple flag condition.
 * Flag condition: sales_value > 0 && production_qty <= 0
-generate byte flag_ag_sales_consistency_consis = (sales_value > 0 && production_qty <= 0)
+generate byte flag_ag_sales_consistency_consis = ((sales_value > 0) & (production_qty <= 0))
 label variable flag_ag_sales_consistency_consis "Flag: consistency review for ag_sales_consistency"
 
 * -----------------------------------------------------------------------------

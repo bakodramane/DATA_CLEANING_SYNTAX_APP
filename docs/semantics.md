@@ -51,6 +51,12 @@ Declaration does **not** always come before the checks:
 SPSS allows at most three separate missing values per variable. With four codes the generated
 `MISSING VALUES` line failed in PSPP: "Too many numeric missing values".
 
+Update, work package 1 task 2: wizard plans now put every declaration before the
+first step that reads a variable, plan validation warns when a plan does not, and
+conditions are translated from a checked model (`docs/methodology.md`). The
+tables below still describe v0.9.0. Missing values in conditions behave as
+before: the three-valued rule is not yet applied. A range `a..b` is inclusive.
+
 ## 3. Every step type in the model
 
 From `CLEANING_STEP_TYPES` in `src/core/cleaning-plan/cleaning-step.ts` (18 types).

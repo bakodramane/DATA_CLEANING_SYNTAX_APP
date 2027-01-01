@@ -225,37 +225,6 @@ export function selectsStructuralMissing(
     )
 }
 
-export function conditionParameter(step: CleaningStep): string | undefined {
-  return stringParameter(step, [
-    'condition',
-    'expression',
-    'invalidCondition',
-    'checkExpression',
-    'logicalCondition',
-  ])
-}
-
-export function structuralMissingCondition(
-  step: CleaningStep,
-  variable: SurveyVariable,
-): string | undefined {
-  return (
-    conditionParameter(step) ??
-    variable.structuralMissingRules?.find((rule) => rule.condition)?.condition
-  )
-}
-
-export function skipPatternCondition(
-  step: CleaningStep,
-  variable: SurveyVariable,
-): string | undefined {
-  return (
-    conditionParameter(step) ??
-    variable.skipPatternDependencies?.find((dependency) => dependency.condition)
-      ?.condition
-  )
-}
-
 export function stepFlagName(step: CleaningStep, suffix: string): string {
   return `flag_${step.id}_${suffix}`
     .toLowerCase()
@@ -268,51 +237,8 @@ export function duplicateFlagName(step: CleaningStep): string {
   return stepFlagName(step, 'duplicate_id').slice(0, 48)
 }
 
-export function translateConditionExpression(
-  condition: string,
-  variables: SurveyVariable[],
-  language: TargetLanguage,
-  dataFrameName?: string,
-): string {
-  let translated = condition.trim()
-
-  if (language === 'spss18') {
-    return translated
-      .replace(/!=/g, '<>')
-      .replace(/==/g, '=')
-      .replace(/&&/g, ' AND ')
-      .replace(/\|\|/g, ' OR ')
-  }
-
-  if (language === 'r' || language === 'python') {
-    translated = translated.replace(/&&/g, ' & ').replace(/\|\|/g, ' | ')
-
-    variables
-      .map((variable) => variable.name)
-      .sort((left, right) => right.length - left.length)
-      .forEach((variableName) => {
-        const escapedName = escapeRegExp(variableName)
-        const reference =
-          language === 'r'
-            ? `${dataFrameName ?? 'data'}$${variableName}`
-            : `${dataFrameName ?? 'data'}[${JSON.stringify(variableName)}]`
-
-        translated = translated.replace(
-          new RegExp(`\\b${escapedName}\\b`, 'g'),
-          reference,
-        )
-      })
-  }
-
-  return translated
-}
-
 export function isStataExtendedMissingValue(value: VariableValue): boolean {
   return typeof value === 'string' && /^\.[a-z]$/i.test(value.trim())
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 export function unique(values: string[]): string[] {
@@ -325,8 +251,9 @@ export function defaultImputationPredictors(
 ): string[] {
   const explicitPredictors = stringArrayParameter(step, 'predictorVariables')
 
+  // Names are written into code as they are, so only plan variables pass.
   if (explicitPredictors.length > 0) {
-    return explicitPredictors
+    return explicitPredictors.filter((name) => variablesByName.has(name))
   }
 
   return [...variablesByName.values()]

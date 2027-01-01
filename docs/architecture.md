@@ -34,6 +34,13 @@ cleaning steps, target languages, citations, capabilities, and validation
 contracts. It must not depend on React, browser APIs, network services, hosted
 storage, or telemetry.
 
+`src/core/conditions` holds the typed condition model. The condition text in the
+Cleaning Plan is the only stored form: `stepCondition` parses and checks it each
+time, so no stored model can disagree with it and older plans need no migration.
+`stepsRequiringAdaptation(plan)` lists the checks that cannot be executed, and
+each rendered script carries the same list in `requiresAdaptation`.
+`src/renderers/conditions.ts` translates the model once per language.
+
 ### `src/importers`
 
 Dictionary importers, manual-entry conversion, value parsing, XML parsing,

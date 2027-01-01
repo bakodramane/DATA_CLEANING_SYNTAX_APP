@@ -1,9 +1,15 @@
-import type { CleaningPlan, CleaningStep, SurveyVariable } from '../../core'
+import type {
+  CleaningPlan,
+  CleaningStep,
+  SurveyVariable,
+  StepRequiringAdaptation,
+} from '../../core'
+import { isDesignVariable, stepCondition } from '../../core'
+import { renderAdaptationNote, translateCondition } from '../conditions'
 import { rendererComment, rendererWarning, type LanguageCode } from '../../i18n'
 import {
   allowedDomainValues,
   canImputeVariable,
-  conditionParameter,
   createUnsupportedStep,
   defaultImputationPredictors,
   duplicateFlagName,
@@ -18,10 +24,7 @@ import {
   numberOrStringParameter,
   numberParameter,
   selectsStructuralMissing,
-  skipPatternCondition,
   stepFlagName,
-  structuralMissingCondition,
-  translateConditionExpression,
   unique,
 } from '../helpers'
 import type {
@@ -45,6 +48,7 @@ interface RenderContext {
   variablesByName: Map<string, SurveyVariable>
   warnings: string[]
   unsupportedSteps: UnsupportedRenderedStep[]
+  requiresAdaptation: StepRequiringAdaptation[]
   commentLanguage: LanguageCode
 }
 
@@ -58,6 +62,7 @@ export function renderPythonScript(
     variablesByName: indexVariables(cleaningPlan.variables),
     warnings: [],
     unsupportedSteps: [],
+    requiresAdaptation: [],
     commentLanguage: options.language ?? 'en',
   }
 
@@ -77,6 +82,7 @@ export function renderPythonScript(
     content: `${sections.filter(Boolean).join('\n\n')}\n`,
     warnings: context.warnings,
     unsupportedSteps: context.unsupportedSteps,
+    requiresAdaptation: context.requiresAdaptation,
   }
 }
 
@@ -349,19 +355,28 @@ function renderStructuralMissingCheck(
     return lines.join('\n')
   }
 
-  const condition = structuralMissingCondition(step, targetVariable)
+  const resolved = stepCondition(step, context.variablesByName)
 
-  if (!condition) {
+  if (resolved.status === 'none') {
     const message = `Structural-missing step "${step.id}" has no condition; review the Cleaning Plan notes manually.`
     context.warnings.push(message)
     lines.push(pythonComment(rendererWarning(context.commentLanguage, message)))
     return lines.join('\n')
   }
 
-  const translatedCondition = translateConditionExpression(
-    condition,
-    variables,
+  if (resolved.status === 'requires_adaptation') {
+    lines.push(
+      ...renderAdaptationNote(context, step.id, resolved, pythonComment),
+    )
+    return lines.join('\n')
+  }
+
+  const condition = resolved.text
+
+  const translatedCondition = translateCondition(
+    resolved.condition,
     'python',
+    context.variablesByName,
     context.dataFrameName,
   )
 
@@ -403,19 +418,28 @@ function renderSkipPatternCheck(
     return lines.join('\n')
   }
 
-  const condition = skipPatternCondition(step, targetVariable)
+  const resolved = stepCondition(step, context.variablesByName)
 
-  if (!condition) {
+  if (resolved.status === 'none') {
     const message = `Skip-pattern step "${step.id}" has no applicability condition; review the questionnaire routing manually.`
     context.warnings.push(message)
     lines.push(pythonComment(rendererWarning(context.commentLanguage, message)))
     return lines.join('\n')
   }
 
-  const translatedCondition = translateConditionExpression(
-    condition,
-    variables,
+  if (resolved.status === 'requires_adaptation') {
+    lines.push(
+      ...renderAdaptationNote(context, step.id, resolved, pythonComment),
+    )
+    return lines.join('\n')
+  }
+
+  const condition = resolved.text
+
+  const translatedCondition = translateCondition(
+    resolved.condition,
     'python',
+    context.variablesByName,
     context.dataFrameName,
   )
 
@@ -439,9 +463,8 @@ function renderConsistencyCheck(
   step: CleaningStep,
   context: RenderContext,
 ): string {
-  const variables = findStepVariables(step, context.variablesByName)
   const lines = [renderPythonStepComment(step, context.commentLanguage)]
-  const condition = conditionParameter(step)
+  const resolved = stepCondition(step, context.variablesByName)
   const partialMessage =
     'Python consistency checks are rendered only when the Cleaning Plan supplies a simple flag condition.'
 
@@ -450,17 +473,26 @@ function renderConsistencyCheck(
     pythonComment(rendererWarning(context.commentLanguage, partialMessage)),
   )
 
-  if (!condition) {
+  if (resolved.status === 'none') {
     const message = `Consistency check "${step.id}" has no condition; no executable flag was generated.`
     context.warnings.push(message)
     lines.push(pythonComment(rendererWarning(context.commentLanguage, message)))
     return lines.join('\n')
   }
 
-  const translatedCondition = translateConditionExpression(
-    condition,
-    variables,
+  if (resolved.status === 'requires_adaptation') {
+    lines.push(
+      ...renderAdaptationNote(context, step.id, resolved, pythonComment),
+    )
+    return lines.join('\n')
+  }
+
+  const condition = resolved.text
+
+  const translatedCondition = translateCondition(
+    resolved.condition,
     'python',
+    context.variablesByName,
     context.dataFrameName,
   )
 
@@ -573,6 +605,15 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
   ).filter((variable) => {
     if (isIdentifierVariable(variable)) {
       const message = `Identifier variable "${variable.name}" was excluded from imputation.`
+      context.warnings.push(`Step "${step.id}": ${message}`)
+      lines.push(
+        pythonComment(rendererWarning(context.commentLanguage, message)),
+      )
+      return false
+    }
+
+    if (isDesignVariable(variable)) {
+      const message = `Design variable "${variable.name}" was excluded from imputation.`
       context.warnings.push(`Step "${step.id}": ${message}`)
       lines.push(
         pythonComment(rendererWarning(context.commentLanguage, message)),

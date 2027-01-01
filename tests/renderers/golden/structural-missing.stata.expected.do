@@ -133,7 +133,7 @@ label variable flag_wage_income_skip_pattern "Flag: wage_income present outside 
 * -----------------------------------------------------------------------------
 * WARNING: Stata skip-pattern checks use simple applicability conditions and only flag possible routing violations.
 * Applicable when: (age >= 6) && (age <= 24)
-generate byte flag_school_attendance_skip_pattern = !((age >= 6) && (age <= 24)) & !missing(school_attendance)
+generate byte flag_school_attendance_skip_pattern = !((age >= 6) & (age <= 24)) & !missing(school_attendance)
 label variable flag_school_attendance_skip_pattern "Flag: school_attendance present outside skip pattern"
 
 * -----------------------------------------------------------------------------

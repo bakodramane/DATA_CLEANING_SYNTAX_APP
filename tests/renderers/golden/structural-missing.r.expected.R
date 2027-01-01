@@ -173,7 +173,7 @@ data <- data %>%
 # Applicable when: (age >= 6) && (age <= 24)
 data <- data %>%
   mutate(
-    flag_school_attendance_skip_pattern = if_else(!((data$age >= 6)  &  (data$age <= 24)) & !is.na(school_attendance), 1L, 0L)
+    flag_school_attendance_skip_pattern = if_else(!((data$age >= 6) & (data$age <= 24)) & !is.na(school_attendance), 1L, 0L)
   )
 
 # -----------------------------------------------------------------------------

@@ -164,7 +164,7 @@ EXECUTE.
 * Applicable when: (age >= 6) && (age <= 24).
 NUMERIC flag_school_attendance_skip_pattern (F1.0).
 COMPUTE flag_school_attendance_skip_pattern = 0.
-IF (NOT ((age >= 6)  AND  (age <= 24)) AND NOT MISSING(school_attendance)) flag_school_attendance_skip_pattern = 1.
+IF (NOT ((age >= 6) AND (age <= 24)) AND NOT MISSING(school_attendance)) flag_school_attendance_skip_pattern = 1.
 VARIABLE LABELS flag_school_attendance_skip_pattern "Flag: school_attendance present outside skip pattern".
 EXECUTE.
 

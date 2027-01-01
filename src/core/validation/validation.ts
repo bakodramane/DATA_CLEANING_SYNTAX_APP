@@ -1,7 +1,12 @@
 import type { CleaningPlan, CleaningStep } from '../cleaning-plan'
+import {
+  conditionProblemMessage,
+  conditionVariables,
+  stepCondition,
+} from '../conditions'
 import { isCleaningStepType } from '../cleaning-plan'
 import type { SurveyVariable, VariableType } from '../models'
-import { isVariableType } from '../models'
+import { isDesignVariable, isVariableType } from '../models'
 
 export const VALIDATION_ISSUE_CODES = [
   'invalid_variable_name',
@@ -10,6 +15,9 @@ export const VALIDATION_ISSUE_CODES = [
   'invalid_cleaning_step',
   'missing_step_variable',
   'identifier_imputation',
+  'design_variable_imputation',
+  'condition_requires_adaptation',
+  'undeclared_missing_codes',
   'invalid_outlier_method_for_type',
   'structural_missing_imputation',
 ] as const
@@ -103,6 +111,8 @@ export function validateCleaningPlan(plan: CleaningPlan): ValidationResult {
     ...validateDuplicateVariableNames(plan.variables),
     ...validateSupportedVariableTypes(plan.variables),
     ...validateCleaningSteps(plan),
+    ...validateConditions(plan),
+    ...validateMissingDeclarations(plan),
   ]
 
   return toValidationResult(issues)
@@ -178,6 +188,23 @@ function validateCleaningSteps(plan: CleaningPlan): ValidationIssue[] {
       }
     })
 
+    const predictors = step.parameters?.predictorVariables
+    const names: unknown[] = Array.isArray(predictors) ? predictors : []
+
+    names.forEach((name) => {
+      if (
+        typeof name !== 'string' ||
+        !variablesByName.has(normalizeVariableName(name))
+      ) {
+        issues.push({
+          code: 'missing_step_variable',
+          severity: 'error',
+          message: `Cleaning step "${step.id}" references variable "${String(name)}", but it is not present in the plan.`,
+          path: `${path}.parameters.predictorVariables`,
+        })
+      }
+    })
+
     issues.push(
       ...validateIdentifierImputation(
         step,
@@ -185,6 +212,9 @@ function validateCleaningSteps(plan: CleaningPlan): ValidationIssue[] {
         variablesByName,
         path,
       ),
+    )
+    issues.push(
+      ...validateDesignImputation(step, stepVariables, variablesByName, path),
     )
     issues.push(
       ...validateOutlierMethod(step, stepVariables, variablesByName, path),
@@ -224,6 +254,147 @@ function validateIdentifierImputation(
       } satisfies ValidationIssue,
     ]
   })
+}
+
+function validateDesignImputation(
+  step: CleaningStep,
+  stepVariables: string[],
+  variablesByName: Map<string, SurveyVariable>,
+  path: string,
+): ValidationIssue[] {
+  if (step.type !== 'imputation') {
+    return []
+  }
+
+  return stepVariables.flatMap((variableName) => {
+    const variable = variablesByName.get(normalizeVariableName(variableName))
+
+    if (!variable || !isDesignVariable(variable)) {
+      return []
+    }
+
+    return [
+      {
+        code: 'design_variable_imputation',
+        severity: 'error',
+        message: `Cleaning step "${step.id}" requests imputation for design variable "${variable.name}". Weights, strata and sampling units must not be imputed.`,
+        path: `${path}.variables`,
+      } satisfies ValidationIssue,
+    ]
+  })
+}
+
+function validateConditions(plan: CleaningPlan): ValidationIssue[] {
+  const variables = new Map(
+    plan.variables.map((variable) => [variable.name, variable]),
+  )
+
+  return plan.steps.flatMap((step, index) => {
+    if (!Array.isArray(step.variables)) {
+      return []
+    }
+
+    const result = stepCondition(step, variables)
+
+    return result.status === 'requires_adaptation'
+      ? [
+          {
+            code: 'condition_requires_adaptation',
+            severity: 'warning',
+            message: conditionProblemMessage(step.id, result.problem),
+            path: `steps[${index}]`,
+          } satisfies ValidationIssue,
+        ]
+      : []
+  })
+}
+
+const READING_STEP_TYPES = new Set([
+  'range_check',
+  'domain_check',
+  'structural_missing_check',
+  'skip_pattern_check',
+  'consistency_check',
+  'duplicate_id_check',
+  'outlier_flag',
+  'outlier_treatment',
+  'missingness_diagnosis',
+  'imputation',
+])
+
+// A declared code that has not yet been declared is read as an ordinary value.
+function validateMissingDeclarations(plan: CleaningPlan): ValidationIssue[] {
+  const variables = new Map(
+    plan.variables.map((variable) => [variable.name, variable]),
+  )
+  const declared = new Set<string>()
+  const reported = new Set<string>()
+
+  return plan.steps.flatMap((step, index) => {
+    if (!Array.isArray(step.variables)) {
+      return []
+    }
+
+    if (step.type === 'missing_value_declaration') {
+      step.variables.forEach((name) => declared.add(name))
+      return []
+    }
+
+    if (!READING_STEP_TYPES.has(step.type)) {
+      return []
+    }
+
+    return readVariables(step, variables).flatMap((name) => {
+      if (
+        declared.has(name) ||
+        reported.has(name) ||
+        !variables.get(name)?.declaredMissingCodes?.length
+      ) {
+        return []
+      }
+
+      reported.add(name)
+
+      return [
+        {
+          code: 'undeclared_missing_codes',
+          severity: 'warning',
+          message: `Cleaning step "${step.id}" reads variable "${name}" before its missing codes are declared.`,
+          path: `steps[${index}]`,
+        } satisfies ValidationIssue,
+      ]
+    })
+  })
+}
+
+function readVariables(
+  step: CleaningStep,
+  variables: Map<string, SurveyVariable>,
+): string[] {
+  const names = [...getStepVariables(step)]
+  const result = stepCondition(step, variables)
+
+  if (result.status === 'executable') {
+    names.push(...conditionVariables(result.condition))
+  }
+
+  if (step.type === 'imputation') {
+    const predictors = toStringArray(step.parameters.predictorVariables)
+    names.push(
+      ...(predictors.length > 0
+        ? predictors
+        : [...variables.values()]
+            .filter(
+              (variable) =>
+                !['identifier', 'psu', 'stratum', 'metadata'].includes(
+                  variable.role,
+                ),
+            )
+            .map((variable) => variable.name)),
+    )
+  }
+
+  return [...new Set(names)]
 }
 
 function validateOutlierMethod(

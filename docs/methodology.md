@@ -101,6 +101,29 @@ Consistency checks compare related variables, such as dates that should follow a
 known order. The first release documents some consistency rule types as planned
 or unsupported when the required relationship is not fully defined by metadata.
 
+## Supported Conditions
+
+Skip patterns, structural rules and consistency checks are written as text. A
+skip pattern states when the question applies; a consistency condition states
+what to flag. The whole text must be a supported condition:
+
+- a variable compared with a value or another variable: `==` (or `=`), `!=` (or
+  `<>`), `<`, `<=`, `>`, `>=`;
+- membership: `age in 1..4` (inclusive range), `sex in (1, 2)`, `not in`;
+- missing tests: `crop missing`, `crop not missing`, `missing(crop)`;
+- `and` (`&`, `&&`), `or` (`|`, `||`), `not (...)` (`!(...)`) and brackets.
+  `and` binds before `or`.
+
+Variable names are case-sensitive. Text values are quoted.
+
+Any other text, an unknown variable, a comparison that does not fit a variable's
+type, a test of a declared missing code, or several different conditions for one
+variable gives no check. The script holds a comment with the original text, the
+plan shows a warning, and the step counts as **requires adaptation**. Dates and
+times support missing tests only. The translation does not yet make flags missing
+when a condition cannot be assessed; languages differ there (see
+`docs/semantics.md`).
+
 ## Duplicate Identifier Checks
 
 Identifiers support record linkage, deduplication, and audit trails. Duplicate

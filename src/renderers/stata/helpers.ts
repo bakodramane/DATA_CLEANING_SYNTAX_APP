@@ -10,16 +10,22 @@ import {
   rendererReviewRequirement,
   rendererStepRationale,
   rendererWarning,
+  sanitizeCommentText,
   type LanguageCode,
 } from '../../i18n'
 import { formatGeneratedAt, makeScriptFilename } from '../helpers'
+
+function sanitizeSingleLine(value: string): string {
+  // eslint-disable-next-line no-control-regex
+  return value.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ')
+}
 
 export function makeStataFilename(plan: CleaningPlan): string {
   return makeScriptFilename(plan, 'stata14-cleaning-script', 'do')
 }
 
 export function quoteStataString(value: string): string {
-  return `"${value.replace(/"/g, "'")}"`
+  return `"${sanitizeSingleLine(value).replace(/["`]/g, "'")}"`
 }
 
 export function formatStataValue(value: VariableValue): string {
@@ -35,7 +41,7 @@ export function formatStataValue(value: VariableValue): string {
     return value ? '1' : '0'
   }
 
-  return value === null ? '.' : String(value)
+  return Number.isFinite(value) ? String(value) : '.'
 }
 
 export function formatStataList(values: VariableValue[]): string {
@@ -58,7 +64,7 @@ export function renderStataTitleBlock(
   const assumptions =
     plan.metadata.assumptions.length > 0
       ? plan.metadata.assumptions.map((assumption) =>
-          stataComment(`- ${assumption}`),
+          stataComment(`- ${sanitizeCommentText(assumption)}`),
         )
       : [stataComment(`- ${rendererComment(language, 'title.noAssumptions')}`)]
 
