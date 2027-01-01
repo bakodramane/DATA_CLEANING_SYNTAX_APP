@@ -4,7 +4,7 @@
 
 - Branch: `wp0-baseline`
 - Date: 1 January 2027
-- State: complete, awaiting owner acceptance
+- State: accepted by the owner, 1 January 2027
 - Outputs: `docs/baseline.md`, `docs/semantics.md`. No product code, golden file or dependency change.
 - F1-F6 and F8-F12 reproduced; F7 partly (R flags blank text identifiers under default `read.csv`).
 - Not run: SPSS, Stata. PSPP results are an early warning only.
@@ -16,27 +16,31 @@
 - Process: evidence only in WP0, so no failing tests were added to the suite.
 - `CHANGELOG.md` unchanged: it has only release headings, no "Unreleased" convention.
 
-## Open NEEDS_STATISTICAL_REVIEW (options in `docs/semantics.md`, section 5)
+Confirmed by the owner (1 January 2027), options listed in `docs/semantics.md`, section 5:
 
-- U1 compound condition settled by known parts
-- U2 skip and structural checks with a blank target
-- U3 missingness indicators
-- U4 partly blank composite keys
-- U5 outlier limits not calculable, or zero spread
-- U6 declared codes in condition variables
-- U7 telling structural skips from other missingness
-- U8 declared codes in a target that should be skipped
-- U9 conditions that test a declared code
-- U10 empty or space-only text
-- U11 two range rules writing one flag
+- U1 C: a certain breach is 1; never 0 from incomplete input; otherwise missing.
+- U2 A: blank target is 0 when the condition is known, missing when it is not.
+- U3 A: missingness indicators are always 0 or 1, outside the flag rule and breach totals.
+- U4 A: partly blank composite key gives a missing duplicate flag and a missing-identifier flag.
+- U5 A: outlier limits not calculable or zero spread give a missing flag, with a note.
+- U6 A: declared codes in a condition variable are unknown, so the flag is missing.
+- U7 A: one missing flag; "not applicable" counted only where the plan has a validated condition.
+- U8 A: a declared code in a target that should be skipped is no substantive answer (0).
+- U9 A: conditions that test a declared code are not generated; a review note is raised.
+- U10 A: empty or space-only strings are missing in all four languages.
+- U11 A: one range flag per variable using dictionary limits; heuristic minimum only if none given.
 
-## Recommended additions to WP1 (owner to agree)
+## Agreed as part of WP1
 
 - N1: two range rules write the same flag. SPSS and Stata scripts fail; R and Python lose breaches
   when the dictionary minimum is not 0.
 - N2: Python skip-pattern lines use bare variable names (NameError).
 - N3: a condition can run before its variable's missing codes are declared.
 - N4: more than three declared codes break the SPSS syntax.
+
+## Open NEEDS_STATISTICAL_REVIEW
+
+- U5: minimum number of observations for outlier limits. The owner was asked and gave no number.
 
 ## Next
 

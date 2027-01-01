@@ -4,9 +4,10 @@ Date: 1 January 2027. Describes app v0.9.0 (commit `2b5fedd`). All data used was
 
 Three kinds of statement are kept apart:
 
-- **Confirmed** by the owner: section 1 only.
+- **Confirmed** by the owner on 1 January 2027: the rule in section 1, and the recommended option
+  for each of U1 to U11 in section 5.
 - **Today**: what the generated scripts do now.
-- **Proposed**: section 5, marked NEEDS_STATISTICAL_REVIEW. None of it is decided.
+- **Open**: the minimum number of observations under U5, marked NEEDS_STATISTICAL_REVIEW.
 
 Evidence marks: **executed** means run in R 4.3.3, Python (pandas 3.0.5) or GNU PSPP 2.0.0;
 **inferred** means reasoned from the generated text and documented behaviour. No Stata or SPSS was
@@ -110,11 +111,11 @@ Both flag a value that is present when it should not be. In the test, both gave 
 
 | Case                                        | R   | Python | PSPP | Stata | Under the rule   |
 | ------------------------------------------- | --- | ------ | ---- | ----- | ---------------- |
-| Target blank, routed past (structural skip) | 0   | 0      | 0    | 0     | Open (U2)        |
-| Target blank or code, condition true/false  | 0   | 0      | 0    | 0     | Open (U2, U8)    |
+| Target blank, routed past (structural skip) | 0   | 0      | 0    | 0     | 0 (U2)           |
+| Target blank or code, condition true/false  | 0   | 0      | 0    | 0     | 0 (U2, U8)       |
 | Condition variable blank, target present    | NA  | 1      | 0    | 1     | Missing          |
 | Condition variable code, target present     | NA  | 1      | 0    | 1     | Missing (see U6) |
-| Condition variable and target both blank    | 0   | 0      | 0    | 0     | Open (U2)        |
+| Condition variable and target both blank    | 0   | 0      | 0    | 0     | Missing (U2)     |
 
 The Python result depends on the operator: `==` on `NaN` is false and `!=` is true. Only a
 structural rule or a skip pattern held in the metadata creates these steps; CSV import supplies skip
@@ -128,7 +129,7 @@ Condition `sales > 0 and production <= 0` (breach when true).
 | --------------------------------------- | --- | ----------------------- | ---- | ----- | -------------- |
 | `sales` missing, `production` 0         | NA  | 0                       | 0    | 1     | Missing        |
 | `sales` 100, `production` missing       | NA  | 0                       | 0    | 0     | Missing        |
-| `sales` 0, `production` missing         | 0   | 0                       | 0    | 0     | Open (U1)      |
+| `sales` 0, `production` missing         | 0   | 0                       | 0    | 0     | Missing (U1)   |
 | Both missing (includes structural skip) | NA  | 0                       | 0    | 0     | Missing        |
 
 A declared code behaves as system missing once declared (inferred). As generated today, this Python
@@ -136,25 +137,25 @@ line does not run at all (baseline F2), and Stata uses `&&` (F5).
 
 ### 3.5 Duplicate identifier check
 
-| Case                         | R                             | Python | PSPP                | Stata (`h` is first key part) | Under the rule                              |
-| ---------------------------- | ----------------------------- | ------ | ------------------- | ----------------------------- | ------------------------------------------- |
-| Blank number, repeated       | 0                             | 0      | 1                   | copies minus 1                | Missing, and reported as missing identifier |
-| Blank text, repeated         | 0 if read as NA; 1 by default | 0      | 1                   | copies minus 1                | Same                                        |
-| Composite, second part blank | 0                             | 0      | 1                   | 1                             | Open (U4)                                   |
-| Composite, all parts blank   | 0                             | 0      | 0 (single such row) | copies minus 1                | Same as blank                               |
+| Case                         | R                             | Python | PSPP                | Stata (`h` is first key part) | Under the rule                                   |
+| ---------------------------- | ----------------------------- | ------ | ------------------- | ----------------------------- | ------------------------------------------------ |
+| Blank number, repeated       | 0                             | 0      | 1                   | copies minus 1                | Missing, and reported as missing identifier      |
+| Blank text, repeated         | 0 if read as NA; 1 by default | 0      | 1                   | copies minus 1                | Same                                             |
+| Composite, second part blank | 0                             | 0      | 1                   | 1                             | Missing, and reported as missing identifier (U4) |
+| Composite, all parts blank   | 0                             | 0      | 0 (single such row) | copies minus 1                | Same as blank                                    |
 
 A declared code in an identifier becomes blank in R, Python and Stata, but stays a matching value in
 SPSS (inferred). Structural skip does not normally apply to identifiers.
 
 ### 3.6 Outlier flags
 
-| Case                      | R   | Python | PSPP/SPSS | Stata | Under the rule   |
-| ------------------------- | --- | ------ | --------- | ----- | ---------------- |
-| Code                      | 0   | 0      | 0         | 0     | Missing          |
-| System missing            | 0   | 0      | 0         | 0     | Missing          |
-| Structural skip           | 0   | 0      | 0         | 0     | Missing (see U7) |
-| All values missing        | 0   | 0      | 0         | 0     | Missing          |
-| Constant column (MAD = 0) | 0   | 0      | 0         | 0     | Open (U5)        |
+| Case                      | R   | Python | PSPP/SPSS | Stata | Under the rule            |
+| ------------------------- | --- | ------ | --------- | ----- | ------------------------- |
+| Code                      | 0   | 0      | 0         | 0     | Missing                   |
+| System missing            | 0   | 0      | 0         | 0     | Missing                   |
+| Structural skip           | 0   | 0      | 0         | 0     | Missing (see U7)          |
+| All values missing        | 0   | 0      | 0         | 0     | Missing                   |
+| Constant column (MAD = 0) | 0   | 0      | 0         | 0     | Missing, with a note (U5) |
 
 - SPSS syntax computes no limits: the flag is a template set to 0 (baseline F8), so the PSPP/SPSS
   column comes from the generated text.
@@ -167,8 +168,8 @@ SPSS (inferred). Structural skip does not normally apply to identifiers.
 
 | Case                         | R   | Python | PSPP | Stata | Under the rule |
 | ---------------------------- | --- | ------ | ---- | ----- | -------------- |
-| Code, system missing or skip | 1   | 1      | 1    | 1     | Open (U3)      |
-| Value present                | 0   | 0      | 0    | 0     | Open (U3)      |
+| Code, system missing or skip | 1   | 1      | 1    | 1     | 1 (U3)         |
+| Value present                | 0   | 0      | 0    | 0     | 0 (U3)         |
 
 R creates indicators only when `createIndicators` is set (off by default); the other three always do.
 The executed R run had it switched on.
@@ -205,23 +206,25 @@ Safe forms: always test for 1, and take the denominator from assessed records on
 
 Note for WP1: today Python builds flags with `np.where(..., 1, 0)`, which cannot give a missing flag.
 
-## 5. Where the rule is unclear
+## 5. Decisions on unclear cases
 
-All items are **NEEDS_STATISTICAL_REVIEW**. The recommendations are proposals.
+The owner confirmed the recommended option for each of U1 to U11 on 1 January 2027. The other
+options are kept for the record. One point is still open and **NEEDS_STATISTICAL_REVIEW**: the
+minimum number of observations for outlier limits (U5). The owner was asked and gave no number.
 
-| Id  | Check types and question                                                                                                    | Options                                                                                                                                                                  | Recommendation and effect on counts                                                                                                                                       |
-| --- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| U1  | Consistency, skip, structural: a compound condition already settled by its known parts (false AND missing; true OR missing) | A: any missing input gives missing. B: settle when logic allows (0 or 1). C: allow a certain breach (1), but never a pass (0) from incomplete input                      | **C**. No certain breach is lost and no record passes on partial data; fewer passes, more not assessed. Stata and Python need explicit code for any option                |
-| U2  | Skip, structural: target blank (the expected result of a skip)                                                              | A: 0 when the condition is known, missing when it is not. B: always missing. C: 0 even when the condition is unknown                                                     | **A**. Correct skips count as passes; records with unknown routing leave the denominator. The check does not test "blank although required"; say so in the script header  |
-| U3  | Missingness indicator                                                                                                       | A: always 0 or 1, outside the flag rule and breach totals. B: apply the rule                                                                                             | **A**. It is a measurement, always assessable; breach counts are unchanged                                                                                                |
-| U4  | Duplicate: composite key partly blank                                                                                       | A: duplicate flag missing, plus a separate missing-identifier flag. B: treat blank as a value                                                                            | **A**. Partly blank records leave the duplicate count and are counted as missing identifiers; possible duplicates among them are not reported                             |
-| U5  | Outlier: limits cannot be calculated, or spread (MAD or IQR) is zero                                                        | A: flag missing for the variable, with a note. B: 0. C: fall back to another method                                                                                      | **A**. The variable shows as not assessed, not as "no outliers". Today zero IQR would flag every differing value (inferred). Also decide a minimum number of observations |
-| U6  | Declared codes (refused, don't know) in a condition variable                                                                | A: unknown, so flag missing. B: a known answer, so `== 1` is false                                                                                                       | **A**. More records are not assessed; no breach rests on a refusal                                                                                                        |
-| U7  | All checks: should a structural skip be distinguishable from other missingness                                              | A: one missing flag; count "not applicable" separately only where the plan has a validated condition. B: a separate reason variable for every flag. C: never distinguish | **A**. Denominators are the same either way; only the explanation of excluded records differs                                                                             |
-| U8  | Skip, structural: target holds a declared code (for example -77 "not applicable")                                           | A: treat as no substantive answer (0). B: treat as present (possible breach). C: missing                                                                                 | **A**, which is today's result when declaration runs first. A "don't know" recorded on a question that should have been skipped is not reported; B would report it        |
-| U9  | Conditions that test a declared code, such as `crop == 99` where 99 is declared missing                                     | A: do not generate; raise a review note. B: evaluate against the raw code before declaration                                                                             | **A**. The check is counted as "requires adaptation" instead of silently never matching                                                                                   |
-| U10 | Text checks and identifiers: are empty or space-only strings missing                                                        | A: yes, in all four languages. B: only true system missing                                                                                                               | **A**. Blanks count as missing identifiers rather than duplicates, whatever the import options                                                                            |
-| U11 | Range: two rules write the same flag with different limits (baseline N1)                                                    | A: one flag per variable using the dictionary limits; heuristic minimum only when none is given. B: one flag per rule                                                    | **A**. Each record is counted once against the documented range                                                                                                           |
+| Id  | Check types and question                                                                                                    | Options                                                                                                                                                                  | Confirmed option and effect on counts                                                                                                                                                       |
+| --- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| U1  | Consistency, skip, structural: a compound condition already settled by its known parts (false AND missing; true OR missing) | A: any missing input gives missing. B: settle when logic allows (0 or 1). C: allow a certain breach (1), but never a pass (0) from incomplete input                      | **C**. No certain breach is lost and no record passes on partial data; fewer passes, more not assessed. Stata and Python need explicit code for any option                                  |
+| U2  | Skip, structural: target blank (the expected result of a skip)                                                              | A: 0 when the condition is known, missing when it is not. B: always missing. C: 0 even when the condition is unknown                                                     | **A**. Correct skips count as passes; records with unknown routing leave the denominator. The check does not test "blank although required"; say so in the script header                    |
+| U3  | Missingness indicator                                                                                                       | A: always 0 or 1, outside the flag rule and breach totals. B: apply the rule                                                                                             | **A**. It is a measurement, always assessable; breach counts are unchanged                                                                                                                  |
+| U4  | Duplicate: composite key partly blank                                                                                       | A: duplicate flag missing, plus a separate missing-identifier flag. B: treat blank as a value                                                                            | **A**. Partly blank records leave the duplicate count and are counted as missing identifiers; possible duplicates among them are not reported                                               |
+| U5  | Outlier: limits cannot be calculated, or spread (MAD or IQR) is zero                                                        | A: flag missing for the variable, with a note. B: 0. C: fall back to another method                                                                                      | **A**. The variable shows as not assessed, not as "no outliers". Today zero IQR would flag every differing value (inferred). Minimum number of observations: open, NEEDS_STATISTICAL_REVIEW |
+| U6  | Declared codes (refused, don't know) in a condition variable                                                                | A: unknown, so flag missing. B: a known answer, so `== 1` is false                                                                                                       | **A**. More records are not assessed; no breach rests on a refusal                                                                                                                          |
+| U7  | All checks: should a structural skip be distinguishable from other missingness                                              | A: one missing flag; count "not applicable" separately only where the plan has a validated condition. B: a separate reason variable for every flag. C: never distinguish | **A**. Denominators are the same either way; only the explanation of excluded records differs                                                                                               |
+| U8  | Skip, structural: target holds a declared code (for example -77 "not applicable")                                           | A: treat as no substantive answer (0). B: treat as present (possible breach). C: missing                                                                                 | **A**, which is today's result when declaration runs first. A "don't know" recorded on a question that should have been skipped is not reported; B would report it                          |
+| U9  | Conditions that test a declared code, such as `crop == 99` where 99 is declared missing                                     | A: do not generate; raise a review note. B: evaluate against the raw code before declaration                                                                             | **A**. The check is counted as "requires adaptation" instead of silently never matching                                                                                                     |
+| U10 | Text checks and identifiers: are empty or space-only strings missing                                                        | A: yes, in all four languages. B: only true system missing                                                                                                               | **A**. Blanks count as missing identifiers rather than duplicates, whatever the import options                                                                                              |
+| U11 | Range: two rules write the same flag with different limits (baseline N1)                                                    | A: one flag per variable using the dictionary limits; heuristic minimum only when none is given. B: one flag per rule                                                    | **A**. Each record is counted once against the documented range                                                                                                                             |
 
 Two points need a fix rather than a decision, whatever is chosen above: the declaration step must run
 before every check that reads the variable (section 2), and SPSS needs another form for more than
