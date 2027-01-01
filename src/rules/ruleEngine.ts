@@ -1,3 +1,4 @@
+import { stepRuleIds } from '../core'
 import type {
   CleaningPlan,
   CleaningStep,
@@ -35,11 +36,7 @@ export function createDefaultCleaningPlanFromVariables(
     ...context,
     rules,
   })
-  const usedRuleIds = new Set(
-    steps
-      .map((step) => step.parameters.ruleId)
-      .filter((ruleId): ruleId is string => typeof ruleId === 'string'),
-  )
+  const usedRuleIds = new Set(steps.flatMap(stepRuleIds))
   const usedRules = rules.filter((rule) => usedRuleIds.has(rule.id))
   const citationKeys = unique(steps.flatMap((step) => step.citationKeys))
   const blockedReasons = unique(

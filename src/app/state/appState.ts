@@ -1,6 +1,7 @@
 import {
   DEFAULT_ACTIONS,
   TARGET_LANGUAGES,
+  stepRuleIds,
   VARIABLE_ROLES,
   VARIABLE_TYPES,
   validateCleaningPlan,
@@ -249,11 +250,7 @@ export function createCleaningPlanFromSelectedRules(
   )
   const steps = declarationsFirst(dedupeSteps([...variableSteps, ...planSteps]))
   const citationKeys = unique(steps.flatMap((step) => step.citationKeys))
-  const usedRuleIds = new Set(
-    steps
-      .map((step) => step.parameters.ruleId)
-      .filter((ruleId): ruleId is string => typeof ruleId === 'string'),
-  )
+  const usedRuleIds = new Set(steps.flatMap(stepRuleIds))
   const usedRules = rules.filter((rule) => usedRuleIds.has(rule.id))
 
   return {
@@ -616,11 +613,7 @@ function buildSelectedRuleLines(
   }
 
   const rulesById = new Map(loadDefaultRules().map((rule) => [rule.id, rule]))
-  const ruleIds = unique(
-    plan.steps
-      .map((step) => step.parameters.ruleId)
-      .filter((ruleId): ruleId is string => typeof ruleId === 'string'),
-  )
+  const ruleIds = unique(plan.steps.flatMap(stepRuleIds))
 
   return ruleIds.map((ruleId) => {
     const rule = rulesById.get(ruleId)
@@ -634,15 +627,15 @@ function translateStepWarning(
   step: CleaningStep,
   warning: { code: string; message: string },
 ): string {
-  const ruleId = step.parameters.ruleId
-
-  return typeof ruleId === 'string'
-    ? translateWithFallback(
+  return stepRuleIds(step).reduce(
+    (text, ruleId) =>
+      translateWithFallback(
         language,
         `rule.${ruleId}.warning.${warning.code}`,
-        warning.message,
-      )
-    : warning.message
+        text,
+      ),
+    warning.message,
+  )
 }
 
 function slugify(value: string): string {

@@ -35,8 +35,20 @@ function combineRangeChecks(steps: CleaningStep[]): CleaningStep[] {
     parameters: {
       ...kept.parameters,
       combinedRuleIds: ranges.map((step) => String(step.parameters.ruleId)),
+      combinedRationales: ranges.map((step) => step.rationale),
     },
+    rationale: [...new Set(ranges.map((step) => step.rationale))].join(' '),
     citationKeys: [...new Set(ranges.flatMap((step) => step.citationKeys))],
+  }
+
+  const warnings = ranges.flatMap((step) =>
+    Array.isArray(step.parameters.ruleWarnings)
+      ? step.parameters.ruleWarnings
+      : [],
+  )
+
+  if (warnings.length > 0) {
+    combined.parameters.ruleWarnings = warnings
   }
 
   ranges.forEach((step) => {

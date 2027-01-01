@@ -1,3 +1,4 @@
+import { stepRuleIds } from '../core'
 import type { CleaningStep } from '../core'
 import type { BlockedRule, CleaningRule, RuleWarning } from '../rules'
 import { translate, translateWithFallback, type LanguageCode } from './index'
@@ -62,24 +63,34 @@ export function translateStepRationale(
   language: LanguageCode,
   step: CleaningStep,
 ): string {
-  const ruleId = step.parameters.ruleId
-  const fallbackRationale = stripWarningSuffix(step.rationale)
-  const rationale =
-    typeof ruleId === 'string'
-      ? translateWithFallback(
-          language,
-          `rule.${ruleId}.rationale`,
-          fallbackRationale,
-        )
-      : fallbackRationale
+  const ruleIds = stepRuleIds(step)
+  const { combinedRationales } = step.parameters
+  const parts =
+    ruleIds.length > 1 && Array.isArray(combinedRationales)
+      ? ruleIds.map((id, index) => [id, String(combinedRationales[index])])
+      : [[ruleIds[0], step.rationale]]
+  const rationale = [
+    ...new Set(
+      parts.map(([id, text]) => {
+        const fallback = stripWarningSuffix(text)
+
+        return id
+          ? translateWithFallback(language, `rule.${id}.rationale`, fallback)
+          : fallback
+      }),
+    ),
+  ].join(' ')
+  // A warning is translated under whichever of the step's rules defines it.
   const warnings = ruleWarningsFromStep(step).map((warning) =>
-    typeof ruleId === 'string'
-      ? translateWithFallback(
+    ruleIds.reduce(
+      (text, id) =>
+        translateWithFallback(
           language,
-          `rule.${ruleId}.warning.${warning.code}`,
-          warning.message,
-        )
-      : warning.message,
+          `rule.${id}.warning.${warning.code}`,
+          text,
+        ),
+      warning.message,
+    ),
   )
 
   if (warnings.length === 0) {

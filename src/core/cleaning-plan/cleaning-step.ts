@@ -57,3 +57,11 @@ export interface CleaningStep {
 export function isCleaningStepType(value: unknown): value is CleaningStepType {
   return CLEANING_STEP_TYPES.includes(value as CleaningStepType)
 }
+
+/** The rules a step stands for: several when rules were combined into one. */
+export function stepRuleIds(step: CleaningStep): string[] {
+  const { combinedRuleIds, ruleId } = step.parameters
+  const ids = Array.isArray(combinedRuleIds) ? combinedRuleIds : [ruleId]
+
+  return ids.filter((id): id is string => typeof id === 'string')
+}
