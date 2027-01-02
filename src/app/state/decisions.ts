@@ -34,6 +34,7 @@ import {
   emptyRecord,
   recordChecks,
   resolveRules,
+  withRecordKey,
 } from './recordChecks'
 import type {
   ConsistencyRule,
@@ -416,8 +417,10 @@ export interface RuleSelection {
 export function deriveRuleSelection({
   variables,
   overrides,
-  context,
+  record,
+  context: given,
 }: SelectionInput): RuleSelection {
+  const context = record ? withRecordKey(given, { record, variables }) : given
   const ruleLibrary = context.rules ?? loadDefaultRules()
   const overridesNotInEffect: OverrideNotInEffect[] = []
 
@@ -562,7 +565,16 @@ export function compareSelections(
       .filter((ruleId) => !has.has(ruleId))
       .map((ruleId) => ({
         ...change(next ?? item, ruleId),
-        reason: lostReason(next, ruleById.get(ruleId)!, after.context),
+        reason: lostReason(
+          next,
+          ruleById.get(ruleId)!,
+          after.record
+            ? withRecordKey(after.context, {
+                record: after.record,
+                variables: after.variables,
+              })
+            : after.context,
+        ),
       }))
   })
 

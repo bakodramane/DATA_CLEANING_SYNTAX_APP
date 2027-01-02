@@ -67,7 +67,7 @@ export interface ScriptCoverage {
   unusableNames: string[]
   /**
    * Why no duplicate records are looked for, so that this never reads as none
-   * found. Absent for plans made before 0.10, which record no key.
+   * found. Absent for a plan that records no key, as earlier versions made.
    */
   duplicatesNotChecked?: Exclude<DuplicateCheckState, 'included'> | 'no_step'
 }

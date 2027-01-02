@@ -219,6 +219,18 @@ function getImputationBlock(
   }
 
   if (
+    context.recordKey?.includes(variable.name) &&
+    context.userOverrides?.allowIdentifierImputation !== true
+  ) {
+    return block(
+      variable,
+      rule,
+      'record_key_imputation',
+      'Variables of the record key should not be imputed, because changing them can change which record is which.',
+    )
+  }
+
+  if (
     hasStructuralMissingness(variable) &&
     context.userOverrides?.allowStructuralImputation !== true
   ) {

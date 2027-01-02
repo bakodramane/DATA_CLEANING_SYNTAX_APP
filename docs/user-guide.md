@@ -170,7 +170,8 @@ On the Variables step, say what one record is (a household, a person, a plot or 
 name) and add the variables that identify it, for example `household_id` and then `person_id`.
 Duplicate records are checked on this key only. Without a key there is no duplicate check, and the
 app and every script say so. If a key variable is removed, or a dictionary is imported again, choose
-the key again or confirm the one shown.
+the key again or confirm the one shown. Variables of the key are never imputed, and a decision to
+impute one is listed as not in effect until it leaves the key.
 
 ### 11. Correct Variable Types And Roles
 

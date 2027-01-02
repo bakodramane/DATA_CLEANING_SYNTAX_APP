@@ -595,6 +595,13 @@ function translateFrenchDynamicWarning(message: string): string {
     return `La variable d'identification "${identifierExcluded[1]}" a été exclue de l'imputation.`
   }
 
+  const keyExcluded = message.match(
+    /^Record key variable "([^"]+)" was excluded from imputation\.$/,
+  )
+  if (keyExcluded) {
+    return `La variable de la clé d’identification "${keyExcluded[1]}" a été exclue de l’imputation.`
+  }
+
   const categoricalMice = message.match(
     /^Categorical variable "([^"]+)" uses a mice categorical method; review category prevalence and model fit before production use\.$/,
   )

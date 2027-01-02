@@ -109,6 +109,8 @@ export interface RuleEngineContext {
   targetLanguages?: TargetLanguage[]
   strictnessLevel?: RuleStrictnessLevel
   imputationAllowed?: boolean
+  /** Names of the record key's variables, which are protected like identifiers. */
+  recordKey?: string[]
   advancedMethodsEnabled?: boolean
   specialistMethodsEnabled?: boolean
   availableAuxiliaryVariables?: string[]
@@ -135,6 +137,7 @@ export type BlockedRuleCode =
   | 'variable_type_not_applicable'
   | 'variable_role_not_applicable'
   | 'identifier_imputation'
+  | 'record_key_imputation'
   | 'structural_missing_imputation'
   | 'design_variable_imputation'
   | 'imputation_disabled'

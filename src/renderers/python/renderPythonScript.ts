@@ -64,6 +64,8 @@ import {
 interface RenderContext {
   dataFrameName: string
   variablesByName: Map<string, SurveyVariable>
+  /** Variables of the record key, which are never imputed. */
+  recordKey: Set<string>
   warnings: string[]
   unsupportedSteps: UnsupportedRenderedStep[]
   requiresAdaptation: StepRequiringAdaptation[]
@@ -82,6 +84,7 @@ export function renderPythonScript(
   const context: RenderContext = {
     dataFrameName,
     variablesByName: indexVariables(cleaningPlan.variables),
+    recordKey: new Set(cleaningPlan.record?.key),
     warnings: [],
     unsupportedSteps: [],
     requiresAdaptation: [],
@@ -833,6 +836,15 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
   ).filter((variable) => {
     if (isIdentifierVariable(variable)) {
       const message = `Identifier variable "${variable.name}" was excluded from imputation.`
+      context.warnings.push(`Step "${step.id}": ${message}`)
+      lines.push(
+        pythonComment(rendererWarning(context.commentLanguage, message)),
+      )
+      return false
+    }
+
+    if (context.recordKey.has(variable.name)) {
+      const message = `Record key variable "${variable.name}" was excluded from imputation.`
       context.warnings.push(`Step "${step.id}": ${message}`)
       lines.push(
         pythonComment(rendererWarning(context.commentLanguage, message)),

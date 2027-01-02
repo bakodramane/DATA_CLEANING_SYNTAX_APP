@@ -119,7 +119,10 @@ function inferDecisions(
   project: ProjectMetadata,
   notices: Notice[],
 ): DecisionState {
-  const context = buildRuleEngineContext(project)
+  const context = {
+    ...buildRuleEngineContext(project),
+    recordKey: plan.record?.key,
+  }
   const ruleById = new Map(loadDefaultRules().map((rule) => [rule.id, rule]))
   const recorded = recordedRules(plan.steps)
   const overrides: DecisionState['overrides'] = {}

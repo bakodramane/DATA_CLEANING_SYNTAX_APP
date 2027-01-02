@@ -84,6 +84,7 @@ import {
   IDENTIFIER_RULE_ID,
   recordChecks,
   resolveRules,
+  withRecordKey,
 } from './state/recordChecks'
 import type {
   ManualVariableFormValues,
@@ -151,7 +152,10 @@ function App() {
   const [importError, setImportError] = useState('')
   const session = useProjectSession({ language, project, decisions })
   const { identity, importWarnings } = session
-  const context = useMemo(() => buildRuleEngineContext(project), [project])
+  const context = useMemo(
+    () => withRecordKey(buildRuleEngineContext(project), decisions),
+    [decisions, project],
+  )
   const selection = useMemo(
     () => deriveRuleSelection({ ...decisions, context }),
     [context, decisions],

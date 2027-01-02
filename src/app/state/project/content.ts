@@ -7,7 +7,7 @@ import {
   createCleaningPlanFromSelectedRules,
 } from '../appState'
 import { deriveRuleSelection, plainVariables } from '../decisions'
-import { recordChecks } from '../recordChecks'
+import { recordChecks, withRecordKey } from '../recordChecks'
 import type {
   DecisionState,
   PlanIdentity,
@@ -59,7 +59,7 @@ export function derivePlan(
   { project, decisions }: ProjectContent,
   identity: PlanIdentity,
 ) {
-  const context = buildRuleEngineContext(project)
+  const context = withRecordKey(buildRuleEngineContext(project), decisions)
   const selection = deriveRuleSelection({ ...decisions, context })
   const variables = plainVariables(decisions)
   const plan =

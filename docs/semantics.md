@@ -183,6 +183,11 @@ analyst has not confirmed the key; the analyst turned the check off; or the pres
 checks and the analyst did not turn it on. A shortened key is never used, since it gives false
 duplicates. A plan exported earlier with per-identifier duplicate steps renders as before.
 
+Variables of the record key are protected from imputation like identifiers, by every route, also
+while the key is incomplete; a plan that imputes one does not validate. The protection ends when the
+variable leaves the key. NEEDS_STATISTICAL_REVIEW: key variables are excluded from imputation as
+targets; whether they may be predictors is unchanged (by role, as for identifiers).
+
 A declared code in a key counts as missing only when its declaration step is in the plan
 (section 2). The key check flags:
 

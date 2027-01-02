@@ -88,6 +88,8 @@ const SUPPORTED_R_STEP_TYPES = new Set<CleaningStepType>([
 interface RenderContext {
   dataFrameName: string
   variablesByName: Map<string, SurveyVariable>
+  /** Variables of the record key, which are never imputed. */
+  recordKey: Set<string>
   warnings: string[]
   unsupportedSteps: UnsupportedRenderedStep[]
   requiresAdaptation: StepRequiringAdaptation[]
@@ -105,6 +107,7 @@ export function renderRScript(
   const context: RenderContext = {
     dataFrameName,
     variablesByName: indexVariables(cleaningPlan.variables),
+    recordKey: new Set(cleaningPlan.record?.key),
     warnings: [],
     unsupportedSteps: [],
     requiresAdaptation: [],
@@ -831,7 +834,15 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
     const isIdentifier =
       variable.type === 'identifier' || variable.role === 'identifier'
 
+    const isKey = !isIdentifier && context.recordKey.has(variable.name)
     const isDesign = !isIdentifier && isDesignVariable(variable)
+
+    if (isKey) {
+      const message = `Record key variable "${variable.name}" was excluded from imputation.`
+      context.warnings.push(`Step "${step.id}": ${message}`)
+      lines.push(renderWarningComment(message, context.commentLanguage))
+      return false
+    }
 
     if (isIdentifier) {
       const message = `Identifier variable "${variable.name}" was excluded from imputation.`

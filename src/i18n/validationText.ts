@@ -169,6 +169,11 @@ const messages: Array<[RegExp, (...parts: string[]) => string | undefined]> = [
       `L'étape "${step}" demande l'imputation de la variable de plan de sondage "${variable}". Les poids, strates et unités de sondage ne doivent pas être imputés.`,
   ],
   [
+    /^Cleaning step "([^"]*)" requests imputation for record key variable "([^"]*)"\. Key variables must not be imputed\.$/,
+    (step, variable) =>
+      `L'étape "${step}" demande l'imputation de la variable "${variable}" de la clé d’identification. Les variables de la clé ne doivent pas être imputées.`,
+  ],
+  [
     /^Design variable "([^"]*)" was excluded from imputation\.$/,
     (variable) =>
       `La variable de plan de sondage "${variable}" a été exclue de l'imputation.`,

@@ -22,6 +22,7 @@ export const VALIDATION_ISSUE_CODES = [
   'invalid_cleaning_step',
   'missing_step_variable',
   'identifier_imputation',
+  'record_key_imputation',
   'design_variable_imputation',
   'condition_requires_adaptation',
   'undeclared_missing_codes',
@@ -135,6 +136,7 @@ export function validateCleaningPlan(plan: CleaningPlan): ValidationResult {
     ...validateConditions(plan),
     ...validateMissingDeclarations(plan),
     ...validateRecordKey(plan),
+    ...validateRecordKeyImputation(plan),
     ...validateUsableNames(plan.variables),
   ]
 
@@ -348,6 +350,25 @@ function validateRecordKey(plan: CleaningPlan): ValidationIssue[] {
 
     return issues
   })
+}
+
+function validateRecordKeyImputation(plan: CleaningPlan): ValidationIssue[] {
+  const key = new Set(plan.record?.key)
+
+  return plan.steps.flatMap((step, index) =>
+    step.type === 'imputation'
+      ? getStepVariables(step)
+          .filter((name) => key.has(name))
+          .map(
+            (name): ValidationIssue => ({
+              code: 'record_key_imputation',
+              severity: 'error',
+              message: `Cleaning step "${step.id}" requests imputation for record key variable "${name}". Key variables must not be imputed.`,
+              path: `steps[${index}].variables`,
+            }),
+          )
+      : [],
+  )
 }
 
 /** Checks that will not be generated: conditions, and checks of nothing. */

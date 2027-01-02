@@ -549,6 +549,8 @@ export const fr: TranslationDictionary = {
     'La regle « {rule} » n est pas applicable au type de variable de {variable}.',
   'blockedRule.variable_role_not_applicable':
     'La regle « {rule} » n est pas applicable au role de {variable}.',
+  'blockedRule.record_key_imputation':
+    'Les variables de la clé d’identification ne doivent pas être imputées : les modifier peut changer l’identité d’un enregistrement.',
   'blockedRule.identifier_imputation':
     'Les identifiants ne doivent pas etre imputes, car leur modification peut compromettre le couplage des enregistrements et les pistes d audit.',
   'blockedRule.structural_missing_imputation':

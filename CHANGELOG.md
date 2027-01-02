@@ -24,6 +24,7 @@ cases are listed in `docs/semantics.md`.
 
 ### Added
 
+- Variables of the record key are protected from imputation.
 - Record unit and composite identifier key; flags `flag_record_key_duplicate`
   and `flag_record_key_missing`; optional `record` field in the plan.
 - Your own comparison rules between variables, checked while typing; they only

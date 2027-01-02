@@ -46,6 +46,7 @@ import {
   getMethodologyPresetDefinition,
   getBlockedRules,
   getRecommendedPlanRules,
+  getRuleBlock,
   isRuleSelectedByPreset,
   loadDefaultCitations,
   loadDefaultRules,
@@ -244,7 +245,15 @@ export function createCleaningPlanFromSelectedRules(
       .map((ruleId) => ruleById.get(ruleId))
       .filter((rule): rule is CleaningRule => Boolean(rule))
 
-    return createCleaningStepsFromRules(variable, selectedRules, context)
+    // A preset may have selected a rule that the key now protects against.
+    const keyContext = { ...context, recordKey: checks.keyNames }
+    const allowed = selectedRules.filter(
+      (rule) =>
+        getRuleBlock(variable, rule, keyContext)?.code !==
+        'record_key_imputation',
+    )
+
+    return createCleaningStepsFromRules(variable, allowed, context)
   })
   const planRules = getRecommendedPlanRules(rules, context)
   const planSteps = planRules.map((rule) =>

@@ -16,6 +16,7 @@ import {
   getMethodologyPresetDefinition,
   type CleaningRule,
   type MethodologyPresetId,
+  type RuleEngineContext,
 } from '../../rules'
 import type {
   ConsistencyRule,
@@ -62,6 +63,21 @@ export function checkRuleCondition(
   return problem
     ? { ok: false, problem }
     : { ok: true, variables: conditionVariables(condition) }
+}
+
+/** The context with the key as it is now, so that the key is protected. */
+export function withRecordKey(
+  context: RuleEngineContext,
+  { record, variables }: Pick<DecisionState, 'record' | 'variables'>,
+): RuleEngineContext {
+  const names = new Map(
+    variables.map(({ id, variable }) => [id, variable.name]),
+  )
+
+  return {
+    ...context,
+    recordKey: record.key.flatMap((id) => names.get(id) ?? []),
+  }
 }
 
 export function resolveRule(

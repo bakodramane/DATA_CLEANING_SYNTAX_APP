@@ -14,7 +14,7 @@ export const DUPLICATE_CHECK_STATES = [
 
 export type DuplicateCheckState = (typeof DUPLICATE_CHECK_STATES)[number]
 
-/** Language-neutral. Plans made before 0.10 have none. */
+/** Language-neutral. Plans made by earlier versions have none. */
 export interface PlanRecord {
   unit?: RecordUnit
   /** The analyst's name for the unit "other". */
