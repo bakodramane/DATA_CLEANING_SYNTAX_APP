@@ -12,6 +12,23 @@ const supported = (note?: string): RendererCapability => ({
   ...(note ? { note } : {}),
 })
 
+/** R and Python are executed by the tests; SPSS and Stata are only written. */
+const executedInRAndPython = (note?: string): CapabilityByLanguage => ({
+  ...allLanguages(supported(note)),
+  spss18: generated(note),
+  stata14: generated(note),
+})
+
+const generated = (note?: string): RendererCapability => ({
+  status: 'generated',
+  ...(note ? { note } : {}),
+})
+
+const example = (note: string): RendererCapability => ({
+  status: 'example',
+  note,
+})
+
 const partiallySupported = (note: string): RendererCapability => ({
   status: 'partially_supported',
   note,
@@ -39,31 +56,31 @@ export const RENDERER_CAPABILITY_MATRIX: RendererCapabilityMatrix<CleaningStepTy
       ),
     ),
     variable_label: {
-      spss18: supported(),
-      stata14: supported(),
+      spss18: generated(),
+      stata14: generated(),
       r: supported(),
       python: partiallySupported(
         'Python stores variable labels in metadata dictionaries because pandas has no native SPSS/Stata-style labels.',
       ),
     },
     value_label: {
-      spss18: supported(),
-      stata14: supported(),
+      spss18: generated(),
+      stata14: generated(),
       r: supported(),
       python: partiallySupported(
         'Python stores value labels in metadata dictionaries for analyst review.',
       ),
     },
     missing_value_declaration: {
-      spss18: supported(),
+      spss18: generated(),
       stata14: partiallySupported(
         'Numeric declared codes are rendered with mvdecode; Stata extended missing values require analyst review.',
       ),
       r: supported(),
       python: supported(),
     },
-    range_check: allLanguages(supported()),
-    domain_check: allLanguages(supported()),
+    range_check: executedInRAndPython(),
+    domain_check: executedInRAndPython(),
     structural_missing_check: allLanguages(
       partiallySupported(
         'Rendered as review flags or comments; structural missing values are not imputed or recoded automatically.',
@@ -79,8 +96,8 @@ export const RENDERER_CAPABILITY_MATRIX: RendererCapabilityMatrix<CleaningStepTy
         'Rendered as a review flag only when the Cleaning Plan supplies a simple condition.',
       ),
     ),
-    duplicate_id_check: allLanguages(
-      supported('Duplicate identifiers are flagged; records are not removed.'),
+    duplicate_id_check: executedInRAndPython(
+      'Duplicate identifiers are flagged; records are not removed.',
     ),
     recode: allLanguages(
       unsupported('General recoding is not part of the current renderer path.'),
@@ -94,8 +111,8 @@ export const RENDERER_CAPABILITY_MATRIX: RendererCapabilityMatrix<CleaningStepTy
       spss18: partiallySupported(
         'SPSS v18 output computes Tukey and MAD flags; this syntax has been run in PSPP only. Advanced methods remain warnings.',
       ),
-      stata14: supported(
-        'Tukey and MAD flags are supported; advanced methods remain warnings.',
+      stata14: generated(
+        'Tukey and MAD flags are written, not run in Stata; advanced methods remain warnings.',
       ),
       r: supported(
         'Tukey and MAD flags are supported; advanced methods remain warnings.',
@@ -109,22 +126,21 @@ export const RENDERER_CAPABILITY_MATRIX: RendererCapabilityMatrix<CleaningStepTy
         'Outlier treatment is never automatic; no renderer deletes, caps, or winsorises values.',
       ),
     ),
-    missingness_diagnosis: allLanguages(supported()),
+    missingness_diagnosis: executedInRAndPython(),
     imputation: {
-      spss18: partiallySupported(
-        'Multiple imputation syntax depends on SPSS module availability and analyst review.',
+      spss18: example(
+        'MULTIPLE IMPUTATION example; depends on the SPSS module and has not been run.',
       ),
-      stata14: supported('mi chained examples are rendered for review.'),
-      r: supported('mice examples are rendered for review.'),
-      python: partiallySupported(
-        'Python renders an IterativeImputer example and does not automate Rubin-style pooled inference.',
+      stata14: example('mi impute chained example; not run in Stata.'),
+      r: example('mice example to adapt and review.'),
+      python: example(
+        'One dataset from IterativeImputer; no Rubin-style pooled inference.',
       ),
     },
-    audit_log: allLanguages(
-      partiallySupported(
-        'Rendered as audit guidance and flag summaries; no separate audit table is created automatically.',
-      ),
-    ),
+    audit_log: allLanguages({
+      status: 'comment_only',
+      note: 'Review guidance in comments; no audit table is created.',
+    }),
     summary_report: allLanguages(
       partiallySupported(
         'Rendered as simple summary commands or comments; formal reports remain a reviewer task.',

@@ -41,8 +41,8 @@
     "recommendation": "recommended",
     "rendererSupport": {
       "r": { "status": "supported" },
-      "spss18": { "status": "supported" },
-      "stata14": { "status": "supported" },
+      "spss18": { "status": "generated" },
+      "stata14": { "status": "generated" },
       "python": {
         "status": "partially_supported",
         "note": "Python stores labels in metadata dictionaries."
@@ -67,8 +67,8 @@
     "recommendation": "recommended",
     "rendererSupport": {
       "r": { "status": "supported" },
-      "spss18": { "status": "supported" },
-      "stata14": { "status": "supported" },
+      "spss18": { "status": "generated" },
+      "stata14": { "status": "generated" },
       "python": {
         "status": "partially_supported",
         "note": "Python stores value labels in dictionaries rather than native metadata."
@@ -95,8 +95,8 @@
     "recommendation": "recommended",
     "rendererSupport": {
       "r": { "status": "supported" },
-      "spss18": { "status": "supported" },
-      "stata14": { "status": "supported" },
+      "spss18": { "status": "generated" },
+      "stata14": { "status": "generated" },
       "python": { "status": "supported" }
     }
   },
@@ -125,8 +125,8 @@
     "recommendation": "recommended",
     "rendererSupport": {
       "r": { "status": "supported" },
-      "spss18": { "status": "supported" },
-      "stata14": { "status": "supported" },
+      "spss18": { "status": "generated" },
+      "stata14": { "status": "generated" },
       "python": { "status": "supported" }
     }
   },
@@ -152,8 +152,8 @@
     "recommendation": "optional",
     "rendererSupport": {
       "r": { "status": "supported" },
-      "spss18": { "status": "supported" },
-      "stata14": { "status": "supported" },
+      "spss18": { "status": "generated" },
+      "stata14": { "status": "generated" },
       "python": { "status": "supported" }
     }
   },
@@ -176,8 +176,8 @@
     "recommendation": "recommended",
     "rendererSupport": {
       "r": { "status": "supported" },
-      "spss18": { "status": "supported" },
-      "stata14": { "status": "supported" },
+      "spss18": { "status": "generated" },
+      "stata14": { "status": "generated" },
       "python": { "status": "supported" }
     }
   },
@@ -261,10 +261,22 @@
     ],
     "recommendation": "recommended",
     "rendererSupport": {
-      "r": { "status": "unsupported" },
-      "spss18": { "status": "unsupported" },
-      "stata14": { "status": "unsupported" },
-      "python": { "status": "unsupported" }
+      "r": {
+        "status": "partially_supported",
+        "note": "Flags only for supported conditions; otherwise a review note."
+      },
+      "spss18": {
+        "status": "partially_supported",
+        "note": "Flags only for supported conditions; otherwise a review note."
+      },
+      "stata14": {
+        "status": "partially_supported",
+        "note": "Flags only for supported conditions; otherwise a review note."
+      },
+      "python": {
+        "status": "partially_supported",
+        "note": "Flags only for supported conditions; otherwise a review note."
+      }
     }
   },
   {
@@ -286,10 +298,22 @@
     "severity": "warning",
     "recommendation": "recommended",
     "rendererSupport": {
-      "r": { "status": "unsupported" },
-      "spss18": { "status": "unsupported" },
-      "stata14": { "status": "unsupported" },
-      "python": { "status": "unsupported" }
+      "r": {
+        "status": "partially_supported",
+        "note": "Flags only for supported conditions; otherwise a review note."
+      },
+      "spss18": {
+        "status": "partially_supported",
+        "note": "Flags only for supported conditions; otherwise a review note."
+      },
+      "stata14": {
+        "status": "partially_supported",
+        "note": "Flags only for supported conditions; otherwise a review note."
+      },
+      "python": {
+        "status": "partially_supported",
+        "note": "Flags only for supported conditions; otherwise a review note."
+      }
     }
   },
   {
@@ -311,10 +335,10 @@
     "severity": "error",
     "recommendation": "recommended",
     "rendererSupport": {
-      "r": { "status": "unsupported" },
-      "spss18": { "status": "unsupported" },
-      "stata14": { "status": "unsupported" },
-      "python": { "status": "unsupported" }
+      "r": { "status": "supported" },
+      "spss18": { "status": "generated" },
+      "stata14": { "status": "generated" },
+      "python": { "status": "supported" }
     }
   },
   {
@@ -343,10 +367,10 @@
     ],
     "recommendation": "recommended",
     "rendererSupport": {
-      "r": { "status": "unsupported" },
-      "spss18": { "status": "unsupported" },
-      "stata14": { "status": "unsupported" },
-      "python": { "status": "unsupported" }
+      "r": { "status": "comment_only" },
+      "spss18": { "status": "comment_only" },
+      "stata14": { "status": "comment_only" },
+      "python": { "status": "comment_only" }
     }
   },
   {
@@ -370,8 +394,8 @@
     "recommendation": "recommended",
     "rendererSupport": {
       "r": { "status": "supported" },
-      "spss18": { "status": "supported" },
-      "stata14": { "status": "supported" },
+      "spss18": { "status": "generated" },
+      "stata14": { "status": "generated" },
       "python": { "status": "supported" }
     }
   },
@@ -393,10 +417,22 @@
     "severity": "warning",
     "recommendation": "recommended",
     "rendererSupport": {
-      "r": { "status": "supported" },
-      "spss18": { "status": "supported" },
-      "stata14": { "status": "supported" },
-      "python": { "status": "supported" }
+      "r": {
+        "status": "partially_supported",
+        "note": "Date limits are not tested: a review note is written."
+      },
+      "spss18": {
+        "status": "partially_supported",
+        "note": "Date limits are not tested: a review note is written."
+      },
+      "stata14": {
+        "status": "partially_supported",
+        "note": "Date limits are not tested: a review note is written."
+      },
+      "python": {
+        "status": "partially_supported",
+        "note": "Date limits are not tested: a review note is written."
+      }
     }
   },
   {
@@ -448,7 +484,7 @@
     "rendererSupport": {
       "r": { "status": "supported" },
       "spss18": { "status": "partially_supported" },
-      "stata14": { "status": "supported" },
+      "stata14": { "status": "generated" },
       "python": { "status": "supported" }
     }
   },
@@ -475,7 +511,7 @@
     "rendererSupport": {
       "r": { "status": "supported" },
       "spss18": { "status": "partially_supported" },
-      "stata14": { "status": "supported" },
+      "stata14": { "status": "generated" },
       "python": { "status": "supported" }
     }
   },
@@ -586,8 +622,8 @@
     "id": "impute_continuous_mice_pmm",
     "family": "imputation",
     "scope": "variable",
-    "label": "Multiple imputation for continuous or count variables",
-    "description": "Use MICE with predictive mean matching when auxiliary variables are available.",
+    "label": "Multiple imputation example for continuous or count variables",
+    "description": "Writes an example to adapt, not a finished imputation. R (mice) and Stata (mi impute chained) use predictive mean matching; SPSS (METHOD=AUTO) and Python (IterativeImputer) use other methods.",
     "applicableVariableTypes": ["continuous", "count"],
     "excludedRoles": ["identifier", "weight", "stratum", "psu", "metadata"],
     "requiredMetadata": ["auxiliaryVariables"],
@@ -606,18 +642,27 @@
     "recommendation": "recommended",
     "requiresImputationAllowed": true,
     "rendererSupport": {
-      "r": { "status": "supported" },
-      "spss18": { "status": "partially_supported" },
-      "stata14": { "status": "supported" },
-      "python": { "status": "partially_supported" }
+      "r": { "status": "example", "note": "mice example to adapt." },
+      "spss18": {
+        "status": "example",
+        "note": "MULTIPLE IMPUTATION with METHOD=AUTO, not the named method; not run in IBM SPSS."
+      },
+      "stata14": {
+        "status": "example",
+        "note": "mi impute chained example; not run in Stata."
+      },
+      "python": {
+        "status": "example",
+        "note": "IterativeImputer, not the named method; one dataset only."
+      }
     }
   },
   {
     "id": "impute_binary_logistic_mice",
     "family": "imputation",
     "scope": "variable",
-    "label": "Logistic multiple imputation for binary variables",
-    "description": "Use a logistic-type imputation model for binary item nonresponse when predictors are available.",
+    "label": "Logistic multiple imputation example for binary variables",
+    "description": "Writes an example to adapt. R (mice) and Stata (mi impute chained) use a logistic model; SPSS (METHOD=AUTO) chooses its own method and Python (IterativeImputer) does not fit a logistic model.",
     "applicableVariableTypes": ["binary"],
     "excludedRoles": ["identifier", "weight", "stratum", "psu", "metadata"],
     "requiredMetadata": ["auxiliaryVariables"],
@@ -636,18 +681,27 @@
     "recommendation": "recommended",
     "requiresImputationAllowed": true,
     "rendererSupport": {
-      "r": { "status": "supported" },
-      "spss18": { "status": "partially_supported" },
-      "stata14": { "status": "supported" },
-      "python": { "status": "partially_supported" }
+      "r": { "status": "example", "note": "mice example to adapt." },
+      "spss18": {
+        "status": "example",
+        "note": "MULTIPLE IMPUTATION with METHOD=AUTO, not the named method; not run in IBM SPSS."
+      },
+      "stata14": {
+        "status": "example",
+        "note": "mi impute chained example; not run in Stata."
+      },
+      "python": {
+        "status": "example",
+        "note": "IterativeImputer, not the named method; one dataset only."
+      }
     }
   },
   {
     "id": "impute_nominal_multinomial_mice",
     "family": "imputation",
     "scope": "variable",
-    "label": "Multinomial imputation for nominal variables",
-    "description": "Use a multinomial imputation approach for nominal item nonresponse where supported.",
+    "label": "Multinomial imputation example for nominal variables",
+    "description": "Writes an example to adapt. R (mice) and Stata (mi impute chained) use a multinomial model; SPSS (METHOD=AUTO) chooses its own method and Python (IterativeImputer) treats the codes as numbers.",
     "applicableVariableTypes": ["nominal"],
     "excludedRoles": ["identifier", "weight", "stratum", "psu", "metadata"],
     "requiredMetadata": ["auxiliaryVariables"],
@@ -673,18 +727,27 @@
     "recommendation": "recommended",
     "requiresImputationAllowed": true,
     "rendererSupport": {
-      "r": { "status": "supported" },
-      "spss18": { "status": "partially_supported" },
-      "stata14": { "status": "supported" },
-      "python": { "status": "partially_supported" }
+      "r": { "status": "example", "note": "mice example to adapt." },
+      "spss18": {
+        "status": "example",
+        "note": "MULTIPLE IMPUTATION with METHOD=AUTO, not the named method; not run in IBM SPSS."
+      },
+      "stata14": {
+        "status": "example",
+        "note": "mi impute chained example; not run in Stata."
+      },
+      "python": {
+        "status": "example",
+        "note": "IterativeImputer, not the named method; one dataset only."
+      }
     }
   },
   {
     "id": "impute_ordinal_mice",
     "family": "imputation",
     "scope": "variable",
-    "label": "Ordinal imputation",
-    "description": "Use an ordinal/logistic-type imputation approach for ordered categories where supported.",
+    "label": "Ordinal imputation example",
+    "description": "Writes an example to adapt. R (mice) and Stata (mi impute chained) use an ordinal logistic model; SPSS (METHOD=AUTO) chooses its own method and Python (IterativeImputer) treats the codes as numbers.",
     "applicableVariableTypes": ["ordinal"],
     "excludedRoles": ["identifier", "weight", "stratum", "psu", "metadata"],
     "requiredMetadata": ["auxiliaryVariables"],
@@ -710,18 +773,27 @@
     "recommendation": "recommended",
     "requiresImputationAllowed": true,
     "rendererSupport": {
-      "r": { "status": "supported" },
-      "spss18": { "status": "partially_supported" },
-      "stata14": { "status": "supported" },
-      "python": { "status": "partially_supported" }
+      "r": { "status": "example", "note": "mice example to adapt." },
+      "spss18": {
+        "status": "example",
+        "note": "MULTIPLE IMPUTATION with METHOD=AUTO, not the named method; not run in IBM SPSS."
+      },
+      "stata14": {
+        "status": "example",
+        "note": "mi impute chained example; not run in Stata."
+      },
+      "python": {
+        "status": "example",
+        "note": "IterativeImputer, not the named method; one dataset only."
+      }
     }
   },
   {
     "id": "impute_hot_deck_donor",
     "family": "imputation",
     "scope": "variable",
-    "label": "Hot-deck donor imputation",
-    "description": "Consider donor imputation where production constraints make multiple imputation impractical.",
+    "label": "Hot-deck donor imputation (not implemented: another method is written)",
+    "description": "No hot-deck code is written. Each script has a model-based imputation example instead: mice, mi impute chained, SPSS METHOD=AUTO or IterativeImputer.",
     "applicableVariableTypes": [
       "continuous",
       "count",
@@ -745,18 +817,30 @@
     "recommendation": "optional",
     "requiresImputationAllowed": true,
     "rendererSupport": {
-      "r": { "status": "partially_supported" },
-      "spss18": { "status": "partially_supported" },
-      "stata14": { "status": "partially_supported" },
-      "python": { "status": "partially_supported" }
+      "r": {
+        "status": "example",
+        "note": "Method not implemented: an example with another method is written."
+      },
+      "spss18": {
+        "status": "example",
+        "note": "Method not implemented: an example with another method is written."
+      },
+      "stata14": {
+        "status": "example",
+        "note": "Method not implemented: an example with another method is written."
+      },
+      "python": {
+        "status": "example",
+        "note": "Method not implemented: an example with another method is written."
+      }
     }
   },
   {
     "id": "impute_regression_warning",
     "family": "imputation",
     "scope": "variable",
-    "label": "Regression imputation with warning",
-    "description": "Consider regression imputation only as a reviewed, model-dependent option.",
+    "label": "Regression imputation with warning (example of another method)",
+    "description": "Regression imputation as named is not written. Each script has an example with mice, mi impute chained, SPSS METHOD=AUTO or IterativeImputer instead.",
     "applicableVariableTypes": ["continuous", "count"],
     "excludedRoles": ["identifier", "weight", "stratum", "psu", "metadata"],
     "requiredMetadata": ["auxiliaryVariables"],
@@ -781,10 +865,22 @@
     "recommendation": "optional",
     "requiresImputationAllowed": true,
     "rendererSupport": {
-      "r": { "status": "partially_supported" },
-      "spss18": { "status": "partially_supported" },
-      "stata14": { "status": "partially_supported" },
-      "python": { "status": "partially_supported" }
+      "r": {
+        "status": "example",
+        "note": "Method not implemented: an example with another method is written."
+      },
+      "spss18": {
+        "status": "example",
+        "note": "Method not implemented: an example with another method is written."
+      },
+      "stata14": {
+        "status": "example",
+        "note": "Method not implemented: an example with another method is written."
+      },
+      "python": {
+        "status": "example",
+        "note": "Method not implemented: an example with another method is written."
+      }
     }
   },
   {
@@ -910,10 +1006,10 @@
     "severity": "info",
     "recommendation": "recommended",
     "rendererSupport": {
-      "r": { "status": "unsupported" },
-      "spss18": { "status": "unsupported" },
-      "stata14": { "status": "unsupported" },
-      "python": { "status": "unsupported" }
+      "r": { "status": "comment_only" },
+      "spss18": { "status": "comment_only" },
+      "stata14": { "status": "comment_only" },
+      "python": { "status": "comment_only" }
     }
   },
   {
@@ -935,10 +1031,22 @@
     "severity": "info",
     "recommendation": "recommended",
     "rendererSupport": {
-      "r": { "status": "unsupported" },
-      "spss18": { "status": "unsupported" },
-      "stata14": { "status": "unsupported" },
-      "python": { "status": "unsupported" }
+      "r": {
+        "status": "partially_supported",
+        "note": "Basic summary commands only, not a report."
+      },
+      "spss18": {
+        "status": "partially_supported",
+        "note": "Basic summary commands only, not a report."
+      },
+      "stata14": {
+        "status": "partially_supported",
+        "note": "Basic summary commands only, not a report."
+      },
+      "python": {
+        "status": "partially_supported",
+        "note": "Basic summary commands only, not a report."
+      }
     }
   }
 ]

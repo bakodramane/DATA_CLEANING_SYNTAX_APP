@@ -11,6 +11,9 @@ const statusLabels = {
   supported: 'Supported',
   partially_supported: 'Partial',
   unsupported: 'Unsupported',
+  generated: 'Generated',
+  example: 'Example',
+  comment_only: 'Comment only',
 } as const
 
 const languages: RenderedLanguage[] = ['spss18', 'stata14', 'r', 'python']
@@ -27,11 +30,11 @@ describe('renderer support matrix documentation', () => {
       )
 
       expect(row, `Missing docs row for ${stepType}`).toBeDefined()
-      languages.forEach((language) => {
-        const expectedStatus =
-          statusLabels[getRendererCapability(stepType, language).status]
-
-        expect(row).toContain(expectedStatus)
+      const cells = row!.split('|').map((cell) => cell.trim())
+      languages.forEach((language, index) => {
+        expect(cells[index + 2], `${stepType} ${language}`).toBe(
+          statusLabels[getRendererCapability(stepType, language).status],
+        )
       })
     })
   })

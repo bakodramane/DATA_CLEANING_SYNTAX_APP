@@ -464,41 +464,42 @@ export const fr: TranslationDictionary = {
   'rule.outlier_treatment_review_only.warning.treatment_requires_user_action':
     'Ne pas supprimer, plafonner, winsoriser ni declarer des valeurs manquantes sans revue utilisateur explicite.',
   'rule.impute_continuous_mice_pmm.label':
-    'Imputation MICE par appariement predictif moyen',
+    'Exemple d’imputation multiple pour variables continues ou de comptage',
   'rule.impute_continuous_mice_pmm.description':
-    'Utiliser MICE avec appariement predictif moyen lorsque des variables auxiliaires sont disponibles.',
+    'Écrit un exemple à adapter, et non une imputation aboutie. R (mice) et Stata (mi impute chained) utilisent l’appariement prédictif moyen ; SPSS (METHOD=AUTO) et Python (IterativeImputer) utilisent d’autres méthodes.',
   'rule.impute_continuous_mice_pmm.rationale':
     'L imputation multiple avec des predicteurs appropries peut soutenir la production de jeux de donnees prets pour l analyse en presence de non-reponse partielle.',
   'rule.impute_binary_logistic_mice.label':
-    'Imputation MICE logistique binaire',
+    'Exemple d’imputation multiple logistique pour variables binaires',
   'rule.impute_binary_logistic_mice.description':
-    'Utiliser un modele d imputation de type logistique pour la non-reponse partielle binaire lorsque des predicteurs sont disponibles.',
+    'Écrit un exemple à adapter. R (mice) et Stata (mi impute chained) utilisent un modèle logistique ; SPSS (METHOD=AUTO) choisit sa propre méthode et Python (IterativeImputer) n’ajuste pas de modèle logistique.',
   'rule.impute_binary_logistic_mice.rationale':
     'L imputation binaire doit utiliser un modele adapte aux resultats a deux categories et etre revue avant utilisation en production.',
   'rule.impute_nominal_multinomial_mice.label':
-    'Imputation MICE multinomiale nominale',
+    'Exemple d’imputation multinomiale pour variables nominales',
   'rule.impute_nominal_multinomial_mice.description':
-    'Utiliser une approche d imputation multinomiale pour la non-reponse partielle nominale lorsque le logiciel le permet.',
+    'Écrit un exemple à adapter. R (mice) et Stata (mi impute chained) utilisent un modèle multinomial ; SPSS (METHOD=AUTO) choisit sa propre méthode et Python (IterativeImputer) traite les codes comme des nombres.',
   'rule.impute_nominal_multinomial_mice.rationale':
     'L imputation nominale exige un modele categoriel et une revue attentive de la prevalence des categories et des predicteurs.',
   'rule.impute_nominal_multinomial_mice.warning.categorical_imputation_support_varies':
     'La prise en charge de l imputation multinomiale par les moteurs de rendu est partielle et la syntaxe generee peut exiger une adaptation utilisateur.',
-  'rule.impute_ordinal_mice.label': 'Imputation MICE ordinale',
+  'rule.impute_ordinal_mice.label': 'Exemple d’imputation ordinale',
   'rule.impute_ordinal_mice.description':
-    'Utiliser une approche ordinale ou logistique pour les categories ordonnees lorsque le logiciel le permet.',
+    'Écrit un exemple à adapter. R (mice) et Stata (mi impute chained) utilisent un modèle logistique ordinal ; SPSS (METHOD=AUTO) choisit sa propre méthode et Python (IterativeImputer) traite les codes comme des nombres.',
   'rule.impute_ordinal_mice.rationale':
     'L imputation ordinale doit preserver les hypotheses d ordre et etre revue avant utilisation en production.',
   'rule.impute_ordinal_mice.warning.ordinal_model_review_required':
     'La prise en charge de l imputation ordinale varie selon le logiciel et exige une revue du modele.',
-  'rule.impute_hot_deck_donor.label': 'Imputation par donneur hot deck',
+  'rule.impute_hot_deck_donor.label':
+    'Imputation par donneur hot deck (non implémentée : une autre méthode est écrite)',
   'rule.impute_hot_deck_donor.description':
-    'Envisager l imputation par donneur lorsque les contraintes de production rendent l imputation multiple peu pratique.',
+    'Aucun code hot deck n’est écrit. Chaque script contient à la place un exemple d’imputation fondée sur un modèle : mice, mi impute chained, METHOD=AUTO de SPSS ou IterativeImputer.',
   'rule.impute_hot_deck_donor.rationale':
     'L imputation par donneur peut etre pratique en production, mais exige des classes de donneurs bien definies et une revue.',
   'rule.impute_regression_warning.label':
-    'Avertissement sur l imputation par regression',
+    'Avertissement sur l’imputation par régression (exemple d’une autre méthode)',
   'rule.impute_regression_warning.description':
-    'N envisager l imputation par regression que comme option documentee, dependante du modele et revue.',
+    'L’imputation par régression désignée n’est pas écrite. Chaque script contient à la place un exemple avec mice, mi impute chained, METHOD=AUTO de SPSS ou IterativeImputer.',
   'rule.impute_regression_warning.rationale':
     'L imputation par regression peut sous-estimer l incertitude si elle est appliquee naivement et doit etre proposee avec un avertissement clair.',
   'rule.impute_regression_warning.warning.regression_imputation_uncertainty_warning':
