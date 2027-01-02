@@ -250,6 +250,16 @@ whether the condition can be run, and why not. Use variable names, `==`, `!=`, `
 It applies under every preset unless you deselect it. A new dictionary import discards the rules,
 after asking.
 
+### Run the Checks and Collect Counts (R)
+
+The preview and export steps offer an **R results script**, whatever languages you chose. Load your
+data as imported into a data frame named `data` (do not run the cleaning script first) and run the
+whole file. It runs each check of the plan on a copy, leaves `data` as it was and writes
+`<survey>-results-<run ID>.json` in the working directory, with counts per check: flagged, eligible,
+not applicable and missing information, or why a check was not completed. Read the messages on
+screen when a check failed. The app has not run the script and never sees your data. The file holds
+exact counts, including small ones: treat it as confidential.
+
 ### 13. Understand Blocked Rules
 
 Blocked rules are shown when a rule is not suitable for a variable. For example,

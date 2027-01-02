@@ -24,6 +24,12 @@ cases are listed in `docs/semantics.md`.
 
 ### Added
 
+- An **R results script** on the preview and export steps: it runs each check on
+  the data as imported, on a copy, and writes a file of counts to be treated as
+  confidential (`docs/semantics.md`, schema `docs/schemas/results-v1.schema.json`).
+  The app has not run it.
+- The plan records a second fingerprint that leaves out the interface language
+  (`metadata.checksFingerprint`, an added field).
 - Variables of the record key are protected from imputation.
 - Record unit and composite identifier key; flags `flag_record_key_duplicate`
   and `flag_record_key_missing`; optional `record` field in the plan.

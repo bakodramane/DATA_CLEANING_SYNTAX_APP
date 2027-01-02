@@ -53,6 +53,9 @@ the file, so a file edited by hand gets its own. It is not a signature and does 
 file. Alternative not taken: a new project ID on the first edit after opening, which would end the
 stable ID.
 
+The plan also carries `metadata.checksFingerprint`, the same hash without the interface language,
+for the results file of the R results script.
+
 ## Identical outputs
 
 The plan ID is `project-<projectId>` and `createdAt` is the project's creation time. The same saved

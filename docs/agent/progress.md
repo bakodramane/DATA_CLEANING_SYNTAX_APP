@@ -21,8 +21,9 @@
 
 - `wp5-results-report`. Proposal (`docs/results-proposal.md`) agreed by the owner on 2 January 2027:
   D1-A, D2-A, D3-A, D4-A, D5-A.
-- WP5-1 accepted (F12: key, comparison rules, project schema 2); key variables not imputed. Next:
-  results script, importer, review outcomes, report.
+- WP5-1 accepted (F12: key, comparison rules, project schema 2); key variables not imputed.
+- WP5-2 for review: R results script (`docs/semantics.md`, last section). Next: importer (use
+  `resultEntries`, `resultKey`), review outcomes, report.
 
 ## Decisions confirmed by the owner, 1 January 2027 (`docs/semantics.md`, section 5)
 
@@ -50,6 +51,7 @@
 
 ## Unrelated findings (not scheduled)
 
+- The R cleaning script stops on a grouped tibble and on a labelled factor column.
 - No auxiliary variables are passed, so the four mice imputation rules are never offered.
 - Older French texts lack accents; many renderer warnings show in English in French. Unused example
   plans in `src/core/fixtures` claim "supported" everywhere.

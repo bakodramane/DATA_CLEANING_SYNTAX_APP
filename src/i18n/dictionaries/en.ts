@@ -223,6 +223,9 @@ export const en: TranslationDictionary = {
   'download.spssScriptDescription': 'Script for SPSS v18.',
   'download.stataDoFile': 'Stata do-file',
   'download.stataDoFileDescription': 'Script for Stata v14.',
+  'resultsScript.title': 'R results script',
+  'resultsScript.help':
+    'Runs each check of the plan in R on the data as imported, on a copy, and writes a file of counts. The app has not run it and never sees your data. The file it writes holds exact counts, including small ones: treat it as confidential. It is offered whatever languages you chose.',
   'download.rScript': 'R script',
   'download.rScriptDescription': 'Script for R.',
   'download.pythonScript': 'Python script',

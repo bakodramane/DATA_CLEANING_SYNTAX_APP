@@ -76,6 +76,26 @@ const en: RendererCommentDictionary = {
   'comment.structuralCondition': 'Structural-missing condition: {condition}',
   'comment.applicableWhen': 'Applicable when: {condition}',
   'comment.flagCondition': 'Flag condition: {condition}',
+  'results.title': 'R results script: runs the checks and writes counts',
+  'results.does':
+    'It runs each check of the R cleaning script on its own and writes one file of counts. The app has not run it.',
+  'results.how':
+    'Load the data as imported into a data frame named data, without running the cleaning script first. Then run this whole file.',
+  'results.untouched':
+    'data is not changed. The only thing written is the results file, in the working directory.',
+  'results.confidential':
+    'The results file holds exact counts, including small ones: treat it as confidential.',
+  'results.noData':
+    'No data frame named data was found. Load the data as imported into data, then run this script.',
+  'results.notDataFrame': 'data is not a data frame.',
+  'results.duplicatedNames': 'data has two columns with the same name.',
+  'results.alreadyRun':
+    'data already holds columns that the cleaning script creates. Load the data as imported again. Columns:',
+  'results.package': 'This script needs the R package',
+  'results.exists':
+    'A results file of this name exists and is not overwritten:',
+  'results.notWritten': 'The results file could not be written.',
+  'results.written': 'Results written to',
   'comment.duplicateNoDelete.spss':
     'Duplicate identifier checks sort cases to tag duplicates; no records are deleted.',
   'comment.duplicateNoDelete':
@@ -251,6 +271,27 @@ const fr: RendererCommentDictionary = {
     'Condition de valeur manquante structurelle : {condition}',
   'comment.applicableWhen': 'Applicable lorsque : {condition}',
   'comment.flagCondition': 'Condition de marquage : {condition}',
+  'results.title':
+    'Script de résultats R : exécute les contrôles et écrit des dénombrements',
+  'results.does':
+    'Il exécute séparément chaque contrôle du script d’apurement R et écrit un fichier de dénombrements. L’application ne l’a pas exécuté.',
+  'results.how':
+    'Chargez les données telles qu’importées dans un tableau nommé data, sans exécuter d’abord le script d’apurement. Exécutez ensuite tout ce fichier.',
+  'results.untouched':
+    'data n’est pas modifié. Seul le fichier de résultats est écrit, dans le répertoire de travail.',
+  'results.confidential':
+    'Le fichier de résultats contient des dénombrements exacts, petits effectifs compris : traitez-le comme confidentiel.',
+  'results.noData':
+    'Aucun tableau nommé data n’a été trouvé. Chargez les données telles qu’importées dans data, puis exécutez ce script.',
+  'results.notDataFrame': 'data n’est pas un tableau de données (data frame).',
+  'results.duplicatedNames': 'data contient deux colonnes de même nom.',
+  'results.alreadyRun':
+    'data contient déjà des colonnes créées par le script d’apurement. Rechargez les données telles qu’importées. Colonnes :',
+  'results.package': 'Ce script a besoin du paquet R',
+  'results.exists':
+    'Un fichier de résultats de ce nom existe et n’est pas écrasé :',
+  'results.notWritten': 'Le fichier de résultats n’a pas pu être écrit.',
+  'results.written': 'Résultats écrits dans',
   'comment.duplicateNoDelete.spss':
     'Les contrôles des identifiants en double trient les observations pour marquer les doublons; aucun enregistrement n est supprimé.',
   'comment.duplicateNoDelete':

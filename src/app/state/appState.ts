@@ -288,6 +288,9 @@ export function createCleaningPlanFromSelectedRules(
         ? {
             projectRevision: identity.revision,
             contentFingerprint: identity.contentFingerprint,
+            ...(identity.checksFingerprint
+              ? { checksFingerprint: identity.checksFingerprint }
+              : {}),
           }
         : {}),
       assumptions: [
@@ -364,6 +367,7 @@ export function createDownloadArtifacts(
   language: LanguageCode = 'en',
   review?: SummaryReview,
   build?: string,
+  resultsScript?: RenderedScript,
 ): DownloadArtifact[] {
   const artifacts: DownloadArtifact[] = []
   const projectSlug = slugify(project.surveyName || 'cleaning-plan')
@@ -410,6 +414,16 @@ export function createDownloadArtifacts(
         content: script.content,
       })
     })
+
+    if (resultsScript) {
+      artifacts.push({
+        id: 'r-results-script',
+        label: 'R results script',
+        filename: resultsScript.filename,
+        mimeType: 'text/plain',
+        content: resultsScript.content,
+      })
+    }
   }
 
   return artifacts

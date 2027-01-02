@@ -175,7 +175,7 @@ for (const language of ['en', 'fr'] as LanguageCode[]) {
     await heading('plan.title')
     await step('syntax')
     for (const target of ['SPSS v18', 'Stata v14', 'R', 'Python']) {
-      await page.getByRole('tab', { name: target }).click()
+      await page.getByRole('tab', { name: target, exact: true }).click()
       const script = await page.locator('.code-preview pre').innerText()
       expect(script).toContain(build)
       expect(script).toContain('flag_record_key_duplicate')
@@ -191,7 +191,7 @@ for (const language of ['en', 'fr'] as LanguageCode[]) {
     const downloads = page.getByRole('button', {
       name: new RegExp(`^${t('common.download')} `),
     })
-    await expect(downloads).toHaveCount(6)
+    await expect(downloads).toHaveCount(7)
     for (const download of await downloads.all()) {
       const [file] = await Promise.all([
         page.waitForEvent('download'),

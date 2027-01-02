@@ -46,6 +46,7 @@ export interface PlanIdentity {
   createdAt: string
   revision: number
   contentFingerprint: string
+  checksFingerprint?: string
 }
 
 export interface RuleReviewItem {

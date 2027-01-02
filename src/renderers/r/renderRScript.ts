@@ -97,6 +97,36 @@ interface RenderContext {
   names: OutputNames
   tests: MissingTests
   coverage: CoverageRecorder
+  parts: RScriptParts
+}
+
+/** The lines of one check, which the results script runs on their own. */
+export interface CheckCode {
+  lines: string[]
+  /** Objects that say whether an outlier check could be calculated. */
+  outlier?: { count: string; ok: string }
+}
+
+export interface RScriptParts {
+  /** The lines that declare each variable's missing codes, in plan order. */
+  declarations: Array<{ variable: string; lines: string[] }>
+  /** By step, then by variable; '' for a check of the whole step. */
+  checks: Map<CleaningStep, Map<string, CheckCode>>
+  indicators: string[]
+}
+
+/** Keeps the code of a check as the script writes it. */
+function check(
+  context: RenderContext,
+  step: CleaningStep,
+  variable: string | undefined,
+  lines: string[],
+  outlier?: CheckCode['outlier'],
+): string[] {
+  const own = context.parts.checks.get(step) ?? new Map<string, CheckCode>()
+  own.set(variable ?? '', { lines, outlier })
+  context.parts.checks.set(step, own)
+  return lines
 }
 
 export function renderRScript(
@@ -104,28 +134,8 @@ export function renderRScript(
   options: RenderOptions = {},
 ): RenderedScript {
   const dataFrameName = options.dataFrameName ?? 'data'
-  const context: RenderContext = {
-    dataFrameName,
-    variablesByName: indexVariables(cleaningPlan.variables),
-    recordKey: new Set(cleaningPlan.record?.key),
-    warnings: [],
-    unsupportedSteps: [],
-    requiresAdaptation: [],
-    commentLanguage: options.language ?? 'en',
-    names: createOutputNames(cleaningPlan, options.dataFrameName),
-    tests: undefined as unknown as MissingTests,
-    coverage: createCoverage(cleaningPlan, 'r'),
-  }
+  const { context, body, coverage } = buildRScript(cleaningPlan, options)
 
-  context.tests = createMissingTests('r', {
-    variables: context.variablesByName,
-    names: context.names,
-    language: context.commentLanguage,
-    dataFrameName: context.dataFrameName,
-    warnings: context.warnings,
-  })
-  const body = cleaningPlan.steps.map((step) => renderStep(step, context))
-  const coverage = context.coverage.result(body)
   const sections = [
     renderTitleBlock(
       cleaningPlan,
@@ -163,6 +173,39 @@ export function renderRScript(
     requiresAdaptation: context.requiresAdaptation,
     coverage,
   }
+}
+
+/** Every step rendered, with what the renderer learnt on the way. */
+export function buildRScript(
+  cleaningPlan: CleaningPlan,
+  options: RenderOptions = {},
+) {
+  const dataFrameName = options.dataFrameName ?? 'data'
+  const context: RenderContext = {
+    dataFrameName,
+    variablesByName: indexVariables(cleaningPlan.variables),
+    recordKey: new Set(cleaningPlan.record?.key),
+    warnings: [],
+    unsupportedSteps: [],
+    requiresAdaptation: [],
+    commentLanguage: options.language ?? 'en',
+    names: createOutputNames(cleaningPlan, options.dataFrameName),
+    tests: undefined as unknown as MissingTests,
+    coverage: createCoverage(cleaningPlan, 'r'),
+    parts: { declarations: [], checks: new Map(), indicators: [] },
+  }
+
+  context.tests = createMissingTests('r', {
+    variables: context.variablesByName,
+    names: context.names,
+    language: context.commentLanguage,
+    dataFrameName: context.dataFrameName,
+    warnings: context.warnings,
+  })
+  const body = cleaningPlan.steps.map((step) => renderStep(step, context))
+  const coverage = context.coverage.result(body)
+
+  return { context, body, coverage }
 }
 
 function renderStep(step: CleaningStep, context: RenderContext): string {
@@ -298,11 +341,18 @@ function renderMissingValueDeclarations(
         },
       )}`,
       `# ${rendererComment(context.commentLanguage, 'comment.rRecodedMissing')}`,
+    )
+    const declaration = [
       `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
       '  mutate(',
       `    ${rName(variable.name)} = if_else(${rName(variable.name)} %in% ${formatRVector(codes)}, ${naLiteralForVariable(variable)}, ${rName(variable.name)})`,
       '  )',
-    )
+    ]
+    context.parts.declarations.push({
+      variable: variable.name,
+      lines: declaration,
+    })
+    lines.push(...declaration)
   })
 
   return lines.join('\n')
@@ -369,14 +419,19 @@ function renderRangeCheck(step: CleaningStep, context: RenderContext): string {
     const flag = context.names.forVariable('range', step, variable.name)
     context.coverage.executable(step, variable.name, flag)
     lines.push(
-      ...flagLines(
+      ...check(
         context,
-        flag,
-        joinTests('r', 'and', [
-          context.tests.present(variable.name),
-          joinTests('r', 'or', conditions),
-        ]),
-        context.tests.missing(variable.name),
+        step,
+        variable.name,
+        flagLines(
+          context,
+          flag,
+          joinTests('r', 'and', [
+            context.tests.present(variable.name),
+            joinTests('r', 'or', conditions),
+          ]),
+          context.tests.missing(variable.name),
+        ),
       ),
     )
   })
@@ -404,14 +459,19 @@ function renderDomainCheck(step: CleaningStep, context: RenderContext): string {
     const flag = context.names.forVariable('domain', step, variable.name)
     context.coverage.executable(step, variable.name, flag)
     lines.push(
-      ...flagLines(
+      ...check(
         context,
-        flag,
-        joinTests('r', 'and', [
-          context.tests.present(variable.name),
-          `!(${rVariableReference(context.dataFrameName, variable.name)} %in% ${formatRVector(allowedValues)})`,
-        ]),
-        context.tests.missing(variable.name),
+        step,
+        variable.name,
+        flagLines(
+          context,
+          flag,
+          joinTests('r', 'and', [
+            context.tests.present(variable.name),
+            `!(${rVariableReference(context.dataFrameName, variable.name)} %in% ${formatRVector(allowedValues)})`,
+          ]),
+          context.tests.missing(variable.name),
+        ),
       ),
     )
   })
@@ -441,7 +501,15 @@ function renderOutlierFlag(step: CleaningStep, context: RenderContext): string {
         variable.name,
         context.names.forVariable('mad', step, variable.name),
       )
-      lines.push(...renderMadOutlierCode(step, variable, context))
+      lines.push(
+        ...check(
+          context,
+          step,
+          variable.name,
+          renderMadOutlierCode(step, variable, context),
+          outlierObjects(context, step, variable.name, 'mad_ok'),
+        ),
+      )
       return
     }
 
@@ -451,7 +519,15 @@ function renderOutlierFlag(step: CleaningStep, context: RenderContext): string {
         variable.name,
         context.names.forVariable('tukey', step, variable.name),
       )
-      lines.push(...renderTukeyOutlierCode(step, variable, context))
+      lines.push(
+        ...check(
+          context,
+          step,
+          variable.name,
+          renderTukeyOutlierCode(step, variable, context),
+          outlierObjects(context, step, variable.name, 'tukey_ok'),
+        ),
+      )
       return
     }
 
@@ -539,20 +615,25 @@ function renderStructuralMissingCheck(
         condition,
       },
     )}`,
-    ...flagLines(
+    ...check(
       context,
-      flag,
-      joinTests('r', 'and', [
-        context.tests.present(targetVariable.name),
-        translateCondition(
-          resolved.condition,
-          true,
-          'r',
-          context.tests,
-          context.dataFrameName,
-        ),
-      ]),
-      unassessed(context, 'r', resolved.condition),
+      step,
+      targetVariable.name,
+      flagLines(
+        context,
+        flag,
+        joinTests('r', 'and', [
+          context.tests.present(targetVariable.name),
+          translateCondition(
+            resolved.condition,
+            true,
+            'r',
+            context.tests,
+            context.dataFrameName,
+          ),
+        ]),
+        unassessed(context, 'r', resolved.condition),
+      ),
     ),
   )
 
@@ -616,20 +697,25 @@ function renderSkipPatternCheck(
     `# ${rendererComment(context.commentLanguage, 'comment.applicableWhen', {
       condition,
     })}`,
-    ...flagLines(
+    ...check(
       context,
-      flag,
-      joinTests('r', 'and', [
-        context.tests.present(targetVariable.name),
-        translateCondition(
-          resolved.condition,
-          false,
-          'r',
-          context.tests,
-          context.dataFrameName,
-        ),
-      ]),
-      unassessed(context, 'r', resolved.condition),
+      step,
+      targetVariable.name,
+      flagLines(
+        context,
+        flag,
+        joinTests('r', 'and', [
+          context.tests.present(targetVariable.name),
+          translateCondition(
+            resolved.condition,
+            false,
+            'r',
+            context.tests,
+            context.dataFrameName,
+          ),
+        ]),
+        unassessed(context, 'r', resolved.condition),
+      ),
     ),
   )
 
@@ -685,17 +771,22 @@ function renderConsistencyCheck(
     `# ${rendererComment(context.commentLanguage, 'comment.flagCondition', {
       condition,
     })}`,
-    ...flagLines(
+    ...check(
       context,
-      flag,
-      translateCondition(
-        resolved.condition,
-        true,
-        'r',
-        context.tests,
-        context.dataFrameName,
+      step,
+      undefined,
+      flagLines(
+        context,
+        flag,
+        translateCondition(
+          resolved.condition,
+          true,
+          'r',
+          context.tests,
+          context.dataFrameName,
+        ),
+        unassessed(context, 'r', resolved.condition),
       ),
-      unassessed(context, 'r', resolved.condition),
     ),
   )
 
@@ -724,10 +815,15 @@ function renderDuplicateIdCheck(
     context.coverage.executable(step, undefined, missing)
     lines.push(
       `# ${rendererComment(context.commentLanguage, 'comment.identifierOnly')}`,
-      ...flagLines(
+      ...check(
         context,
-        missing,
-        joinTests('r', 'or', variableNames.map(context.tests.missing)),
+        step,
+        undefined,
+        flagLines(
+          context,
+          missing,
+          joinTests('r', 'or', variableNames.map(context.tests.missing)),
+        ),
       ),
     )
     return lines.join('\n')
@@ -745,12 +841,14 @@ function renderDuplicateIdCheck(
   context.coverage.executable(step, undefined, missingId, flag)
   lines.push(
     `# ${rendererComment(context.commentLanguage, 'comment.duplicateNoDelete')}`,
-    `${keyName} <- ${context.dataFrameName} %>% select(all_of(${formatRCharacterVector(variableNames)}))`,
-    `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
-    '  mutate(',
-    `    ${missingId} = if_else(${anyBlank}, 1L, 0L),`,
-    `    ${flag} = if_else(${missingId} == 1L, NA_integer_, if_else(duplicated(${keyName}) | duplicated(${keyName}, fromLast = TRUE), 1L, 0L))`,
-    '  )',
+    ...check(context, step, undefined, [
+      `${keyName} <- ${context.dataFrameName} %>% select(all_of(${formatRCharacterVector(variableNames)}))`,
+      `${context.dataFrameName} <- ${context.dataFrameName} %>%`,
+      '  mutate(',
+      `    ${missingId} = if_else(${anyBlank}, 1L, 0L),`,
+      `    ${flag} = if_else(${missingId} == 1L, NA_integer_, if_else(duplicated(${keyName}) | duplicated(${keyName}, fromLast = TRUE), 1L, 0L))`,
+      '  )',
+    ]),
   )
 
   return lines.join('\n')
@@ -793,6 +891,7 @@ function renderMissingnessDiagnosis(
             step,
             variable.name,
           )
+          context.parts.indicators.push(indicator)
           return `    ${indicator} = if_else(${context.tests.missing(variable.name)}, 1L, 0L)`
         })
         .join(',\n'),
@@ -1024,6 +1123,18 @@ function allowedDomainValues(
       (missingCode) => missingCode.value,
     ) ?? []),
   ]
+}
+
+function outlierObjects(
+  context: RenderContext,
+  step: CleaningStep,
+  variable: string,
+  ok: 'tukey_ok' | 'mad_ok',
+) {
+  return {
+    count: rName(context.names.forVariable('n_valid', step, variable)),
+    ok: rName(context.names.forVariable(ok, step, variable)),
+  }
 }
 
 // The computed values are read through .env, so that a data column with the

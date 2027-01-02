@@ -60,7 +60,7 @@ async function outputs(page: Page, language: LanguageCode) {
   const buttons = page.getByRole('button', {
     name: new RegExp(`^${t(language, 'common.download')} `),
   })
-  await expect(buttons).toHaveCount(6)
+  await expect(buttons).toHaveCount(7)
   const files: Record<string, string> = {}
 
   for (const item of await buttons.all()) {

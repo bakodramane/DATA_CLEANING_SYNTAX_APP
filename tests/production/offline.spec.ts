@@ -136,14 +136,14 @@ test('@offline the app opens and works with no network and no server', async ({
     await step('plan')
     await step('syntax')
     for (const target of ['SPSS v18', 'Stata v14', 'R', 'Python']) {
-      await page.getByRole('tab', { name: target }).click()
+      await page.getByRole('tab', { name: target, exact: true }).click()
       await expect(page.locator('.code-preview pre')).toContainText('flag_')
     }
     await step('export')
     const downloads = page.getByRole('button', {
       name: new RegExp(`^${t('common.download')} `),
     })
-    await expect(downloads).toHaveCount(6)
+    await expect(downloads).toHaveCount(7)
     for (const download of await downloads.all()) {
       const [file] = await Promise.all([
         page.waitForEvent('download'),

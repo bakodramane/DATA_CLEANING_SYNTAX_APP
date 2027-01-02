@@ -18,7 +18,7 @@ async function scripts(page: Page, step: (id: string) => Promise<void>) {
   const result: Record<string, string> = {}
 
   for (const target of ['SPSS v18', 'Stata v14', 'R', 'Python']) {
-    await page.getByRole('tab', { name: target }).click()
+    await page.getByRole('tab', { name: target, exact: true }).click()
     result[target] = await page.locator('.code-preview pre').innerText()
   }
 
@@ -51,6 +51,12 @@ for (const language of ['en', 'fr'] as LanguageCode[]) {
     // No key: said on the step and in every script, with the blank checks kept.
     await expect(state).toHaveText(t('record.duplicates.no_key'))
     let code = await scripts(page, step)
+    // Offered whatever the chosen languages, with what it does said first.
+    await page.getByRole('tab', { name: t('resultsScript.title') }).click()
+    await expect(page.locator('.results-note')).toHaveText(
+      t('resultsScript.help'),
+    )
+    await expect(page.locator('.code-preview pre')).toContainText('local({')
     for (const script of Object.values(code)) {
       expect(script).toContain(t('coverage.duplicates.no_key'))
       expect(script).toContain('flag_household_id_misid')

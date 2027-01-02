@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { TargetLanguage, ValidationResult } from '../../core'
+import type { RenderedScript } from '../../renderers/types'
 import { useI18n } from '../../i18n/useI18n'
 import { languageLabels, scriptExtensions } from '../state/appState'
 import type {
@@ -15,6 +16,7 @@ import { WarningList } from './WarningList'
 interface SyntaxPreviewStepProps {
   targetLanguages: TargetLanguage[]
   renderedScripts: RenderedScriptsByLanguage
+  resultsScript?: RenderedScript
   validation?: ValidationResult
   downloads: DownloadArtifact[]
 }
@@ -22,24 +24,32 @@ interface SyntaxPreviewStepProps {
 export function SyntaxPreviewStep({
   targetLanguages,
   renderedScripts,
+  resultsScript,
   validation,
   downloads,
 }: SyntaxPreviewStepProps) {
   const { t } = useI18n()
-  const [activeLanguage, setActiveLanguage] = useState<TargetLanguage>(
+  const [activeTab, setActiveTab] = useState<TargetLanguage | 'results'>(
     targetLanguages[0] ?? 'r',
   )
+  const activeLanguage = activeTab === 'results' ? 'r' : activeTab
   const availableLanguages: TargetLanguage[] =
     targetLanguages.length > 0 ? targetLanguages : ['r']
-  const activeScript =
-    renderedScripts[activeLanguage] ?? renderedScripts[availableLanguages[0]]
+  const showResults = activeTab === 'results' && resultsScript !== undefined
+  const activeScript = showResults
+    ? resultsScript
+    : (renderedScripts[activeLanguage] ??
+      renderedScripts[availableLanguages[0]])
   const scriptDownload = useMemo(
     () =>
       downloads.find(
         (artifact) =>
-          artifact.id === `${activeScript?.language ?? activeLanguage}-script`,
+          artifact.id ===
+          (showResults
+            ? 'r-results-script'
+            : `${activeScript?.language ?? activeLanguage}-script`),
       ),
-    [activeLanguage, activeScript?.language, downloads],
+    [activeLanguage, activeScript?.language, downloads, showResults],
   )
 
   if (!validation) {
@@ -86,19 +96,34 @@ export function SyntaxPreviewStep({
           <button
             type="button"
             role="tab"
-            aria-selected={activeLanguage === language}
+            aria-selected={activeTab === language}
             className="tab-button"
-            data-active={activeLanguage === language}
+            data-active={activeTab === language}
             key={language}
-            onClick={() => setActiveLanguage(language)}
+            onClick={() => setActiveTab(language)}
           >
             {languageLabels[language]}
           </button>
         ))}
+        {resultsScript ? (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={showResults}
+            className="tab-button"
+            data-active={showResults}
+            onClick={() => setActiveTab('results')}
+          >
+            {t('resultsScript.title')}
+          </button>
+        ) : null}
       </div>
 
       {activeScript ? (
         <>
+          {showResults ? (
+            <p className="results-note">{t('resultsScript.help')}</p>
+          ) : null}
           <section className="script-meta">
             <span>
               {t('common.filename')}: {activeScript.filename}
@@ -123,7 +148,9 @@ export function SyntaxPreviewStep({
           />
           <CodePreview
             label={t('syntax.generatedScript', {
-              language: languageLabels[activeLanguage],
+              language: showResults
+                ? t('resultsScript.title')
+                : languageLabels[activeLanguage],
             })}
             content={activeScript.content}
           />

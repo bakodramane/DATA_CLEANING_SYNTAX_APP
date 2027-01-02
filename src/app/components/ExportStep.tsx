@@ -108,6 +108,7 @@ function translatedDownloadDescription(
     'spss18-script': 'download.spssScriptDescription',
     'stata14-script': 'download.stataDoFileDescription',
     'r-script': 'download.rScriptDescription',
+    'r-results-script': 'resultsScript.help',
     'python-script': 'download.pythonScriptDescription',
   }
   const descriptionKey = descriptionKeyById[artifact.id]
@@ -131,6 +132,7 @@ function translatedDownloadLabel(
     'spss18-script': 'download.spssSyntax',
     'stata14-script': 'download.stataDoFile',
     'r-script': 'download.rScript',
+    'r-results-script': 'resultsScript.title',
     'python-script': 'download.pythonScript',
   }
   const labelKey = labelKeyById[artifact.id]

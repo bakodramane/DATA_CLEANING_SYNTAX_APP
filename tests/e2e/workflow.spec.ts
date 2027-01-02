@@ -120,7 +120,7 @@ test('demo dictionary workflow reaches export', async ({ page }) => {
   await continueToExportFromVariables(page)
 
   for (const language of ['SPSS v18', 'Stata v14', 'R', 'Python']) {
-    await page.getByRole('tab', { name: language }).click()
+    await page.getByRole('tab', { name: language, exact: true }).click()
     await expect(page.locator('.code-preview pre')).toContainText(
       language === 'SPSS v18'
         ? 'SPSS'
@@ -248,7 +248,7 @@ test('manual-entry workflow generates syntax and export content', async ({
   await continueToExportFromVariables(page)
 
   for (const language of ['R', 'Stata v14']) {
-    await page.getByRole('tab', { name: language }).click()
+    await page.getByRole('tab', { name: language, exact: true }).click()
     await expect(page.locator('.code-preview pre')).toContainText(
       language === 'Stata v14' ? 'Stata' : 'R',
     )
@@ -353,7 +353,7 @@ test('DDI XML upload workflow reaches syntax preview', async ({ page }) => {
   await continueToExportFromVariables(page)
 
   for (const language of ['SPSS v18', 'Stata v14', 'R', 'Python']) {
-    await page.getByRole('tab', { name: language }).click()
+    await page.getByRole('tab', { name: language, exact: true }).click()
     await expect(page.locator('.code-preview pre')).toContainText(
       language === 'SPSS v18'
         ? 'SPSS'
@@ -468,7 +468,7 @@ test('French language selection persists and preserves demo workflow state', asy
   await expect(page.getByText('Aperçu de la syntaxe')).toBeVisible()
 
   for (const language of ['SPSS v18', 'Stata v14', 'R', 'Python']) {
-    await page.getByRole('tab', { name: language }).click()
+    await page.getByRole('tab', { name: language, exact: true }).click()
     await expect(page.locator('.code-preview pre')).toContainText(
       language === 'SPSS v18'
         ? 'SPSS'

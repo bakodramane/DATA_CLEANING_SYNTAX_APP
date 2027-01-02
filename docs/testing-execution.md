@@ -68,3 +68,12 @@ While a script is listed, the R and Python comparison for that case is reported 
 PSPP is required there (`REQUIRE_PSPP=1`). Elsewhere its tests are marked as not run when it is
 absent. PSPP is not SPSS, and neither SPSS nor Stata is run anywhere. A unit test keeps the
 versions in the workflow equal to those the app reports as run.
+
+## Results script
+
+`tests/exec/results.exec.ts` runs the results script on synthetic records (the agricultural example,
+each status, data shapes, French, the C and POSIX locales, schema validation). It also checks that
+`data`, the seed, the options and the workspace are unchanged. `resultsFlags.exec.ts` compares the
+flags it counts with those of the cleaning script, record by record, for every demo and preset, the
+golden and hostile plans and a plan with analyst rules. The driver inserts one test-only line that
+keeps each check's flags.

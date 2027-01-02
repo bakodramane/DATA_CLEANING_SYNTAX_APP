@@ -27,21 +27,36 @@ export interface RevisionMark {
 
 export function contentFingerprint({
   language,
+  ...content
+}: ProjectContent): string {
+  return fingerprint({ language, ...checkedContent(content) })
+}
+
+/**
+ * The same without the interface language, which changes no check. Anything
+ * else that a project holds stays in, whether or not it alters a check.
+ */
+export function checksFingerprint(
+  content: Omit<ProjectContent, 'language'>,
+): string {
+  return fingerprint(checkedContent(content))
+}
+
+function checkedContent({
   project,
   decisions,
-}: ProjectContent): string {
+}: Omit<ProjectContent, 'language'>) {
   // The next ID number changes no output.
   const { variables, overrides, removed, record, consistencyRules } = decisions
 
-  return fingerprint({
-    language,
+  return {
     project,
     variables,
     overrides,
     removed,
     record,
     consistencyRules,
-  })
+  }
 }
 
 /** The same object when the content is unchanged. */
@@ -69,7 +84,10 @@ export function derivePlan(
           variables,
           selection.selectedByName,
           context,
-          identity,
+          {
+            ...identity,
+            checksFingerprint: checksFingerprint({ project, decisions }),
+          },
           recordChecks(decisions),
         )
       : undefined

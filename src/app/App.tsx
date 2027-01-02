@@ -35,6 +35,8 @@ import { RuleReviewStep } from './components/RuleReviewStep'
 import { SyntaxPreviewStep } from './components/SyntaxPreviewStep'
 import { VariableReviewStep } from './components/VariableReviewStep'
 import { WarningList } from './components/WarningList'
+import { renderRResultsScript } from '../renderers/r'
+import type { RenderedScript } from '../renderers/types'
 import {
   buildRuleEngineContext,
   createCleaningPlanFromSelectedRules,
@@ -202,6 +204,14 @@ function App() {
         : {},
     [cleaningPlan, language, project.targetLanguages, validation?.valid],
   )
+  // Offered whatever the chosen languages: it is not a cleaning script.
+  const resultsScript = useMemo(
+    () =>
+      cleaningPlan && validation?.valid
+        ? renderRResultsScript(cleaningPlan, { language, build: BUILD_ID })
+        : undefined,
+    [cleaningPlan, language, validation?.valid],
+  )
   const downloads = useMemo(
     () =>
       createDownloadArtifacts(
@@ -219,6 +229,7 @@ function App() {
           rules: comparisonRules,
         },
         BUILD_ID,
+        resultsScript,
       ),
     [
       cleaningPlan,
@@ -229,6 +240,7 @@ function App() {
       language,
       project,
       renderedScripts,
+      resultsScript,
       selection,
       validation,
       variables,
@@ -813,6 +825,7 @@ function App() {
     cleaningPlan,
     validation,
     renderedScripts,
+    resultsScript,
     downloads,
     t,
   }
@@ -975,6 +988,7 @@ interface RenderStepArgs {
     | undefined
   validation: ReturnType<typeof validatePlanForPreview>
   renderedScripts: ReturnType<typeof renderScriptsForPlan>
+  resultsScript?: RenderedScript
   downloads: ReturnType<typeof createDownloadArtifacts>
   t: Translator
 }
@@ -1055,6 +1069,7 @@ function StepContent({
         <SyntaxPreviewStep
           targetLanguages={args.project.targetLanguages}
           renderedScripts={args.renderedScripts}
+          resultsScript={args.resultsScript}
           validation={args.validation}
           downloads={args.downloads}
         />

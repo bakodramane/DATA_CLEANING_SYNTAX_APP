@@ -106,7 +106,7 @@ function duplicatesNotChecked({
 const isCheck = ({ type }: CleaningStep) =>
   [...PER_VARIABLE, ...FIRST_VARIABLE, ...PER_STEP].includes(type)
 
-function stepChecks(step: CleaningStep): PlannedCheck[] {
+export function stepChecks(step: CleaningStep): PlannedCheck[] {
   const variables = [...new Set(step.variables)]
   const entry = (own: string[]) => ({
     stepId: step.id,

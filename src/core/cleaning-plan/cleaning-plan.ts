@@ -19,6 +19,8 @@ export interface CleaningPlanMetadata {
   projectRevision?: number
   /** Differs when the project content differs, also under one revision. */
   contentFingerprint?: string
+  /** The same without the interface language, which changes no check. */
+  checksFingerprint?: string
 }
 
 export interface CleaningPlan {

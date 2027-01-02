@@ -226,6 +226,9 @@ export const fr: TranslationDictionary = {
   'download.spssScriptDescription': 'Script pour SPSS v18.',
   'download.stataDoFile': 'Do-file Stata',
   'download.stataDoFileDescription': 'Script pour Stata v14.',
+  'resultsScript.title': 'Script de r\u00e9sultats R',
+  'resultsScript.help':
+    'Exécute en R chaque contrôle du plan sur les données telles qu’importées, sur une copie, et écrit un fichier de dénombrements. L’application ne l’a pas exécuté et ne voit jamais vos données. Ce fichier contient des dénombrements exacts, petits effectifs compris : traitez-le comme confidentiel. Il est proposé quels que soient les langages choisis.',
   'download.rScript': 'Script R',
   'download.rScriptDescription': 'Script pour R.',
   'download.pythonScript': 'Script Python',

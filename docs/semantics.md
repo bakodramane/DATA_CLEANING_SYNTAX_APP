@@ -289,3 +289,62 @@ with a note.
 Two points need a fix rather than a decision, whatever is chosen above: the declaration step must run
 before every check that reads the variable (section 2), and SPSS needs another form for more than
 three codes.
+
+## The R results script
+
+A separate script (`<survey>-r-results-script.R`) runs the checks of the R cleaning script, with
+the same lines, on a copy of `data` and writes `<survey>-results-<run ID>.json`. It is offered for
+a valid plan whether or not R is a chosen language, because it is not a cleaning script. The app
+has not run it. The file holds exact counts, including small ones: treat it as confidential. It
+holds no value, record identifier, path, user name or machine name. Its schema is
+[`schemas/results-v1.schema.json`](schemas/results-v1.schema.json).
+
+**Input.** `data` as imported. The script stops, writing nothing, if `data` is absent, is not a data
+frame, has two columns of one name, or already holds a flag or missingness column that the cleaning
+script creates. It changes neither `data`, the workspace, the random seed, the options nor the
+working directory. Only `dplyr` is required. Grouping of a grouped tibble is ignored.
+
+**Entries.** One entry per check and variable, identified by `stepId`, `variables` and `measure`
+(`flag`, `duplicate`, `missing_identifier`). A duplicate check has two entries; missing identifiers
+are counted over all records. Missingness indicators, imputation and reports are not checks. Flags
+of a variable that is protected or not planned have no entry.
+
+| Status        | Meaning                      | Reason codes                                                                                             |
+| ------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `completed`   | Counts are given             | none                                                                                                     |
+| `skipped`     | The check cannot say         | `no_rows`, `too_few_values` (outliers, under 20), `no_spread`, `no_eligible_record`                      |
+| `failed`      | It ran wrongly or not at all | `variable_not_in_data`, `declaration_failed`, `type_mismatch`, `error`, `warning`, `counts_inconsistent` |
+| `unavailable` | The script has no line       | the reason codes of script coverage (for example `rename_first`, `unparsed`)                             |
+
+- Missing codes are declared first. If a declaration fails, every check that reads the variable
+  fails (`declaration_failed`); it never runs on undeclared codes.
+- Any R warning while a check runs fails that check (`warning`), because a warning can mean values
+  were turned into `NA`. NEEDS_STATISTICAL_REVIEW: the alternative is to keep the counts and mark
+  them as raised with a warning, which the file format has no field for.
+- A column compared as a number must be numeric or logical, and one compared as text must not be
+  numeric, unless it is wholly blank (`type_mismatch`). R would otherwise compare a factor by its
+  labels, or text by its letters, without a message. NEEDS_STATISTICAL_REVIEW: this is stricter
+  than the cleaning script, which runs such a comparison.
+- R messages are shown on screen only and never written to the file.
+
+**Counts.** `eligible + notApplicable + missingInformation` equals the number of records, and
+`flagged` is at most `eligible`; the script checks both and otherwise writes `failed`. A record is
+eligible when the flag is 0 or 1. It is not applicable when the flag is missing, at least one
+variable the flag depends on is blank after declaration, and **every** such blank variable is
+certainly routed past by an executable routing condition (structural missing or skip pattern) in
+the plan. All other missing flags are missing information. So a record with one variable routed past
+and another blank for another reason is counted once, as missing information, and an unknown routing
+answer is missing information. NEEDS_STATISTICAL_REVIEW: the alternative is not applicable as soon
+as any needed variable is routed past. In the skip and structural checks themselves a correct skip
+is a pass (U2), so the record is eligible.
+
+**Dataset and versions.** `variableNamesHash` is `md5:` followed by the MD5 of the column names of
+`data`, in their order, each in UTF-8 (a name marked Latin-1, or not valid UTF-8, is converted from
+Latin-1), joined by one line feed with none at the end. `weighted` is `false`. The file is ASCII.
+It is written under a temporary name and renamed; the run ID (UTC time and four characters) keeps
+one run from overwriting another.
+
+**Which plan.** `contentFingerprint` covers all the project holds that shapes the outputs.
+`checksFingerprint` leaves out the interface language only, so that the same plan read in the other
+language is still recognised. Survey name, notes, labels, reasons and the chosen script languages
+may not alter a check either, but stay in both.
