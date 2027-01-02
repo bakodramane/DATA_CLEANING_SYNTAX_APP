@@ -19,6 +19,7 @@ import {
   DOCUMENTED_RENDERER_STEP_TYPES,
   getRendererCapability,
 } from './capabilities'
+import { countChecks, type ScriptCoverage } from './coverage'
 import type { UnsupportedRenderedStep } from './types'
 
 export const MVP_RENDERED_STEP_TYPES = new Set<CleaningStepType>(
@@ -278,6 +279,34 @@ export function renderUnusableNames(
       context.warnings.push(message)
       return comment(rendererWarning(context.commentLanguage, message))
     })
+    .join('\n')
+}
+
+/** Header lines: nothing has been run, and what this script checks. */
+export function renderScriptStatus(
+  coverage: ScriptCoverage,
+  target: TargetLanguage,
+  language: LanguageCode,
+  comment: (message: string) => string,
+): string {
+  const counts = countChecks(coverage.checks)
+  const name = { spss18: 'SPSS', stata14: 'Stata', r: 'R', python: 'Python' }
+
+  return [
+    rendererComment(language, 'status.notRun'),
+    rendererComment(language, 'status.total', { total: counts.total }),
+    rendererComment(language, 'status.executable', {
+      executable: counts.executable,
+    }),
+    rendererComment(language, 'status.adaptation', {
+      adaptation: counts.requires_adaptation,
+    }),
+    rendererComment(language, 'status.unavailable', {
+      unavailable: counts.unavailable,
+      language: name[target],
+    }),
+  ]
+    .map(comment)
     .join('\n')
 }
 

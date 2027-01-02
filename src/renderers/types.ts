@@ -1,5 +1,6 @@
 import type { CleaningStepType, StepRequiringAdaptation } from '../core'
 import type { LanguageCode } from '../i18n/types'
+import type { ScriptCoverage } from './coverage'
 
 export type RenderedLanguage = 'r' | 'spss18' | 'stata14' | 'python'
 
@@ -17,6 +18,7 @@ export interface RenderedScript {
   unsupportedSteps: UnsupportedRenderedStep[]
   /** Checks left out because their condition cannot be executed. */
   requiresAdaptation: StepRequiringAdaptation[]
+  coverage: ScriptCoverage
 }
 
 export interface RenderOptions {

@@ -1,4 +1,5 @@
 export * from './capabilities'
+export * from './coverage'
 export * from './python'
 export * from './r'
 export * from './spss'

@@ -13,6 +13,7 @@ import {
   joinTests,
   type MissingTests,
 } from '../missingness'
+import { createCoverage, type CoverageRecorder } from '../coverage'
 import {
   createOutputNames,
   renderOutputNames,
@@ -43,6 +44,7 @@ import {
   selectsStructuralMissing,
   createsIndicators,
   renderFlagGuide,
+  renderScriptStatus,
   unassessed,
   substitutedImputation,
 } from '../helpers'
@@ -70,6 +72,7 @@ interface RenderContext {
   commentLanguage: LanguageCode
   names: OutputNames
   tests: MissingTests
+  coverage: CoverageRecorder
   imputation: {
     variables: Map<string, SurveyVariable>
     predictors: Set<string>
@@ -88,6 +91,7 @@ export function renderStataDoFile(
     commentLanguage: options.language ?? 'en',
     names: createOutputNames(cleaningPlan),
     tests: undefined as unknown as MissingTests,
+    coverage: createCoverage(cleaningPlan, 'stata14'),
     imputation: { variables: new Map(), predictors: new Set() },
   }
 
@@ -98,11 +102,18 @@ export function renderStataDoFile(
     warnings: context.warnings,
   })
   const body = cleaningPlan.steps.map((step) => renderStep(step, context))
+  const coverage = context.coverage.result(body)
   const sections = [
     renderStataTitleBlock(
       cleaningPlan,
       options.generatedAt,
       context.commentLanguage,
+    ),
+    renderScriptStatus(
+      coverage,
+      'stata14',
+      context.commentLanguage,
+      stataComment,
     ),
     renderUnusableNames(cleaningPlan, context, 'Stata', stataComment),
     renderFlagGuide(context.commentLanguage, '== 1', stataComment),
@@ -119,6 +130,7 @@ export function renderStataDoFile(
     warnings: context.warnings,
     unsupportedSteps: context.unsupportedSteps,
     requiresAdaptation: context.requiresAdaptation,
+    coverage,
   }
 }
 
@@ -380,6 +392,9 @@ function renderRangeCheck(step: CleaningStep, context: RenderContext): string {
     const problem = untested.find((entry) => entry.variable === variable.name)
 
     if (problem) {
+      context.coverage.adaptation(step, variable.name, {
+        code: problem.code,
+      })
       lines.push(
         ...renderAdaptationNote(
           context,
@@ -403,6 +418,7 @@ function renderRangeCheck(step: CleaningStep, context: RenderContext): string {
     ].filter((condition): condition is string => Boolean(condition))
 
     if (conditions.length === 0) {
+      context.coverage.adaptation(step, variable.name, { code: 'no_limits' })
       const message = `Range check "${step.id}" has no min or max for "${variable.name}".`
       context.warnings.push(message)
       lines.push(
@@ -412,6 +428,7 @@ function renderRangeCheck(step: CleaningStep, context: RenderContext): string {
     }
 
     const flag = context.names.forVariable('range', step, variable.name)
+    context.coverage.executable(step, variable.name, flag)
     lines.push(
       ...flagLines(
         flag,
@@ -435,6 +452,9 @@ function renderDomainCheck(step: CleaningStep, context: RenderContext): string {
     const allowedValues = allowedDomainValues(step, variable)
 
     if (allowedValues.length === 0) {
+      context.coverage.adaptation(step, variable.name, {
+        code: 'no_allowed_values',
+      })
       const message = `Domain check "${step.id}" has no allowed values for "${variable.name}".`
       context.warnings.push(message)
       lines.push(
@@ -447,6 +467,7 @@ function renderDomainCheck(step: CleaningStep, context: RenderContext): string {
     const values =
       variable.type === 'string' ? allowedValues.map(String) : allowedValues
     const flag = context.names.forVariable('domain', step, variable.name)
+    context.coverage.executable(step, variable.name, flag)
     lines.push(
       ...flagLines(
         flag,
@@ -469,6 +490,9 @@ function renderOutlierFlag(step: CleaningStep, context: RenderContext): string {
 
   findStepVariables(step, context.variablesByName).forEach((variable) => {
     if (!isContinuousOutlierVariable(variable)) {
+      context.coverage.unavailable(step, variable.name, {
+        code: 'outlier_type',
+      })
       const message = `Outlier method "${method}" is only rendered for continuous or count variables; "${variable.name}" is ${variable.type}.`
       context.warnings.push(`Step "${step.id}": ${message}`)
       lines.push(
@@ -478,15 +502,28 @@ function renderOutlierFlag(step: CleaningStep, context: RenderContext): string {
     }
 
     if (method === 'mad' || method === 'mad_robust') {
+      context.coverage.executable(
+        step,
+        variable.name,
+        context.names.forVariable('mad', step, variable.name),
+      )
       lines.push(...renderMadOutlier(step, variable, context))
       return
     }
 
     if (method === 'tukey' || method === 'tukey_fences') {
+      context.coverage.executable(
+        step,
+        variable.name,
+        context.names.forVariable('tukey', step, variable.name),
+      )
       lines.push(...renderTukeyOutlier(step, variable, context))
       return
     }
 
+    context.coverage.adaptation(step, variable.name, {
+      code: 'unsupported_method',
+    })
     lines.push(
       ...untestedChecks(step, context.variablesByName)
         .filter((problem) => problem.variable === variable.name)
@@ -532,6 +569,9 @@ function renderStructuralMissingCheck(
   const resolved = stepCondition(step, context.variablesByName)
 
   if (resolved.status === 'none') {
+    context.coverage.adaptation(step, targetVariable.name, {
+      code: 'no_condition',
+    })
     const message = `Structural-missing step "${step.id}" has no condition; review the Cleaning Plan notes manually.`
     context.warnings.push(message)
     lines.push(stataComment(rendererWarning(context.commentLanguage, message)))
@@ -539,6 +579,7 @@ function renderStructuralMissingCheck(
   }
 
   if (resolved.status === 'requires_adaptation') {
+    context.coverage.adaptation(step, targetVariable.name, resolved.problem)
     lines.push(
       ...renderAdaptationNote(context, step.id, resolved, stataComment),
     )
@@ -552,6 +593,7 @@ function renderStructuralMissingCheck(
     step,
     targetVariable.name,
   )
+  context.coverage.executable(step, targetVariable.name, flag)
 
   lines.push(
     stataComment(
@@ -598,6 +640,9 @@ function renderSkipPatternCheck(
   const resolved = stepCondition(step, context.variablesByName)
 
   if (resolved.status === 'none') {
+    context.coverage.adaptation(step, targetVariable.name, {
+      code: 'no_condition',
+    })
     const message = `Skip-pattern step "${step.id}" has no applicability condition; review the questionnaire routing manually.`
     context.warnings.push(message)
     lines.push(stataComment(rendererWarning(context.commentLanguage, message)))
@@ -605,6 +650,7 @@ function renderSkipPatternCheck(
   }
 
   if (resolved.status === 'requires_adaptation') {
+    context.coverage.adaptation(step, targetVariable.name, resolved.problem)
     lines.push(
       ...renderAdaptationNote(context, step.id, resolved, stataComment),
     )
@@ -618,6 +664,7 @@ function renderSkipPatternCheck(
     step,
     targetVariable.name,
   )
+  context.coverage.executable(step, targetVariable.name, flag)
 
   lines.push(
     stataComment(
@@ -654,6 +701,7 @@ function renderConsistencyCheck(
   )
 
   if (resolved.status === 'none') {
+    context.coverage.adaptation(step, undefined, { code: 'no_condition' })
     const message = `Consistency check "${step.id}" has no condition; no executable flag was generated.`
     context.warnings.push(message)
     lines.push(stataComment(rendererWarning(context.commentLanguage, message)))
@@ -661,6 +709,7 @@ function renderConsistencyCheck(
   }
 
   if (resolved.status === 'requires_adaptation') {
+    context.coverage.adaptation(step, undefined, resolved.problem)
     lines.push(
       ...renderAdaptationNote(context, step.id, resolved, stataComment),
     )
@@ -670,6 +719,7 @@ function renderConsistencyCheck(
   const condition = resolved.text
 
   const flag = context.names.forStep('consistency', step)
+  context.coverage.executable(step, undefined, flag)
 
   lines.push(
     stataComment(
@@ -696,6 +746,7 @@ function renderDuplicateIdCheck(
   const lines = [renderStataStepComment(step, context.commentLanguage)]
 
   if (variables.length === 0) {
+    context.coverage.adaptation(step, undefined, { code: 'no_identifier' })
     const message = `Duplicate ID check "${step.id}" has no identifier variables.`
     context.warnings.push(message)
     lines.push(stataComment(rendererWarning(context.commentLanguage, message)))
@@ -713,6 +764,7 @@ function renderDuplicateIdCheck(
     variables.map((variable) => context.tests.missing(variable.name)),
   )
 
+  context.coverage.executable(step, undefined, missingId, flag)
   lines.push(
     stataComment(
       rendererComment(context.commentLanguage, 'comment.duplicateNoDelete'),
@@ -831,6 +883,8 @@ function renderImputation(step: CleaningStep, context: RenderContext): string {
     lines.push(stataComment(rendererWarning(context.commentLanguage, message)))
     return lines.join('\n')
   }
+
+  context.coverage.example(step)
 
   imputedVariables.forEach((variable) =>
     context.imputation.variables.set(variable.name, variable),
