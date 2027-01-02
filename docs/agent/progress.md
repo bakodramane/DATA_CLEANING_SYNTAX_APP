@@ -19,12 +19,11 @@ Confirmed by the owner, 1 January 2027 (options in `docs/semantics.md`, section 
 
 ## WP2. Preserve analyst decisions
 
-- Branch `wp2-decisions`, from `wp1-scripts`. Complete, awaiting owner acceptance.
+- Branch `wp2-decisions`, from `wp1-scripts`: accepted by the owner, 2 January 2027. Next: WP3 from it.
 - Variable IDs, overrides apart from preset defaults, derived selection, preset preview, edit
   notice, import confirmation. F10 fixed. No change to the exported plan or golden files.
 - A `selected` decision also applies to a discouraged or planned rule that is not blocked; the
   interface cannot set one today. Alternative: never.
-- Next: WP3 from `wp2-decisions`.
 
 ## Open questions
 
@@ -55,5 +54,6 @@ scheduled). "Rec." marks the recommended alternative.
 
 - The app passes no auxiliary variables, so the four mice imputation rules are never offered.
 - French rule and blocked-rule texts lack accents and apostrophes; they now show in more places.
+  The orchestrator recommended fixing them before WP3; the owner has not asked, so unscheduled.
 - Variables with the same name are a validation error; the plan gives them one shared selection.
 - On the Variables step the type and role lists are too narrow to read at 1280 px.
