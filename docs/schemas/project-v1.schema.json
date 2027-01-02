@@ -494,20 +494,10 @@
               "type": "number"
             },
             "originalColumns": {
-              "type": "object",
-              "maxProperties": 2000,
-              "additionalProperties": {
-                "type": "string",
-                "maxLength": 100000
-              }
+              "$ref": "#/$defs/columns"
             },
             "unmappedColumns": {
-              "type": "object",
-              "maxProperties": 2000,
-              "additionalProperties": {
-                "type": "string",
-                "maxLength": 100000
-              }
+              "$ref": "#/$defs/columns"
             },
             "notes": {
               "type": "array",
@@ -528,6 +518,19 @@
       },
       "required": ["name", "label", "type", "role"],
       "additionalProperties": false
+    },
+    "columns": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": "string",
+          "maxLength": 100000
+        }
+      }
     }
   }
 }

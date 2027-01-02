@@ -93,6 +93,11 @@ cases are listed in `docs/semantics.md`.
 - The plan ID comes from the project, not the survey name, and `createdAt` no
   longer changes each time the plan is rebuilt.
 - Line breaks in labels are escaped in R and Python strings.
+- Stata: text from a dictionary no longer expands as a macro or an expression,
+  in commands or comments. Compared values are built with `char()` where needed;
+  a label that cannot be written exactly is changed and warned about.
+- A dictionary column named `constructor`, `prototype` or `__proto__` no longer
+  stops a project from being saved, or its plan from being opened.
 - Opening the app offline no longer raises an unhandled error from the update
   check.
 

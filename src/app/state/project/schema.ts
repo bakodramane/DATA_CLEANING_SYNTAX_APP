@@ -10,7 +10,7 @@ export interface SchemaProblem {
 }
 
 const KEYWORDS = new Set(
-  '$schema $defs $ref title type const enum properties required additionalProperties propertyNames maxProperties items maxItems uniqueItems maxLength pattern minimum maximum'.split(
+  '$schema $defs $ref title type const enum properties required additionalProperties propertyNames maxProperties items minItems maxItems uniqueItems maxLength pattern minimum maximum'.split(
     ' ',
   ),
 )
@@ -90,6 +90,13 @@ export function findSchemaProblem(
     }
 
     if (Array.isArray(item)) {
+      if (
+        typeof schema.minItems === 'number' &&
+        item.length < schema.minItems
+      ) {
+        return fail('minItems')
+      }
+
       if (
         typeof schema.maxItems === 'number' &&
         item.length > schema.maxItems

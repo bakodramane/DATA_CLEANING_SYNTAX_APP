@@ -751,7 +751,7 @@ export const fr: TranslationDictionary = {
   'project.refusal.invalid_date':
     'Le fichier contient une date qui n’existe pas.',
   'project.refusal.duplicate_id':
-    'Deux variables ont le même identifiant interne {id}.',
+    'Un identifiant interne de variable, ou une colonne de la variable {id}, figure deux fois.',
   'project.refusal.inconsistent_ids':
     'Les identifiants internes des variables du fichier ne concordent pas entre eux.',
   'project.refusal.unreadable': 'Le fichier n’a pas pu être lu.',

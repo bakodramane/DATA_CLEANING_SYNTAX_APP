@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { renderScriptsForPlan } from '../../src/app/state/appState'
 import { parseFlags, type RunResult, type Scenario } from './harness'
-import { PSPP } from './tools'
+import { PSPP, RSCRIPT, UTF8_ENV } from './tools'
 
 const execFileAsync = promisify(execFile)
 
@@ -32,7 +32,9 @@ function inputFiles(scenario: Scenario) {
   const records = scenario.rows.map((row) =>
     names
       .map((name, i) =>
-        isText[i] ? `"${row[name] ?? ''}"` : String(row[name] ?? ''),
+        isText[i]
+          ? `"${String(row[name] ?? '').replaceAll('"', '""')}"`
+          : String(row[name] ?? ''),
       )
       .join(','),
   )
@@ -61,7 +63,7 @@ export async function runPspp(scenario: Scenario): Promise<PsppResult> {
     await writeFile(join(directory, 'data.csv'), input.data)
     await writeFile(
       path,
-      `${input.syntax}${script.content}\nSAVE TRANSLATE /OUTFILE='out.csv' /TYPE=CSV /FIELDNAMES /REPLACE.\n`,
+      `${input.syntax}${script.content}\nSAVE TRANSLATE /OUTFILE='out.csv' /TYPE=CSV /FIELDNAMES /REPLACE.\n${scenario.rProbe ? "SAVE OUTFILE='out.sav'.\n" : ''}`,
     )
 
     let output: string
@@ -69,6 +71,7 @@ export async function runPspp(scenario: Scenario): Promise<PsppResult> {
     try {
       const result = await execFileAsync(PSPP, ['-O', 'format=txt', path], {
         cwd: directory,
+        env: UTF8_ENV,
         maxBuffer: 32 * 1024 * 1024,
       })
       output = result.stdout
@@ -84,6 +87,16 @@ export async function runPspp(scenario: Scenario): Promise<PsppResult> {
     const csv = await readFile(join(directory, 'out.csv'), 'utf8')
     const columns = csv.split('\n')[0].trim().split(',')
     const flags = parseFlags(csv, (name) => /^(flag|missing)_/.test(name))
+
+    // PSPP's saved file is read back with R, to see the labels as it holds them.
+    if (scenario.rProbe) {
+      const probe = await execFileAsync(
+        RSCRIPT,
+        ['-e', `data <- haven::read_sav('out.sav')\n${scenario.rProbe}`],
+        { cwd: directory, env: UTF8_ENV },
+      )
+      output = `${output}\n${probe.stdout}`
+    }
 
     return { ok: true, flags, counts: {}, output, columns }
   } finally {

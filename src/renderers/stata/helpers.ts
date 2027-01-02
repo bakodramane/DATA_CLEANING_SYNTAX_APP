@@ -14,17 +14,64 @@ import {
   renderRevisionLine,
 } from '../helpers'
 
-function sanitizeSingleLine(value: string): string {
-  // eslint-disable-next-line no-control-regex
-  return value.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ')
-}
-
 export function makeStataFilename(plan: CleaningPlan): string {
   return makeScriptFilename(plan, 'stata14-cleaning-script', 'do')
 }
 
+// Stata expands $name and `name' everywhere, inside strings and comments too,
+// and has no escape for a quote that a do-file can rely on. Values that a
+// script compares are therefore built from char() codes, which is exact. A
+// label can only be a literal: what it cannot hold is replaced, with a warning.
+const NEEDS_CODE = /[$`"\\\p{Cc}\u2028\u2029]|\/(?=[*/])|\*(?=\/)/uy
+
+/** A string in an expression, with exactly the same value. */
+export function quoteStataExpression(value: string): string {
+  const parts: string[] = []
+  let literal = ''
+  const endLiteral = () => {
+    if (literal) {
+      parts.push(`"${literal}"`)
+      literal = ''
+    }
+  }
+
+  for (let index = 0; index < value.length; index += 1) {
+    const character = value[index]
+    NEEDS_CODE.lastIndex = index
+    // An apostrophe straight after the opening quote would close a compound
+    // quote that the expression is held in.
+    const coded =
+      NEEDS_CODE.test(value) || (character === "'" && literal === '')
+
+    if (coded) {
+      const code = character.charCodeAt(0)
+      endLiteral()
+      parts.push(code < 128 ? `char(${code})` : `uchar(${code})`)
+    } else {
+      literal += character
+    }
+  }
+
+  endLiteral()
+
+  return parts.join(' + ') || '""'
+}
+
+/** Text for a label or a message: a literal, changed where it has to be. */
 export function quoteStataString(value: string): string {
-  return `"${sanitizeSingleLine(value).replace(/["`]/g, "'")}"`
+  return `"${stataLiteralText(value)}"`
+}
+
+export function stataLiteralText(value: string): string {
+  return (
+    value
+      .replace(/[\p{Cc}\u2028\u2029]+/gu, ' ')
+      .replace(/["`]/g, "'")
+      .replaceAll('$', '[dollar]')
+      // Comment markers; // is one only after a space, so URLs stay.
+      .replace(/(^|\s)\/(?=\/)/g, '$1/ ')
+      .replace(/\/(?=\*)|\*(?=\/)/g, '$& ')
+  )
 }
 
 export function formatStataValue(value: VariableValue): string {
@@ -33,7 +80,7 @@ export function formatStataValue(value: VariableValue): string {
       return value.trim().toLowerCase()
     }
 
-    return quoteStataString(value)
+    return quoteStataExpression(value)
   }
 
   if (typeof value === 'boolean') {
@@ -52,7 +99,10 @@ export function formatStataCommaList(values: VariableValue[]): string {
 }
 
 export function stataComment(message: string): string {
-  return `* ${message}`
+  // Macros are expanded in comments too.
+  const text = sanitizeCommentText(message).replaceAll('$', '[dollar]')
+
+  return `* ${text}`
 }
 
 export function renderStataTitleBlock(

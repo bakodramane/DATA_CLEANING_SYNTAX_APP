@@ -12,7 +12,7 @@ import { joinTests, type MissingTests } from './missingness'
 import { quotePythonString } from './python/helpers'
 import { quoteRString, rVariableReference } from './r/helpers'
 import { quoteSpssString } from './spss/helpers'
-import { quoteStataString } from './stata/helpers'
+import { quoteStataExpression } from './stata/helpers'
 
 interface Dialect {
   reference: (name: string, dataFrameName: string) => string
@@ -57,7 +57,7 @@ const DIALECTS: Record<TargetLanguage, Dialect> = {
   },
   stata14: {
     reference: (name) => name,
-    quote: quoteStataString,
+    quote: quoteStataExpression,
     comparators: C_COMPARATORS,
   },
 }

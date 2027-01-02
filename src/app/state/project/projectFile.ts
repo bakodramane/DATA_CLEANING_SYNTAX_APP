@@ -85,7 +85,9 @@ export function saveProject(saved: SavedProject, build?: string): SaveResult {
     createdAt: saved.createdAt,
     language: saved.language,
     project: saved.project,
-    variables: decisions.variables,
+    variables: decisions.variables.map((entry) =>
+      mapColumns(entry, Object.entries),
+    ) as ProjectFile['variables'],
     overrides: decisions.overrides,
     removedDecisions: decisions.removed,
     nextVariableNumber: decisions.nextVariableNumber,
@@ -188,7 +190,10 @@ function openProjectDocument(
     language: file.language,
     project: file.project,
     decisions: {
-      variables: file.variables,
+      variables: file.variables.map((entry) =>
+        // Defines even __proto__ as an ordinary property.
+        mapColumns(entry, Object.fromEntries),
+      ) as ProjectFile['variables'],
       overrides: file.overrides,
       removed: file.removedDecisions,
       nextVariableNumber: file.nextVariableNumber,
@@ -256,6 +261,37 @@ function openPlanDocument(
   return { ok: true, source: 'plan', project, notices }
 }
 
+// In a file, the dictionary's columns are pairs: a column name is then a value
+// and may be anything, such as "constructor".
+function mapColumns(
+  entry: DecisionState['variables'][number],
+  convert: (columns: any) => unknown, // eslint-disable-line @typescript-eslint/no-explicit-any
+) {
+  const source = entry.variable.sourceMetadata
+
+  if (!source) {
+    return entry
+  }
+
+  const { originalColumns, unmappedColumns } = source
+
+  return {
+    ...entry,
+    variable: {
+      ...entry.variable,
+      sourceMetadata: {
+        ...source,
+        ...(originalColumns
+          ? { originalColumns: convert(originalColumns) }
+          : {}),
+        ...(unmappedColumns
+          ? { unmappedColumns: convert(unmappedColumns) }
+          : {}),
+      },
+    },
+  }
+}
+
 // What a schema cannot say.
 function findInconsistency(file: ProjectFile): Refusal | undefined {
   const dates = [file.createdAt, ...file.history.entries.map(({ at }) => at)]
@@ -272,6 +308,19 @@ function findInconsistency(file: ProjectFile): Refusal | undefined {
     }
 
     ids.add(id)
+  }
+
+  for (const { id, variable } of file.variables) {
+    const source = variable.sourceMetadata
+
+    for (const columns of [
+      source?.originalColumns,
+      source?.unmappedColumns,
+    ] as unknown as Array<Array<[string, string]> | undefined>) {
+      if (columns && new Map(columns).size !== columns.length) {
+        return { code: 'duplicate_id', params: { id } }
+      }
+    }
   }
 
   const known = [...ids, ...file.removedDecisions.map((d) => d.variableId)]

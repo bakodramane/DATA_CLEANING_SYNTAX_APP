@@ -70,6 +70,16 @@ const messages: Array<[RegExp, (...parts: string[]) => string | undefined]> = [
       `Stata ne peut pas attacher certaines étiquettes de valeurs de "${variable}"; elles sont listées dans un commentaire.`,
   ],
   [
+    /^Step "([^"]*)": Stata cannot hold some characters of a label of "([^"]*)" exactly; they were replaced\.$/,
+    (step, variable) =>
+      `Étape "${step}" : Stata ne peut pas contenir exactement certains caractères d'une étiquette de "${variable}" ; ils ont été remplacés.`,
+  ],
+  [
+    /^Stata cannot hold some characters of a label of "([^"]*)" exactly; they were replaced\.$/,
+    (variable) =>
+      `Stata ne peut pas contenir exactement certains caractères d'une étiquette de "${variable}" ; ils ont été remplacés.`,
+  ],
+  [
     /^Step "([^"]*)": Text variable "([^"]*)" was left out of the Stata imputation model\.$/,
     (step, variable) =>
       `Étape "${step}" : la variable textuelle "${variable}" a été écartée du modèle d’imputation Stata.`,

@@ -221,16 +221,44 @@ describe('saving and opening a project', () => {
     })
   })
 
-  it('refuses to save what it could not open again', () => {
-    const project = sampleProject()
-    project.decisions.variables[0].variable.sourceMetadata!.originalColumns = {
-      constructor: 'x',
-    }
+  it.each(['constructor', 'prototype', '__proto__'])(
+    'keeps a dictionary column named %s, in the project and in the plan',
+    (column) => {
+      const project = sampleProject()
+      const imported = importCsvDictionaryText(
+        `variable_name,variable_label,data_type,${column}\nage,Age,count,kept`,
+      )
+      project.decisions = importVariables(
+        createDecisionState(),
+        imported.variables,
+      )
+      const source = project.decisions.variables[0].variable.sourceMetadata!
+      const plan = JSON.stringify(outputs(project).plan)
 
-    expect(saveProject(project, BUILD)).toEqual({
-      ok: false,
-      reasons: [{ code: 'forbidden_key', params: { key: 'constructor' } }],
-    })
+      expect(Object.keys(source.originalColumns!)).toContain(column)
+      const again = opened(savedText(project)).project
+      const restored = again.decisions.variables[0].variable.sourceMetadata!
+      expect(Object.entries(restored.originalColumns!)).toEqual(
+        Object.entries(source.originalColumns!),
+      )
+      expect(Object.entries(restored.unmappedColumns!)).toEqual([
+        [column, 'kept'],
+      ])
+      expect(JSON.stringify(outputs(again).plan)).toBe(plan)
+      expect(opened(plan).source).toBe('plan')
+      expect(({} as Record<string, unknown>).kept).toBeUndefined()
+    },
+  )
+
+  it('refuses a column given twice', () => {
+    expect(
+      refusal(
+        edited((d) => {
+          const columns = variableOf(d, 'age').sourceMetadata.originalColumns
+          columns.push(columns[0])
+        }),
+      ),
+    ).toBe('duplicate_id')
   })
 })
 
@@ -332,11 +360,20 @@ describe('refusals', () => {
   })
 
   it.each(['__proto__', 'constructor', 'prototype'])('the key %s', (key) => {
-    const text = savedText().replace('"zone": "A"', `"${key}": "A"`)
+    const text = savedText().replace(
+      '"overrides": {',
+      `"overrides": {"${key}": {},`,
+    )
 
     expect(text).toContain(`"${key}"`)
     expect(refusal(text)).toBe('forbidden_key')
-    expect(({} as Json).A).toBeUndefined()
+    // In a plan, only a dictionary column may carry such a name.
+    const plan = readFileSync(
+      'tests/fixtures/cleaning-plan-v0.9.0.json',
+      'utf8',
+    ).replace('"metadata": {', `"metadata": {"${key}": "x",`)
+
+    expect(refusal(plan)).toBe('forbidden_key')
   })
 
   it('numbers that are not finite', () => {
@@ -831,8 +868,13 @@ describe('the published schemas', () => {
     expect(() => findSchemaProblem(1, { format: 'date' })).toThrow('format')
   })
 
-  it('share their definitions', () => {
-    expect(planSchema.$defs).toEqual(projectSchema.$defs)
+  it('share their definitions, but for how columns are written', () => {
+    const { columns: planColumns, ...plan } = planSchema.$defs
+    const { columns: projectColumns, ...project } = projectSchema.$defs
+
+    expect(plan).toEqual(project)
+    expect(planColumns.type).toBe('object')
+    expect(projectColumns.type).toBe('array')
   })
 })
 

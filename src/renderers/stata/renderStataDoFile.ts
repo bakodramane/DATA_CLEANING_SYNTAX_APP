@@ -58,6 +58,7 @@ import {
   formatStataValue,
   makeStataFilename,
   quoteStataString,
+  stataLiteralText,
   renderStataStepComment,
   renderStataTitleBlock,
   stataComment,
@@ -196,6 +197,9 @@ function renderVariableLabels(
 ): string {
   return [
     renderStataStepComment(step, context.commentLanguage),
+    ...findStepVariables(step, context.variablesByName).flatMap((variable) =>
+      changedLabelWarning(step, variable, [variable.label], context),
+    ),
     ...findStepVariables(step, context.variablesByName).map(
       (variable) =>
         `label variable ${variable.name} ${quoteStataString(variable.label)}`,
@@ -261,6 +265,12 @@ function renderValueLabels(step: CleaningStep, context: RenderContext): string {
     const attach = `label values ${variable.name} ${labelName}`
 
     lines.push(
+      ...changedLabelWarning(
+        step,
+        variable,
+        labelled.map(({ label }) => label),
+        context,
+      ),
       `label define ${labelName} ${labelPairs}, replace`,
       // Unless the dictionary says the column is numeric, Stata looks.
       ...(isTextColumn(variable) === false
@@ -275,6 +285,23 @@ function renderValueLabels(step: CleaningStep, context: RenderContext): string {
   })
 
   return lines.join('\n')
+}
+
+/** Says so when a label in the script is not the one in the dictionary. */
+function changedLabelWarning(
+  step: CleaningStep,
+  variable: SurveyVariable,
+  labels: string[],
+  context: RenderContext,
+): string[] {
+  if (labels.every((label) => stataLiteralText(label) === label)) {
+    return []
+  }
+
+  const message = `Stata cannot hold some characters of a label of "${variable.name}" exactly; they were replaced.`
+  context.warnings.push(`Step "${step.id}": ${message}`)
+
+  return [stataComment(rendererWarning(context.commentLanguage, message))]
 }
 
 function isStataLabelValue(value: VariableValue): boolean {

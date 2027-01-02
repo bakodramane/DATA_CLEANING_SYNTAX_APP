@@ -77,8 +77,22 @@ function nestingDepth(text: string): number {
   return deepest
 }
 
+// A dictionary may name a column anything. A plan holds the columns of each
+// variable under their names; a project file holds them as pairs.
+function columnRecords(root: unknown): Set<unknown> {
+  const variables = (root as { variables?: unknown } | null)?.variables
+
+  return new Set(
+    (Array.isArray(variables) ? variables : []).flatMap((variable) => [
+      variable?.sourceMetadata?.originalColumns,
+      variable?.sourceMetadata?.unmappedColumns,
+    ]),
+  )
+}
+
 function checkValues(root: unknown): { refusal: Refusal } | undefined {
   const pending: unknown[] = [root]
+  const columns = columnRecords(root)
 
   while (pending.length > 0) {
     const value = pending.pop()
@@ -90,7 +104,7 @@ function checkValues(root: unknown): { refusal: Refusal } | undefined {
 
     if (value !== null && typeof value === 'object') {
       for (const [key, item] of Object.entries(value)) {
-        if (FORBIDDEN_KEYS.has(key)) {
+        if (FORBIDDEN_KEYS.has(key) && !columns.has(value)) {
           return refuse('forbidden_key', { key })
         }
 

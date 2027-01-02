@@ -505,7 +505,7 @@ export const en: TranslationDictionary = {
     'The content does not match the published schema at {path} (rule: {rule}).',
   'project.refusal.invalid_date': 'The file holds a date that does not exist.',
   'project.refusal.duplicate_id':
-    'Two variables have the same internal ID {id}.',
+    'An internal variable ID, or a column of variable {id}, is given twice.',
   'project.refusal.inconsistent_ids':
     'The internal variable IDs of the file do not agree with each other.',
   'project.refusal.unreadable': 'The file could not be read.',

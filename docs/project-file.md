@@ -59,7 +59,8 @@ notice.
 
 A file is treated as untrusted. It is refused, with the reason in English or French, when it is
 larger than 20 MB, is not UTF-8 JSON, is nested more than 32 deep, uses `__proto__`, `constructor`
-or `prototype` as a key, holds a non-finite number or an impossible date, repeats a variable ID, has
+or `prototype` as a key (except as a
+dictionary column name in a plan), holds a non-finite number or an impossible date, repeats a variable ID, has
 IDs that disagree, or does not match the schema. **Unknown fields are refused**, not ignored, so
 that nothing is lost without notice. An unknown preset, type, role or target language is refused. A
 file of a newer schema version is refused.
@@ -68,8 +69,9 @@ Decisions on a rule that the app does not have are kept, have no effect, and are
 Protections are applied to every decision read from a file. Repeated variable names are held as the
 app holds them: the plan does not validate and no script is made.
 
-Saving refuses to write a file that could not be opened, for example for a dictionary with an
-unmapped column named `constructor`.
+The dictionary's columns are stored as `[name, value]` pairs, so a column may have any name,
+including `constructor` or `__proto__`. Saving refuses to write a file that could not be opened,
+for example one over the size limit.
 
 ## Opening a Cleaning Plan
 

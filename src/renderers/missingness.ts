@@ -7,7 +7,7 @@ import type { OutputNames } from './outputNames'
 import { quotePythonString } from './python/helpers'
 import { rVariableReference } from './r/helpers'
 import { quoteSpssString } from './spss/helpers'
-import { quoteStataString } from './stata/helpers'
+import { quoteStataExpression } from './stata/helpers'
 
 export interface MissingTests {
   /** Missing, blank text or (where the value is kept) a declared code. */
@@ -71,7 +71,7 @@ export function createMissingTests(
       return both(call, `${target === 'r' ? '!' : '~'}${call}`)
     }
 
-    const quote = target === 'spss18' ? quoteSpssString : quoteStataString
+    const quote = target === 'spss18' ? quoteSpssString : quoteStataExpression
 
     if (target === 'spss18') {
       // SPSS keeps declared codes as values; for numbers MISSING() sees them.

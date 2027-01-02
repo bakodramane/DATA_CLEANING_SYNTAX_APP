@@ -13,7 +13,7 @@ import {
 } from '../../src/app/state/appState'
 import type { CleaningPlan } from '../../src/core'
 import type { MethodologyPresetId } from '../../src/rules'
-import { PYTHON, RSCRIPT } from './tools'
+import { PYTHON, RSCRIPT, UTF8_ENV } from './tools'
 
 const execFileAsync = promisify(execFile)
 
@@ -32,6 +32,8 @@ export interface Scenario {
    * `data` and `original_data` are available. Read the result from `output`.
    */
   rProbe?: string
+  /** The same for Python, run in the script's own namespace. */
+  pyProbe?: string
 }
 
 export type RunResult =
@@ -88,6 +90,9 @@ script, source, target = sys.argv[1:4]
 scope = {"data": pd.read_csv(source), "__name__": "__main__"}
 with open(script, encoding="utf-8") as handle:
     exec(compile(handle.read(), script, "exec"), scope)
+if len(sys.argv) > 4:
+    with open(sys.argv[4], encoding="utf-8") as handle:
+        exec(handle.read(), scope)
 data = scope["data"]
 columns = [c for c in data.columns if c.startswith(("flag_", "missing_"))]
 if columns:
@@ -193,13 +198,26 @@ export async function runScript(
         : PYTHON_DRIVER,
     )
 
+    const probePath = join(directory, 'probe.py')
+    const probe = language === 'python' ? scenario.pyProbe : undefined
+
+    if (probe) {
+      await writeFile(probePath, probe)
+    }
+
     let stdout: string
 
     try {
       const result = await execFileAsync(
         language === 'r' ? RSCRIPT : PYTHON,
-        [driverPath, scriptPath, dataPath, flagPath],
-        { cwd: directory, maxBuffer: 32 * 1024 * 1024 },
+        [
+          driverPath,
+          scriptPath,
+          dataPath,
+          flagPath,
+          ...(probe ? [probePath] : []),
+        ],
+        { cwd: directory, env: UTF8_ENV, maxBuffer: 32 * 1024 * 1024 },
       )
       // R writes message() to the error stream.
       stdout = `${result.stdout}\n${result.stderr}`
