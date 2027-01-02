@@ -8,14 +8,14 @@
   A `selected` decision also applies to a discouraged or planned rule that is not blocked; the
   interface cannot set one today. Alternative: never.
 
-## WP3. Honest outputs and stronger checks: complete, awaiting owner acceptance
+## WP3. Honest outputs and stronger checks: accepted by the owner, 2 January 2027
 
-- Branch `wp3-honest-outputs`, 2 January 2027. Counts: `7b0de62`, `dfb6fd5`, `775623f`,
+- Next: WP4, from `wp3-honest-outputs`. Counts: `7b0de62`, `dfb6fd5`, `775623f`,
   `df86b69`. Build id, CSP, network: `9c42ed9`. Offline: `f9090b4`. CI: `558cc7e`. Docs and
   acceptance test: `920ae3f`, then screenshots.
 - CI has not run on GitHub. Its execution job passed locally in an `ubuntu:24.04` container.
-- An open tab reloads when a new version takes over and loses unsaved work; rarely it keeps the
-  old version until its next load. Documented, unchanged. Alt (rec.): ask before reloading.
+- An open tab reloads on an update and loses unsaved work (rarely keeps the old version until its
+  next load). Documented, unchanged. Orchestrator recommends asking first, in WP4; owner undecided.
 - For WP4:
   - `build/buildId.ts` gives the app version in exports (`metadata.appBuild`, optional).
   - Script headers carry a generation time; plan `createdAt` changes on each rebuild (F11).
