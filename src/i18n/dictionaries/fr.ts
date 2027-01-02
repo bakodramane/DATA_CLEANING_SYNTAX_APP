@@ -801,7 +801,7 @@ export const fr: TranslationDictionary = {
   'projectFile.file': 'Fichier de projet',
   'projectFile.outputs': 'Résultats',
   'projectFile.help':
-    'Le fichier de projet (.cleaning-project.json) permet de reprendre votre travail. Le plan de nettoyage JSON est un résultat ; il peut aussi être ouvert, mais contient moins d’informations.',
+    'Le fichier de projet (.cleaning-project.json) permet de reprendre votre travail. Le Plan d’apurement JSON est un résultat ; il peut aussi être ouvert, mais contient moins d’informations.',
   'projectFile.revision': 'Révision {revision}',
   'projectFile.unsaved': 'Modifications non enregistrées',
   'projectFile.untouched': 'Rien à enregistrer pour le moment',
@@ -811,7 +811,7 @@ export const fr: TranslationDictionary = {
   'projectFile.prepared': 'Fichier préparé : {filename}.',
   'projectFile.checkSaved':
     'Vérifiez que votre navigateur l’a bien enregistré avant de continuer.',
-  'projectFile.history': 'Historique de révision ({count})',
+  'projectFile.history': 'Historique de la revue ({count})',
   'projectFile.refused.open':
     'Le fichier n’a pas été ouvert. Votre travail en cours est inchangé.',
   'projectFile.refused.save': 'Le fichier de projet n’a pas été préparé.',
