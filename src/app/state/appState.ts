@@ -61,6 +61,7 @@ import {
 } from './summaryReport'
 import type {
   DownloadArtifact,
+  PlanIdentity,
   ProjectMetadata,
   RenderedScriptsByLanguage,
   RuleReviewItem,
@@ -222,6 +223,7 @@ export function createCleaningPlanFromSelectedRules(
   variables: SurveyVariable[],
   selectedRuleIdsByVariable: SelectedRuleIdsByVariable,
   context: RuleEngineContext,
+  identity?: PlanIdentity,
 ): CleaningPlan {
   const rules = loadDefaultRules()
   const ruleById = new Map(rules.map((rule) => [rule.id, rule]))
@@ -242,12 +244,21 @@ export function createCleaningPlanFromSelectedRules(
   const usedRules = rules.filter((rule) => usedRuleIds.has(rule.id))
 
   return {
-    id: `${slugify(project.surveyName || 'cleaning-plan')}-wizard-plan`,
+    // Without a project, as in tests, the survey name stands in.
+    id: identity
+      ? `project-${identity.projectId}`
+      : `${slugify(project.surveyName || 'cleaning-plan')}-wizard-plan`,
     metadata: {
       title: project.surveyName || 'Draft survey cleaning plan',
       description: buildPlanDescription(project),
-      createdAt: new Date().toISOString(),
+      createdAt: identity?.createdAt ?? new Date().toISOString(),
       version: '0.1.0',
+      ...(identity
+        ? {
+            projectRevision: identity.revision,
+            contentFingerprint: identity.contentFingerprint,
+          }
+        : {}),
       assumptions: [
         'This plan was generated from imported metadata and selected rule-library recommendations.',
         `Methodology preset: ${project.methodologyPreset}.`,
@@ -676,7 +687,7 @@ function translateStepWarning(
   )
 }
 
-function slugify(value: string): string {
+export function slugify(value: string): string {
   return (
     value
       .trim()

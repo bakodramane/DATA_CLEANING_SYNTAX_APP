@@ -61,6 +61,11 @@ import type {
   ManualVariableFormValues,
   ManualVariableSaveResult,
 } from './state/manualEntry'
+import {
+  contentFingerprint,
+  createProjectId,
+  trackRevision,
+} from './state/project/content'
 import type {
   DecisionState,
   ImportState,
@@ -82,6 +87,31 @@ function App() {
   const [decisions, setDecisions] = useState(createDecisionState)
   const variables = useMemo(() => plainVariables(decisions), [decisions])
   const [importError, setImportError] = useState('')
+  // Fixed for as long as the project lasts; the revision follows the content.
+  const [origin] = useState(() => ({
+    projectId: createProjectId(),
+    createdAt: new Date().toISOString(),
+  }))
+  const fingerprint = useMemo(
+    () => contentFingerprint({ language, project, decisions }),
+    [decisions, language, project],
+  )
+  const [lastMark, setLastMark] = useState(() => ({
+    revision: 1,
+    contentFingerprint: fingerprint,
+  }))
+  const mark = trackRevision(lastMark, fingerprint)
+  if (mark !== lastMark) {
+    setLastMark(mark)
+  }
+  const identity = useMemo(
+    () => ({
+      ...origin,
+      revision: mark.revision,
+      contentFingerprint: mark.contentFingerprint,
+    }),
+    [mark.contentFingerprint, mark.revision, origin],
+  )
   const context = useMemo(() => buildRuleEngineContext(project), [project])
   const selection = useMemo(
     () => deriveRuleSelection({ ...decisions, context }),
@@ -95,9 +125,10 @@ function App() {
             variables,
             selection.selectedByName,
             context,
+            identity,
           )
         : undefined,
-    [context, project, selection, variables],
+    [context, identity, project, selection, variables],
   )
   const validation = useMemo(
     () => validatePlanForPreview(cleaningPlan),

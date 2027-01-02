@@ -18,6 +18,7 @@ const en: RendererCommentDictionary = {
   'title.plan': 'Cleaning Plan: {title}',
   'title.planId': 'Cleaning Plan ID: {id}',
   'title.planVersion': 'Cleaning Plan version: {version}',
+  'title.revision': 'Project revision: {revision} (content {content})',
   'title.versionAssumption.spss':
     'Version assumption: IBM SPSS Statistics v18 command syntax',
   'title.versionAssumption.stata': 'Version assumption: Stata v14',
@@ -176,6 +177,7 @@ const fr: RendererCommentDictionary = {
   'title.plan': "Plan d'apurement : {title}",
   'title.planId': "ID du Plan d'apurement : {id}",
   'title.planVersion': "Version du Plan d'apurement : {version}",
+  'title.revision': 'Révision du projet : {revision} (contenu {content})',
   'title.versionAssumption.spss':
     'Hypothèse de version : syntaxe de commandes IBM SPSS Statistics v18',
   'title.versionAssumption.stata': 'Hypothèse de version : Stata v14',

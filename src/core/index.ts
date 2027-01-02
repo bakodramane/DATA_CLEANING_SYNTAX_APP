@@ -1,3 +1,4 @@
+export * from './fingerprint'
 export const corePackage = {
   name: 'Survey Microdata Cleaning Syntax Generator Core',
   phase: 'phase-1',

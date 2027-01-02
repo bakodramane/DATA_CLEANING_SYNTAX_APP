@@ -8,7 +8,11 @@ import {
   sanitizeCommentText,
   type LanguageCode,
 } from '../../i18n'
-import { formatGeneratedAt, makeScriptFilename } from '../helpers'
+import {
+  formatGeneratedAt,
+  makeScriptFilename,
+  renderRevisionLine,
+} from '../helpers'
 
 function sanitizeSingleLine(value: string): string {
   // eslint-disable-next-line no-control-regex
@@ -81,6 +85,7 @@ export function renderStataTitleBlock(
         version: plan.metadata.version,
       }),
     ),
+    ...renderRevisionLine(plan, language).map(stataComment),
     stataComment(rendererComment(language, 'title.versionAssumption.stata')),
     stataComment(rendererComment(language, 'title.assumptions')),
     ...assumptions,

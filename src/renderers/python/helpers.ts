@@ -8,14 +8,23 @@ import {
   sanitizeCommentText,
   type LanguageCode,
 } from '../../i18n'
-import { formatGeneratedAt, makeScriptFilename } from '../helpers'
+import {
+  formatGeneratedAt,
+  makeScriptFilename,
+  renderRevisionLine,
+} from '../helpers'
 
 export function makePythonFilename(plan: CleaningPlan): string {
   return makeScriptFilename(plan, 'python-cleaning-script', 'py')
 }
 
 export function quotePythonString(value: string): string {
-  return JSON.stringify(value)
+  // JSON leaves some separators as they are, which editors show as new lines.
+  return JSON.stringify(value).replace(
+    /[\u007f-\u009f\u2028\u2029]/g,
+    (character) =>
+      `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  )
 }
 
 export function formatPythonValue(value: VariableValue): string {
@@ -68,6 +77,7 @@ export function renderPythonTitleBlock(
         version: plan.metadata.version,
       }),
     ),
+    ...renderRevisionLine(plan, language).map(pythonComment),
     pythonComment(rendererComment(language, 'title.versionAssumption.python')),
     pythonComment(rendererComment(language, 'title.assumptions')),
     ...assumptions,

@@ -14,6 +14,10 @@ export interface CleaningPlanMetadata {
   assumptions: string[]
   /** The app build that exported the plan. Plans up to 0.9.0 have none. */
   appBuild?: string
+  /** The revision of the project the plan was made from. */
+  projectRevision?: number
+  /** Differs when the project content differs, also under one revision. */
+  contentFingerprint?: string
 }
 
 export interface CleaningPlan {

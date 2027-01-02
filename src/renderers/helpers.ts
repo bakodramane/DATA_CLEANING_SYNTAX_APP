@@ -79,6 +79,23 @@ export function makeScriptFilename(
   return `${slug || plan.id}-${suffix}.${extension}`
 }
 
+/** Header line naming the project revision, for plans that carry one. */
+export function renderRevisionLine(
+  plan: CleaningPlan,
+  language: LanguageCode,
+): string[] {
+  const { projectRevision, contentFingerprint } = plan.metadata
+
+  return projectRevision === undefined
+    ? []
+    : [
+        rendererComment(language, 'title.revision', {
+          revision: projectRevision,
+          content: contentFingerprint ?? '',
+        }),
+      ]
+}
+
 export function formatCitationKeys(citationKeys: string[]): string {
   return citationKeys.length > 0 ? citationKeys.join(', ') : 'None provided'
 }

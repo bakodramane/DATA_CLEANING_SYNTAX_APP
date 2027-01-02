@@ -1,3 +1,4 @@
+import { renderRevisionLine } from '../helpers'
 import type { CleaningPlan, CleaningStep } from '../../core'
 import {
   rendererCitationKeys,
@@ -32,6 +33,7 @@ export function renderTitleBlock(
     `# ${rendererComment(language, 'title.planVersion', {
       version: plan.metadata.version,
     })}`,
+    ...renderRevisionLine(plan, language).map((line) => `# ${line}`),
     `# ${rendererComment(language, 'title.versionNote.r')}`,
     '#',
     `# ${rendererComment(language, 'title.assumptions')}`,

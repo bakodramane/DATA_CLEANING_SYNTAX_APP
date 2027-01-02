@@ -38,6 +38,14 @@ export interface ProjectMetadata {
   targetLanguages: TargetLanguage[]
 }
 
+/** What a plan takes from the project rather than from the moment. */
+export interface PlanIdentity {
+  projectId: string
+  createdAt: string
+  revision: number
+  contentFingerprint: string
+}
+
 export interface RuleReviewItem {
   variable: SurveyVariable
   recommendedRules: CleaningRule[]
