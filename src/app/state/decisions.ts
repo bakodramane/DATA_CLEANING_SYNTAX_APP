@@ -46,10 +46,18 @@ export function importVariables(
   state: DecisionState,
   variables: SurveyVariable[],
 ): DecisionState {
-  return assignIds(
+  const next = assignIds(
     { ...createDecisionState(), nextVariableNumber: state.nextVariableNumber },
     variables,
   )
+
+  return {
+    ...next,
+    variables: next.variables.map((entry) => ({
+      ...entry,
+      imported: { type: entry.variable.type, role: entry.variable.role },
+    })),
+  }
 }
 
 export function correctVariableInState(
@@ -141,6 +149,17 @@ export function setRuleDecision(
   }
 
   return { ...state, overrides }
+}
+
+export function discardDecisions(state: DecisionState): DecisionState {
+  return { ...state, overrides: {} }
+}
+
+export function countDecisions({ overrides }: DecisionState): number {
+  return Object.values(overrides).reduce(
+    (total, own) => total + Object.keys(own).length,
+    0,
+  )
 }
 
 export function plainVariables(
@@ -422,6 +441,7 @@ function assignIds(
   return {
     ...state,
     variables: variables.map((variable, index) => ({
+      ...state.variables[index],
       id: state.variables[index]?.id ?? `v${next++}`,
       variable,
     })),

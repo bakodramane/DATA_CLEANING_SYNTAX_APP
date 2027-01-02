@@ -57,6 +57,8 @@ export type RuleOverrides = Record<string, Record<string, RuleDecision>>
 export interface ProjectVariable {
   id: string
   variable: SurveyVariable
+  /** Type and role as imported, to count the analyst's corrections. */
+  imported?: Pick<SurveyVariable, 'type' | 'role'>
 }
 
 export interface RemovedDecision {

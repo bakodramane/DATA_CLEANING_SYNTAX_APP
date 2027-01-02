@@ -164,13 +164,19 @@ test('methodology preset selection updates rule defaults and completes workflow'
   })
   await expect(tukeyRule.first()).not.toBeChecked()
 
-  await page.locator('input[value="validation_outlier_review"]').check()
+  await page.locator('input[value="validation_outlier_review"]').click()
+  await page
+    .getByRole('button', { name: 'Apply and keep my decisions' })
+    .click()
   await expect(
     page.locator('input[value="validation_outlier_review"]'),
   ).toBeChecked()
   await expect(tukeyRule.first()).toBeChecked()
 
-  await page.locator('input[value="analysis_ready_imputation"]').check()
+  await page.locator('input[value="analysis_ready_imputation"]').click()
+  await page
+    .getByRole('button', { name: 'Apply and keep my decisions' })
+    .click()
   await expect(
     page.locator('input[value="analysis_ready_imputation"]'),
   ).toBeChecked()
@@ -622,6 +628,9 @@ test('keeps a rule decision after an edit elsewhere and a preset change', async 
   await page.getByRole('button', { name: 'Continue' }).click()
   await expect(duplicateRule).not.toBeChecked()
 
-  await page.getByRole('radio', { name: /Analysis-ready/ }).check()
+  await page.getByRole('radio', { name: /Analysis-ready/ }).click()
+  await page
+    .getByRole('button', { name: 'Apply and keep my decisions' })
+    .click()
   await expect(duplicateRule).not.toBeChecked()
 })

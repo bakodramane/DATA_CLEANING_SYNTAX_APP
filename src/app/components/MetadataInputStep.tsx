@@ -80,7 +80,13 @@ export function MetadataInputStep({
           <input
             type="file"
             accept=".csv,.xlsx,.xml,.dta,.sav,text/csv,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/x-stata,application/x-spss-sav"
-            onChange={(event) => void uploadFile(event.target.files)}
+            onChange={(event) => {
+              const input = event.target
+              // Cleared so that the same file can be chosen again.
+              void uploadFile(input.files).then(() => {
+                input.value = ''
+              })
+            }}
           />
         </label>
       </div>

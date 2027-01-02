@@ -3,11 +3,14 @@ import './App.css'
 import type { Translator } from '../i18n'
 import type { MethodologyPresetId } from '../rules'
 import { useI18n } from '../i18n/useI18n'
+import { ChangeNotice } from './components/ChangeNotice'
 import { CleaningPlanPreviewStep } from './components/CleaningPlanPreviewStep'
 import { ExportStep } from './components/ExportStep'
 import { Layout } from './components/Layout'
 import { MetadataInputStep } from './components/MetadataInputStep'
+import { PresetPreviewDialog } from './components/PresetPreviewDialog'
 import { ProjectInfoStep } from './components/ProjectInfoStep'
+import { ReplaceWorkDialog } from './components/ReplaceWorkDialog'
 import { RuleReviewStep } from './components/RuleReviewStep'
 import { SyntaxPreviewStep } from './components/SyntaxPreviewStep'
 import { VariableReviewStep } from './components/VariableReviewStep'
@@ -28,9 +31,18 @@ import {
   workflowSteps,
 } from './state/appState'
 import {
+  editNotice,
+  workAtRisk,
+  type EditNotice,
+  type WorkAtRisk,
+} from './state/changes'
+import {
+  compareSelections,
   correctVariableInState,
+  countDecisions,
   createDecisionState,
   deriveRuleSelection,
+  discardDecisions,
   importVariables,
   plainVariables,
   removeVariableFromState,
@@ -42,6 +54,7 @@ import type {
   ManualVariableSaveResult,
 } from './state/manualEntry'
 import type {
+  DecisionState,
   ImportState,
   ProjectMetadata,
   WorkflowStepId,
@@ -98,6 +111,29 @@ function App() {
       ),
     [cleaningPlan, language, project, renderedScripts, validation, variables],
   )
+  const [notice, setNotice] = useState<EditNotice>()
+  const [keptWork, setKeptWork] = useState<string[]>()
+  const [incoming, setIncoming] = useState<{
+    state: ImportState
+    risk: WorkAtRisk
+  }>()
+  const [previewPreset, setPreviewPreset] = useState<MethodologyPresetId>()
+  const preview = useMemo(
+    () =>
+      previewPreset
+        ? compareSelections(
+            { ...decisions, context },
+            {
+              ...decisions,
+              context: buildRuleEngineContext({
+                ...project,
+                methodologyPreset: previewPreset,
+              }),
+            },
+          )
+        : undefined,
+    [context, decisions, previewPreset, project],
+  )
   const completedSteps = completedWorkflowSteps(
     variables,
     cleaningPlan,
@@ -105,31 +141,52 @@ function App() {
     downloads.length,
   )
 
-  const acceptImportResult = (result: NonNullable<ImportState['result']>) => {
-    setImportState((current) => ({ ...current, result }))
-    setDecisions((current) => importVariables(current, result.variables))
+  const replaceVariables = (state: ImportState) => {
+    const imported = state.result?.variables ?? []
+
+    setImportState(state)
+    setDecisions((current) => importVariables(current, imported))
+    setNotice(undefined)
+    setIncoming(undefined)
+
+    if (imported.length > 0) {
+      setActiveStep('variables')
+    }
+  }
+
+  // Nothing is replaced without variables, or with work at risk unconfirmed.
+  const offerImport = (state: ImportState) => {
+    const result = state.result!
     setImportError('')
+    setKeptWork(undefined)
+
+    if (decisions.variables.length > 0 && result.variables.length === 0) {
+      setKeptWork(result.warnings.map((warning) => warning.message))
+      return
+    }
+
+    const risk = workAtRisk(decisions)
+
+    if (risk) {
+      setIncoming({ state, risk })
+    } else {
+      replaceVariables(state)
+    }
   }
 
   const importPastedCsv = () => {
     try {
-      acceptImportResult(importCsvDictionaryText(importState.csvText))
-      setActiveStep('variables')
+      offerImport({
+        csvText: importState.csvText,
+        result: importCsvDictionaryText(importState.csvText),
+      })
     } catch (error) {
       setImportError(readErrorMessage(error))
     }
   }
 
   const loadDemo = () => {
-    const result = importDemoDictionary()
-
-    setImportState({
-      csvText: '',
-      result,
-    })
-    setDecisions((current) => importVariables(current, result.variables))
-    setImportError('')
-    setActiveStep('variables')
+    offerImport({ csvText: '', result: importDemoDictionary() })
   }
 
   const importFile = async (file: File) => {
@@ -145,20 +202,25 @@ function App() {
               ? importSpssSavMetadataBytes(await file.arrayBuffer(), file.name)
               : importCsvDictionaryText(await file.text(), file.name)
 
-      acceptImportResult(result)
-      if (result.variables.length > 0) {
-        setActiveStep('variables')
-      }
+      offerImport({ csvText: importState.csvText, result })
     } catch (error) {
+      setKeptWork(undefined)
       setImportError(readErrorMessage(error))
     }
+  }
+
+  const changeVariables = (next: DecisionState) => {
+    setNotice(editNotice({ ...decisions, context }, { ...next, context }))
+    setDecisions(next)
+    setImportError('')
+    setKeptWork(undefined)
   }
 
   const correctVariable = (
     variableName: string,
     patch: Partial<Pick<SurveyVariable, 'type' | 'role'>>,
   ) => {
-    setDecisions(correctVariableInState(decisions, variableName, patch))
+    changeVariables(correctVariableInState(decisions, variableName, patch))
   }
 
   const saveManualVariableInWorkflow = (
@@ -172,20 +234,28 @@ function App() {
     )
 
     if (result.messages.length === 0) {
-      setDecisions(state)
-      setImportError('')
+      changeVariables(state)
     }
 
     return result
   }
 
   const removeManualVariableFromWorkflow = (variableName: string) => {
-    setDecisions(removeVariableFromState(decisions, variableName))
-    setImportError('')
+    changeVariables(removeVariableFromState(decisions, variableName))
+  }
+
+  const applyPreset = (methodologyPreset: MethodologyPresetId) => {
+    setProject({ ...project, methodologyPreset })
+    setNotice(undefined)
+    setPreviewPreset(undefined)
   }
 
   const selectMethodologyPreset = (methodologyPreset: MethodologyPresetId) => {
-    setProject({ ...project, methodologyPreset })
+    if (variables.length === 0) {
+      applyPreset(methodologyPreset)
+    } else {
+      setPreviewPreset(methodologyPreset)
+    }
   }
 
   const continueWorkflow = () => {
@@ -206,6 +276,13 @@ function App() {
     importFile,
     loadDemo,
     importError,
+    keptWork,
+    notInEffect: selection.overridesNotInEffect,
+    removedDecisions: decisions.removed,
+    clearDecision: (variableId, ruleId) =>
+      setDecisions((current) =>
+        setRuleDecision(current, variableId, ruleId, undefined),
+      ),
     variables,
     correctVariable,
     saveManualVariable: saveManualVariableInWorkflow,
@@ -236,6 +313,34 @@ function App() {
       onSelectStep={setActiveStep}
     >
       {body}
+      <ChangeNotice
+        notice={
+          activeStep === 'metadata' || activeStep === 'variables'
+            ? notice
+            : undefined
+        }
+        onDismiss={() => setNotice(undefined)}
+      />
+      {previewPreset && preview ? (
+        <PresetPreviewDialog
+          preset={previewPreset}
+          comparison={preview}
+          decisionCount={countDecisions(decisions)}
+          onApply={() => applyPreset(previewPreset)}
+          onDiscard={() => {
+            setDecisions(discardDecisions)
+            applyPreset(previewPreset)
+          }}
+          onCancel={() => setPreviewPreset(undefined)}
+        />
+      ) : null}
+      {incoming ? (
+        <ReplaceWorkDialog
+          risk={incoming.risk}
+          onConfirm={() => replaceVariables(incoming.state)}
+          onCancel={() => setIncoming(undefined)}
+        />
+      ) : null}
       <div className="step-navigation">
         <button
           className="secondary-button"
@@ -267,6 +372,10 @@ interface RenderStepArgs {
   importFile: (file: File) => Promise<void>
   loadDemo: () => void
   importError: string
+  keptWork?: string[]
+  notInEffect: ReturnType<typeof deriveRuleSelection>['overridesNotInEffect']
+  removedDecisions: DecisionState['removed']
+  clearDecision: (variableId: string, ruleId: string) => void
   variables: SurveyVariable[]
   correctVariable: (
     variableName: string,
@@ -313,7 +422,13 @@ function renderStepContent(step: WorkflowStepId, args: RenderStepArgs) {
           />
           <WarningList
             title={args.t('metadata.importError')}
-            messages={args.importError ? [args.importError] : []}
+            messages={
+              args.keptWork
+                ? [args.t('import.keptWork'), ...args.keptWork]
+                : args.importError
+                  ? [args.importError]
+                  : []
+            }
           />
         </>
       )
@@ -331,6 +446,9 @@ function renderStepContent(step: WorkflowStepId, args: RenderStepArgs) {
           methodologyPreset={args.project.methodologyPreset}
           onSelectMethodologyPreset={args.selectMethodologyPreset}
           onToggleRule={args.decideRule}
+          onClearDecision={args.clearDecision}
+          notInEffect={args.notInEffect}
+          removedDecisions={args.removedDecisions}
         />
       )
     case 'plan':

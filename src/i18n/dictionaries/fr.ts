@@ -562,4 +562,58 @@ export const fr: TranslationDictionary = {
     'La regle « {rule} » exige un mode de revue specialisee avant de pouvoir etre proposee.',
   'blockedRule.advanced_mode_required':
     'La regle « {rule} » exige le mode avance avant de pouvoir etre proposee.',
+
+  'decision.fromPreset.selected': 'Valeur par défaut du profil : sélectionnée',
+  'decision.fromPreset.deselected':
+    'Valeur par défaut du profil : non sélectionnée',
+  'decision.fromAnalyst.selected': 'Votre décision : sélectionnée',
+  'decision.fromAnalyst.deselected': 'Votre décision : non sélectionnée',
+  'decision.reset': 'Revenir à la valeur par défaut',
+  'decision.resetFor':
+    'Revenir à la valeur par défaut : {rule} pour {variable}',
+  'notInEffect.title': 'Vos décisions sans effet actuellement',
+  'notInEffect.blockedHelp':
+    'Ces décisions sont conservées. Chacune reprend effet si la modification qui la bloque est annulée.',
+  'notInEffect.removedHelp':
+    'Ces décisions concernaient des variables supprimées. Elles ne reprendront pas effet, même si vous ajoutez une variable du même nom.',
+  'notInEffect.removedReason': 'La variable a été supprimée.',
+  'table.variable': 'Variable',
+  'table.rule': 'Règle',
+  'table.decision': 'Votre décision',
+  'table.reason': 'Motif',
+  'value.selected': 'sélectionnée',
+  'value.deselected': 'non sélectionnée',
+  'change.title': 'Effets de votre dernière modification',
+  'change.dismiss': 'Fermer cet avis',
+  'change.lost': 'Règles qui ne sont plus sélectionnées',
+  'change.gained': 'Règles nouvellement sélectionnées : {count}',
+  'change.notInEffect': 'Vos décisions désormais sans effet',
+  'change.removed': 'Vos décisions écartées avec des variables supprimées',
+  'change.notes': 'Contrôles qui doivent maintenant être adaptés',
+  'change.reason.not_preset_default':
+    'Le profil ne sélectionne pas cette règle par défaut.',
+  'change.reason.deselected': 'Vous avez désélectionné cette règle.',
+  'change.reason.variable_removed': 'La variable a été supprimée.',
+  'preview.title': 'Aperçu du profil : {preset}',
+  'preview.help':
+    'Rien n’a encore changé. Les nombres ci-dessous supposent que vous conservez vos décisions.',
+  'preview.gained': 'Règles ajoutées : {count}',
+  'preview.lost': 'Règles retirées : {count}',
+  'preview.kept': 'Vos décisions conservées : {count}',
+  'preview.notInEffect': 'Vos décisions qui ne s’appliquent pas : {count}',
+  'preview.apply': 'Appliquer et conserver mes décisions',
+  'preview.discard':
+    'Appliquer et abandonner mes décisions ({count} seront perdues)',
+  'preview.cancel': 'Annuler, ne rien changer',
+  'replace.title': 'Remplacer les variables actuelles ?',
+  'replace.help':
+    'Le nouveau dictionnaire remplace vos variables. Vous perdrez :',
+  'replace.decisions': 'Décisions sur les règles : {count}',
+  'replace.manual': 'Variables ajoutées à la main : {count}',
+  'replace.corrections':
+    'Variables dont le type ou le rôle a été corrigé : {count}',
+  'replace.confirm': 'Remplacer et perdre ce travail',
+  'replace.cancel': 'Conserver mon travail actuel',
+  'import.keptWork':
+    'Aucune variable trouvée : rien n’a été remplacé. Votre travail actuel est inchangé.',
 }

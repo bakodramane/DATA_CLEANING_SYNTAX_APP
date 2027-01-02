@@ -515,15 +515,82 @@ th {
 }
 
 .rule-option {
+  display: flex;
   min-height: 150px;
-  flex-direction: row;
-  align-items: flex-start;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 14px;
 }
 
-.rule-option span {
+.rule-option label {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.decision-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  font-size: 0.9rem;
+}
+
+.decision-state [data-decided='true'] {
+  font-weight: 750;
+}
+
+.decision-list {
+  border: 1px solid #ddb78b;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.change-notice-region {
+  position: sticky;
+  bottom: 8px;
+}
+
+.change-notice {
+  max-height: 45vh;
+  overflow: auto;
+  margin: 0 24px 16px;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  padding: 14px;
+}
+
+.modal-dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 20px;
+}
+
+.modal-dialog::backdrop {
+  background: rgba(23, 33, 30, 0.55);
+}
+
+.modal-dialog > * + * {
+  margin-top: 12px;
+}
+
+.modal-dialog summary {
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.rule-option label > span {
   display: flex;
   min-width: 0;
   flex-direction: column;

@@ -1,0 +1,98 @@
+import { conditionProblemMessage } from '../../core'
+import {
+  translate,
+  translateBlockedRuleReason,
+  translateKnownMessage,
+  type LanguageCode,
+} from '../../i18n'
+import {
+  compareSelections,
+  countDecisions,
+  type LostReason,
+  type ReviewNote,
+  type SelectionComparison,
+  type SelectionInput,
+} from './decisions'
+import { isManualVariable } from './manualEntry'
+import type { DecisionState } from './workflowTypes'
+
+export interface EditNotice {
+  lost: SelectionComparison['lost']
+  /** Decisions that had an effect, or did not exist, before this change. */
+  notInEffect: SelectionComparison['overridesNotInEffect']
+  removed: SelectionComparison['overridesRemoved']
+  notes: ReviewNote[]
+  gainedCount: number
+}
+
+/** What an edit changed, or undefined when it changed nothing worth telling. */
+export function editNotice(
+  before: SelectionInput,
+  after: SelectionInput,
+): EditNotice | undefined {
+  const change = compareSelections(before, after)
+  const known = new Set(
+    compareSelections(before, before).overridesNotInEffect.map(
+      (entry) => `${entry.variableId}|${entry.rule.id}`,
+    ),
+  )
+  const notice: EditNotice = {
+    lost: change.lost,
+    notInEffect: change.overridesNotInEffect.filter(
+      (entry) => !known.has(`${entry.variableId}|${entry.rule.id}`),
+    ),
+    removed: change.overridesRemoved,
+    notes: change.newReviewNotes,
+    gainedCount: change.gained.length,
+  }
+
+  return notice.lost.length ||
+    notice.notInEffect.length ||
+    notice.removed.length ||
+    notice.notes.length ||
+    notice.gainedCount
+    ? notice
+    : undefined
+}
+
+export interface WorkAtRisk {
+  decisions: number
+  manualVariables: number
+  corrections: number
+}
+
+/** What replacing the variables would lose, or undefined when nothing. */
+export function workAtRisk(state: DecisionState): WorkAtRisk | undefined {
+  const risk = {
+    decisions: countDecisions(state),
+    manualVariables: state.variables.filter(({ variable }) =>
+      isManualVariable(variable),
+    ).length,
+    corrections: state.variables.filter(
+      ({ variable, imported }) =>
+        imported &&
+        (variable.type !== imported.type || variable.role !== imported.role),
+    ).length,
+  }
+
+  return Object.values(risk).some((count) => count > 0) ? risk : undefined
+}
+
+export function translateLostReason(
+  language: LanguageCode,
+  reason: LostReason,
+): string {
+  return reason.code === 'unavailable'
+    ? translateBlockedRuleReason(language, reason.block)
+    : translate(language, `change.reason.${reason.code}`)
+}
+
+export function translateReviewNote(
+  language: LanguageCode,
+  note: ReviewNote,
+): string {
+  return translateKnownMessage(
+    language,
+    conditionProblemMessage(note.stepId, note.problem),
+  )
+}
