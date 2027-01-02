@@ -1,7 +1,7 @@
 # Proposal: local results and a basic report (WP5)
 
-Date: 2 January 2027. Status: **awaiting the owner's agreement**. Nothing here is built.
-Section 7 lists the decisions needed.
+Date: 2 January 2027. Status: **agreed by the owner on 2 January 2027**, with option A for each
+decision in section 7: D1-A, D2-A, D3-A, D4-A, D5-A. The work is in progress.
 
 ## 1. How it would work
 
@@ -166,9 +166,10 @@ The HTML page is self-contained: no script, no external file, and no branding.
   shown.
 - The report states the minimum used.
 
-## 7. Decisions needed
+## 7. Decisions
 
-Each has a recommendation. "Agree" accepts all of them.
+Agreed by the owner on 2 January 2027: option A for D1 to D5. The other options are kept for the
+record.
 
 **D1. A record routed past a question that still has a value** (a non-grower with a harvested area)
 

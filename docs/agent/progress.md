@@ -26,6 +26,11 @@
 - WP5 needs project ID (plan `id` is `project-<projectId>`), `metadata.projectRevision` and
   `metadata.contentFingerprint` (also in script headers); match both revision and fingerprint.
 
+## WP5. Local results and a basic report: in progress
+
+- `wp5-results-report`. Proposal (`docs/results-proposal.md`) agreed by the owner on 2 January 2027:
+  D1-A, D2-A, D3-A, D4-A, D5-A.
+
 ## Decisions confirmed by the owner, 1 January 2027 (`docs/semantics.md`, section 5)
 
 - Flags 1, 0 or missing; indicators 0 or 1; declared codes unknown and not testable; outliers need
