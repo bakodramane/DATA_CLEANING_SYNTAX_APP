@@ -136,6 +136,9 @@ rules (`src/app/state/decisions.ts`):
   returned with its reason. Removing a variable moves its decisions to a removed
   list; importing a dictionary starts without decisions.
 - `compareSelections` reports what an edit or a preset change gains and loses.
+  `src/app/state/changes.ts` turns it into the notice shown after an edit and
+  counts the work that replacing the variables would lose. A preset change is
+  previewed, and applied only on confirmation.
 
 ### `src/i18n`
 

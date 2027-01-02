@@ -16,6 +16,11 @@ cases are listed in `docs/semantics.md`.
 
 ### Added
 
+- Rule review shows whether each rule follows the preset or your decision, with
+  a control to return to the preset default, and lists decisions that are not
+  in effect.
+- A notice after an edit lists what it changed, a preset change is previewed
+  before it is applied, and an import that would lose work asks first.
 - `npm run test:exec` runs generated R and Python scripts on synthetic files
   (see `docs/testing-execution.md`).
 - `verification/`: data, expected counts and one script each for checking the
@@ -49,6 +54,7 @@ cases are listed in `docs/semantics.md`.
 
 ### Fixed
 
+- A file that yields no variables no longer replaces the current variables.
 - Rule choices are no longer reset by a type or role correction, a manual
   variable change or a preset change. Rules are written in rule-library order,
   also after a rule is unticked and ticked again.

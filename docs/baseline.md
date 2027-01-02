@@ -53,7 +53,7 @@ The checks pass while the faults below exist: golden tests compare script text a
 | F7    | Partly: PSPP as described; R depends on how blank text was read   |
 | F8    | Reproduced for Tukey and MAD in SPSS syntax only                  |
 | F9    | Reproduced for weight, stratum and PSU                            |
-| F10   | Reproduced                                                        |
+| F10   | Reproduced; fixed in WP2 (`25e208e`, `d02a033`)                   |
 | F11   | Reproduced                                                        |
 | F12   | Reproduced                                                        |
 | N1    | New: every default demo script creates some flags twice           |
@@ -304,7 +304,9 @@ Source: `src/core/validation/validation.ts:198-236` (identifier only),
 
 ## F10. Editing one variable discards decisions on others
 
-**Status: reproduced** in the browser and with the same state calls.
+**Status: reproduced** in the browser and with the same state calls. **Fixed** in WP2: `25e208e`
+(decisions stored apart from the selection) and `d02a033` (interface). The evidence below describes
+the code before the fix.
 
 - Browser (demo dictionary): untick the first duplicate-identifier rule, go back, change the type of
   `sex` from nominal to binary, continue. The rule is ticked again.

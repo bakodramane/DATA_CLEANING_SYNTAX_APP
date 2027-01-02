@@ -184,12 +184,6 @@ At the top of Rule Review, choose a methodology preset. A preset changes which
 rules are selected by default; it does not remove the need to review each rule.
 You can still select or deselect individual rules after choosing a preset.
 
-A rule you tick or untick stays that way when you edit, add, rename or remove
-variables, or change the preset. Rules you have not touched follow the preset.
-If a change makes one of your choices impossible, the rule is blocked; your
-choice applies again if you reverse the change. Removing a variable sets its
-choices aside, and importing a dictionary starts again without choices.
-
 - **Documentation/reporting only**: use for audit handover or documentation
   when cleaning checks are not yet in scope. It focuses on labels, metadata
   traceability, audit notes, and the summary report.
@@ -208,6 +202,32 @@ choices aside, and importing a dictionary starts again without choices.
 Presets never override hard protections: identifiers, structural missing
 values, and survey design variables remain protected; generated syntax must
 still be reviewed before production use.
+
+#### Your decisions on rules
+
+A rule you tick or untick stays that way when you edit, add, rename or remove
+variables, or change the preset. Rules you have not touched follow the preset.
+Under each rule, the screen says whether its state is the preset default or your
+decision. **Return to preset default** removes your decision.
+
+- **Changing the preset** first shows a preview: rules added, rules removed,
+  your decisions kept and your decisions that do not apply. Nothing changes
+  until you choose to apply and keep your decisions, apply and discard them, or
+  cancel.
+- **After an edit** on the Metadata or Variables step, a notice lists rules that
+  are no longer selected and why, decisions that no longer have an effect, and
+  checks whose condition now needs adaptation, for example because it names a
+  renamed variable. Dismiss it when you have read it.
+- **Decisions that are not in effect** are listed at the top of the rules. A
+  decision blocked by a change takes effect again if you reverse the change. The
+  decisions of a removed variable are listed too; they do not come back, even if
+  you add a variable with the same name.
+- **Importing another dictionary**, or loading the demo, replaces the variables.
+  If you would lose decisions, manual variables or corrections of type or role,
+  the app states how many and asks first. A file that cannot be read, or gives
+  no variables, replaces nothing.
+
+Decisions are not yet saved: refreshing or closing the page still loses them.
 
 ### 13. Understand Blocked Rules
 
