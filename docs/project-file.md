@@ -139,6 +139,13 @@ many copies that load removed.
 included, after confirmation. Autosave then stays off in every open tab until it is turned on, a
 project is started or opened, or the page is loaded again, so that the deleted work is not written
 straight back. The language and autosave choices, the offline app files and downloaded files stay.
+A confirmed deletion is not lost by closing or reloading the page at once. The request is first
+written to `localStorage`, then carried out in IndexedDB, and is forgotten only when done. Every tab
+carries out an outstanding request before it reads, offers or writes anything, and another open tab
+does so as soon as the request appears. While it is outstanding nothing more is stored; a failure is
+said as such and tried again at the next use or opening. Where the browser blocks `localStorage`, the
+request lasts only as long as the page, which asks before closing until the deletion is done.
+
 **Turn autosave off** stops new copies and deletes none.
 
 ## WP4 acceptance tests

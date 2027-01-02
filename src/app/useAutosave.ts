@@ -15,10 +15,16 @@ import {
   type StorageProblem,
 } from './state/autosave/record'
 import {
+  completeDeletions,
+  isDeletionKey,
+  pendingDeletions,
+  requestDeletion,
+  wouldBeLost,
+} from './state/autosave/deletion'
+import {
   holdCopy,
   openCopies,
   readStored,
-  removeAll,
   removeCopies,
   writeCopy,
 } from './state/autosave/store'
@@ -45,8 +51,11 @@ export interface StoredCopy {
   read: ReadAutosave
 }
 
+/** A requested deletion of all stored data that is not yet done. */
+type Deleting = 'deleting' | 'delete_failed' | 'delete_failed_unrecorded'
+
 export type AutosaveState =
-  | { state: 'idle' | 'pending' | 'off' | 'deleted' }
+  | { state: 'idle' | 'pending' | 'off' | 'deleted' | Deleting }
   | { state: 'kept'; at: string }
   | { state: 'error'; problem: StorageProblem | 'refused'; reason?: Refusal }
 
@@ -80,6 +89,14 @@ export function useAutosave(work: Work) {
   const [paused, setPaused] = useState(false)
   const [ready, setReady] = useState(false)
   const [copies, setCopies] = useState<StoredCopy[]>([])
+  const [deleting, setDeleting] = useState<Deleting>()
+  // Copies whose deletion is under way, and those where it failed.
+  const [busy, setBusy] = useState<string[]>([])
+  const [failed, setFailed] = useState<string[]>([])
+  // A request that only this page knows of.
+  const [atRisk, setAtRisk] = useState(false)
+  // A choice to turn autosave off that the browser would not keep.
+  const [unkept, setUnkept] = useState(false)
   // Old copies removed when this page was loaded.
   const [removed, setRemoved] = useState(0)
   const [outcome, setOutcome] = useState<{
@@ -111,12 +128,53 @@ export function useAutosave(work: Work) {
     control.current.held = undefined
     setPaused(true)
     setCopies([])
+    setDeleting(undefined)
     setOutcome({})
   }
 
+  /** Carries out what is outstanding, and says how that went. */
+  const settle = async () => {
+    const { all, copies: keys } = pendingDeletions()
+
+    if (!all && keys.length === 0) {
+      // Another tab may have done it.
+      setDeleting(undefined)
+      return true
+    }
+
+    if (all) {
+      setDeleting('deleting')
+    }
+
+    try {
+      if (await completeDeletions()) {
+        pause()
+        announce()
+      }
+
+      setDeleting(undefined)
+      setAtRisk(wouldBeLost())
+      return true
+    } catch {
+      if (all) {
+        setDeleting(
+          wouldBeLost() ? 'delete_failed_unrecorded' : 'delete_failed',
+        )
+      }
+
+      return false
+    }
+  }
+
   const write = async () => {
-    const now = latest.current
     const state = control.current
+
+    // Nothing is stored while a deletion is outstanding.
+    if (!(await settle())) {
+      return
+    }
+
+    const now = latest.current
 
     if (!state.enabled || state.paused) {
       return
@@ -182,6 +240,11 @@ export function useAutosave(work: Work) {
     flushRef.current = flush
   })
 
+  const settleRef = useRef(settle)
+  useEffect(() => {
+    settleRef.current = settle
+  })
+
   // Before anything is written, what is already stored is read.
   useEffect(() => {
     if (scanned.current) {
@@ -191,10 +254,26 @@ export function useAutosave(work: Work) {
     scanned.current = true
     holdCopy(pageKey)
     void (async () => {
+      const requested = Boolean(pendingDeletions().all)
+      // What was to be deleted is deleted first, and is never offered.
+      const settled = await settleRef.current()
+
+      if (requested && settled) {
+        // A page loaded afresh starts as after any visit.
+        control.current.paused = false
+        setPaused(false)
+      }
+
       try {
+        if (pendingDeletions().all) {
+          setReady(true)
+          return
+        }
+
         const { records, deletions } = await readStored()
         control.current.deletions = deletions
         const open = await openCopies()
+        const doomed = pendingDeletions().copies
         const old = prunableKeys(records, open, Date.now())
         await removeCopies(old)
         setRemoved(old.length)
@@ -207,7 +286,10 @@ export function useAutosave(work: Work) {
             }))
             .filter(
               ({ key }) =>
-                key !== pageKey && !open?.has(key) && !old.includes(key),
+                key !== pageKey &&
+                !open?.has(key) &&
+                !old.includes(key) &&
+                !doomed.includes(key),
             )
             .map(({ raw, key }) => ({
               key,
@@ -255,18 +337,33 @@ export function useAutosave(work: Work) {
         : new BroadcastChannel(CHANNEL)
 
     if (channel) {
-      channel.onmessage = () => pause()
+      // A page also hears what it posts itself, on another channel.
+      channel.onmessage = ({ data }) => {
+        if (data !== pageKey) {
+          pause()
+        }
+      }
     }
+
+    // Another tab asked for a deletion: finish it, in case that tab cannot.
+    const asked = (event: StorageEvent) => {
+      if (isDeletionKey(event.key) && event.newValue !== null) {
+        void settleRef.current()
+      }
+    }
+    window.addEventListener('storage', asked)
 
     return () => {
       document.removeEventListener('visibilitychange', hidden)
       window.removeEventListener('pagehide', leaving)
+      window.removeEventListener('storage', asked)
       channel?.close()
     }
   }, [])
 
   const resume = async () => {
     try {
+      await settle()
       control.current.deletions = (await readStored()).deletions
     } catch (error) {
       setOutcome({ problem: storageProblem(error) })
@@ -280,21 +377,23 @@ export function useAutosave(work: Work) {
   const kept = useMemo(() => keptCsv(work.csvText), [work.csvText])
   const nothing = work.empty && !kept
   const textNotKept = work.csvText.trim() !== '' && !kept
-  const status: AutosaveState = paused
-    ? { state: 'deleted' }
-    : !enabled
-      ? { state: 'off' }
-      : outcome.problem
-        ? {
-            state: 'error',
-            problem: outcome.problem,
-            reason: outcome.reason,
-          }
-        : outcome.full !== fullSignature({ ...work, csvText: kept })
-          ? { state: nothing ? 'idle' : 'pending' }
-          : outcome.at
-            ? { state: 'kept', at: outcome.at }
-            : { state: 'idle' }
+  const status: AutosaveState = deleting
+    ? { state: deleting }
+    : paused
+      ? { state: 'deleted' }
+      : !enabled
+        ? { state: 'off' }
+        : outcome.problem
+          ? {
+              state: 'error',
+              problem: outcome.problem,
+              reason: outcome.reason,
+            }
+          : outcome.full !== fullSignature({ ...work, csvText: kept })
+            ? { state: nothing ? 'idle' : 'pending' }
+            : outcome.at
+              ? { state: 'kept', at: outcome.at }
+              : { state: 'idle' }
 
   return {
     status,
@@ -304,13 +403,21 @@ export function useAutosave(work: Work) {
     /** Whether the work on screen is in storage. */
     holds: outcome.work === workSignature(work),
     copies,
+    /** Copies being deleted, and those that could not be. */
+    deleting: busy,
+    failed,
+    /** Leaving now would lose a requested deletion. */
+    atRisk,
+    unkept,
     flush,
     resume,
     setEnabled(next: boolean) {
       try {
         window.localStorage.setItem(PREFERENCE, next ? 'on' : 'off')
+        setUnkept(false)
       } catch {
         // The choice then lasts as long as the page.
+        setUnkept(!next)
       }
 
       control.current.enabled = next
@@ -332,28 +439,37 @@ export function useAutosave(work: Work) {
       setCopies([])
     },
     async remove(copy: StoredCopy) {
-      try {
-        await removeCopies([copy.key])
+      requestDeletion({ copy: copy.key })
+      setAtRisk(wouldBeLost())
+      setBusy((current) => [...current, copy.key])
+      setFailed((current) => current.filter((key) => key !== copy.key))
+
+      if (await settle()) {
         setCopies((current) => current.filter(({ key }) => key !== copy.key))
-      } catch (error) {
-        setOutcome({ problem: storageProblem(error) })
+      } else {
+        setFailed((current) => [...current, copy.key])
       }
+
+      setBusy((current) => current.filter((key) => key !== copy.key))
     },
     async deleteAll() {
-      // Stopped first, so that nothing is written after the deletion.
+      // Written down and stopped first, so that nothing is written after it.
+      requestDeletion({ all: createProjectId() })
+      setAtRisk(wouldBeLost())
       control.current.paused = true
 
-      try {
-        await removeAll()
-        pause()
-        const channel = new BroadcastChannel(CHANNEL)
-        channel.postMessage('deleted')
-        channel.close()
-      } catch (error) {
+      if (!(await settle())) {
         control.current.paused = paused
-        setOutcome({ problem: storageProblem(error) })
       }
     },
+  }
+}
+
+function announce() {
+  if (typeof BroadcastChannel !== 'undefined') {
+    const channel = new BroadcastChannel(CHANNEL)
+    channel.postMessage(pageKey)
+    channel.close()
   }
 }
 

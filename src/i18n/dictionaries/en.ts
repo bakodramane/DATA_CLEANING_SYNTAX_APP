@@ -610,6 +610,16 @@ export const en: TranslationDictionary = {
   'autosave.failed':
     'Autosave could not keep your work: browser storage failed. Save the project file.',
   'autosave.refused': 'Autosave could not keep your work.',
+  'autosave.deleting': 'Deleting stored data…',
+  'autosave.delete_failed':
+    'Stored data could not be deleted yet: it is still in this browser. Nothing more is stored. The app tries again the next time it is opened, or use “Delete stored data” again.',
+  'autosave.delete_failed_unrecorded':
+    'Stored data could not be deleted: it is still in this browser, and the request cannot be remembered. Use “Delete stored data” again before leaving.',
+  'autosave.unkept':
+    'This browser would not save that choice: it lasts until the page is closed.',
+  'recovery.deleting': 'Deleting…',
+  'recovery.deleteFailed':
+    'This copy could not be deleted yet: it is still in this browser. Confirm again, or the app tries again the next time it is opened.',
   'autosave.turnOff': 'Turn autosave off',
   'autosave.turnOn': 'Turn autosave on',
   'stored.delete': 'Delete stored data',

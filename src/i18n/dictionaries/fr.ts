@@ -862,6 +862,16 @@ export const fr: TranslationDictionary = {
     'L’enregistrement automatique n’a pas pu conserver votre travail : le stockage du navigateur a échoué. Enregistrez le fichier de projet.',
   'autosave.refused':
     'L’enregistrement automatique n’a pas pu conserver votre travail.',
+  'autosave.deleting': 'Suppression des données conservées…',
+  'autosave.delete_failed':
+    'Les données conservées n’ont pas encore pu être supprimées : elles sont toujours dans ce navigateur. Rien d’autre n’est conservé. L’application réessaiera à sa prochaine ouverture, ou utilisez de nouveau « Supprimer les données conservées ».',
+  'autosave.delete_failed_unrecorded':
+    'Les données conservées n’ont pas pu être supprimées : elles sont toujours dans ce navigateur, et la demande ne peut pas être mémorisée. Utilisez de nouveau « Supprimer les données conservées » avant de quitter la page.',
+  'autosave.unkept':
+    'Ce navigateur n’a pas pu enregistrer ce choix : il vaut jusqu’à la fermeture de la page.',
+  'recovery.deleting': 'Suppression…',
+  'recovery.deleteFailed':
+    'Cette copie n’a pas encore pu être supprimée : elle est toujours dans ce navigateur. Confirmez de nouveau, ou l’application réessaiera à sa prochaine ouverture.',
   'autosave.turnOff': 'Désactiver l’enregistrement automatique',
   'autosave.turnOn': 'Activer l’enregistrement automatique',
   'stored.delete': 'Supprimer les données conservées',

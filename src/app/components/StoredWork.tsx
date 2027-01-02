@@ -35,6 +35,7 @@ export function AutosaveBar({
   textNotKept,
   removed,
   enabled,
+  unkept,
   onSetEnabled,
   onDelete,
 }: {
@@ -42,6 +43,8 @@ export function AutosaveBar({
   textNotKept: boolean
   removed: number
   enabled: boolean
+  /** The choice to turn autosave off could not be saved. */
+  unkept: boolean
   onSetEnabled: (enabled: boolean) => void
   onDelete: () => void
 }) {
@@ -66,7 +69,7 @@ export function AutosaveBar({
         className="autosave-status"
         data-state={status.state}
         role={
-          status.state === 'error' || status.state === 'deleted'
+          status.state === 'error' || status.state.startsWith('delet')
             ? 'status'
             : undefined
         }
@@ -75,6 +78,7 @@ export function AutosaveBar({
         {textNotKept && (status.state === 'idle' || status.state === 'kept')
           ? ` ${t('autosave.textNotKept')}`
           : ''}
+        {unkept && status.state === 'off' ? ` ${t('autosave.unkept')}` : ''}
       </p>
       <div className="action-row">
         <button
@@ -134,6 +138,8 @@ export function AutosaveBar({
 export function RecoveryDialog({
   copies,
   removed,
+  deleting,
+  failed,
   onRestore,
   onDownload,
   onDelete,
@@ -141,6 +147,8 @@ export function RecoveryDialog({
 }: {
   copies: StoredCopy[]
   removed: number
+  deleting: string[]
+  failed: string[]
   onRestore: (copy: StoredCopy) => void
   onDownload: (copy: StoredCopy) => void
   onDelete: (copy: StoredCopy) => void
@@ -210,9 +218,16 @@ export function RecoveryDialog({
                     ))}
                   </>
                 )}
+                {deleting.includes(copy.key) ? (
+                  <p role="status">{t('recovery.deleting')}</p>
+                ) : failed.includes(copy.key) ? (
+                  <p role="alert">{t('recovery.deleteFailed')}</p>
+                ) : null}
               </div>
               <div className="action-row">
-                {read.ok ? (
+                {read.ok &&
+                !deleting.includes(copy.key) &&
+                !failed.includes(copy.key) ? (
                   <button
                     className="primary-button"
                     type="button"
@@ -235,6 +250,7 @@ export function RecoveryDialog({
                   className="secondary-button"
                   type="button"
                   aria-describedby={described}
+                  disabled={deleting.includes(copy.key)}
                   onClick={() => {
                     if (confirming === copy.key) {
                       onDelete(copy)

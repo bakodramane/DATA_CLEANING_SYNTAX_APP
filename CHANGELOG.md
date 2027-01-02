@@ -22,6 +22,13 @@ instead of 0 or 1: it is counted neither as a breach nor as a pass. Count
 breaches with `== 1` and use the non-missing flags as the denominator. The
 cases are listed in `docs/semantics.md`.
 
+### Fixed
+
+- A confirmed deletion of stored data was lost if the page was reloaded or closed
+  at once, and the deleted work was offered again. The request is now written down
+  first and completed before anything is read or stored; progress and failures are
+  shown. A choice to turn autosave off that cannot be saved is said.
+
 ### Added
 
 - An **R results script** on the preview and export steps: it runs each check on

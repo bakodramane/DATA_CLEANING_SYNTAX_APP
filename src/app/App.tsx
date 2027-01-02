@@ -319,7 +319,7 @@ function App() {
   // Leaving asks only when neither a file nor autosave holds the work.
   const unheld = useRef(false)
   useEffect(() => {
-    unheld.current = notInFile && !autosave.holds
+    unheld.current = (notInFile && !autosave.holds) || autosave.atRisk
   })
   useEffect(() => {
     const leaving = (event: BeforeUnloadEvent) => {
@@ -864,6 +864,7 @@ function App() {
             textNotKept={autosave.textNotKept}
             removed={autosave.removed}
             enabled={autosave.enabled}
+            unkept={autosave.unkept}
             onSetEnabled={autosave.setEnabled}
             onDelete={() => void autosave.deleteAll()}
           />
@@ -915,6 +916,8 @@ function App() {
         <RecoveryDialog
           copies={autosave.copies}
           removed={autosave.removed}
+          deleting={autosave.deleting}
+          failed={autosave.failed}
           onRestore={(copy) => void restore(copy)}
           onDownload={downloadCopy}
           onDelete={(copy) => void autosave.remove(copy)}

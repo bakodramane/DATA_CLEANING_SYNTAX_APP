@@ -5,6 +5,8 @@ const COPIES = 'autosaves'
 // Counts deletions of all stored data, so that no tab writes deleted work back.
 const META = 'meta'
 const DELETIONS = 'deletions'
+// The last request to delete everything that was carried out.
+const APPLIED = 'applied'
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -117,14 +119,21 @@ export function removeCopies(keys: string[]): Promise<void> {
   })
 }
 
-export function removeAll(): Promise<void> {
+/** Deletes every copy, once for each request however often it is carried out. */
+export function removeAll(request: string): Promise<void> {
   return transaction('readwrite', (copies, meta, attempt) => {
+    const applied = meta.get(APPLIED)
     const count = meta.get(DELETIONS)
 
     count.onsuccess = () =>
       attempt(() => {
+        if (applied.result === request) {
+          return
+        }
+
         copies.clear()
         meta.put(Number(count.result ?? 0) + 1, DELETIONS)
+        meta.put(request, APPLIED)
       })
 
     return () => undefined
