@@ -13,6 +13,7 @@ import {
   type SelectionComparison,
   type SelectionInput,
 } from './decisions'
+import type { BlockedRule } from '../../rules'
 import { isManualVariable } from './manualEntry'
 import type { DecisionState } from './workflowTypes'
 
@@ -78,12 +79,33 @@ export function workAtRisk(state: DecisionState): WorkAtRisk | undefined {
   return Object.values(risk).some((count) => count > 0) ? risk : undefined
 }
 
+const RULE_NAMING_CODES = [
+  'rule_excluded_by_user',
+  'missing_required_metadata',
+  'variable_type_not_applicable',
+  'variable_role_not_applicable',
+  'specialist_mode_required',
+  'advanced_mode_required',
+]
+
+/** A blocked-rule reason for a line that already names the rule. */
+export function translateShortReason(
+  language: LanguageCode,
+  blockedRule: BlockedRule,
+): string {
+  return RULE_NAMING_CODES.includes(blockedRule.code)
+    ? translate(language, `change.short.${blockedRule.code}`, {
+        variable: blockedRule.variableName,
+      })
+    : translateBlockedRuleReason(language, blockedRule)
+}
+
 export function translateLostReason(
   language: LanguageCode,
   reason: LostReason,
 ): string {
   return reason.code === 'unavailable'
-    ? translateBlockedRuleReason(language, reason.block)
+    ? translateShortReason(language, reason.block)
     : translate(language, `change.reason.${reason.code}`)
 }
 

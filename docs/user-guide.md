@@ -214,10 +214,11 @@ decision. **Return to preset default** removes your decision.
   your decisions kept and your decisions that do not apply. Nothing changes
   until you choose to apply and keep your decisions, apply and discard them, or
   cancel.
-- **After an edit** on the Metadata or Variables step, a notice lists rules that
-  are no longer selected and why, decisions that no longer have an effect, and
-  checks whose condition now needs adaptation, for example because it names a
-  renamed variable. Dismiss it when you have read it.
+- **After an edit** on the Metadata or Variables step, a one-line notice counts
+  what changed. **Show details** lists the rules no longer selected and why,
+  decisions that no longer have an effect, and checks whose condition now needs
+  adaptation, for example because it names a renamed variable. **Dismiss** it
+  when you have read it.
 - **Decisions that are not in effect** are listed at the top of the rules. A
   decision blocked by a change takes effect again if you reverse the change. The
   decisions of a removed variable are listed too; they do not come back, even if

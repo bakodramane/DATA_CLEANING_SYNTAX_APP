@@ -1,7 +1,7 @@
-import { translateBlockedRuleReason, translateRuleLabel } from '../../i18n'
+import { translateRuleLabel } from '../../i18n'
 import { useI18n } from '../../i18n/useI18n'
 import type { MethodologyPresetId, CleaningRule } from '../../rules'
-import { translateLostReason } from '../state/changes'
+import { translateLostReason, translateShortReason } from '../state/changes'
 import type { SelectionComparison } from '../state/decisions'
 import { ModalDialog } from './ModalDialog'
 
@@ -52,7 +52,7 @@ export function PresetPreviewDialog({
       items: comparison.overridesNotInEffect.map((entry) =>
         line(
           entry,
-          ` (${t(`value.${entry.decision}`)}). ${translateBlockedRuleReason(language, entry.reason)}`,
+          ` (${t(`value.${entry.decision}`)}). ${translateShortReason(language, entry.reason)}`,
         ),
       ),
     },
@@ -62,6 +62,30 @@ export function PresetPreviewDialog({
     <ModalDialog
       title={t('preview.title', { preset: t(`preset.${preset}.name`) })}
       onCancel={onCancel}
+      actions={
+        <>
+          <button
+            className="primary-button"
+            type="button"
+            onClick={onApply}
+            data-autofocus
+          >
+            {t('preview.apply')}
+          </button>
+          {decisionCount > 0 ? (
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={onDiscard}
+            >
+              {t('preview.discard', { count: decisionCount })}
+            </button>
+          ) : null}
+          <button className="secondary-button" type="button" onClick={onCancel}>
+            {t('preview.cancel')}
+          </button>
+        </>
+      }
     >
       <p>{t('preview.help')}</p>
       {groups.map(({ key, items }) =>
@@ -74,28 +98,6 @@ export function PresetPreviewDialog({
           <p key={key}>{t(`preview.${key}`, { count: 0 })}</p>
         ),
       )}
-      <div className="action-row">
-        <button
-          className="primary-button"
-          type="button"
-          onClick={onApply}
-          data-autofocus
-        >
-          {t('preview.apply')}
-        </button>
-        {decisionCount > 0 ? (
-          <button
-            className="secondary-button"
-            type="button"
-            onClick={onDiscard}
-          >
-            {t('preview.discard', { count: decisionCount })}
-          </button>
-        ) : null}
-        <button className="secondary-button" type="button" onClick={onCancel}>
-          {t('preview.cancel')}
-        </button>
-      </div>
     </ModalDialog>
   )
 }

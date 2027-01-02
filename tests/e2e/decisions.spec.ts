@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const next = (page: Page) =>
   page.getByRole('button', { name: 'Continue', exact: true }).click()
@@ -11,6 +11,8 @@ const group = (page: Page, variable: string) =>
   })
 const notice = (page: Page) => page.locator('.change-notice')
 const dialog = (page: Page) => page.getByRole('dialog')
+const showDetails = (page: Page) =>
+  page.getByRole('button', { name: 'Show details' }).click()
 
 async function loadDemo(page: Page) {
   await page.goto('/')
@@ -54,8 +56,13 @@ test('a decision stays through an edit, an addition and a removal', async ({
   await page.getByLabel(/type for sex/i).selectOption('binary')
   await step(page, /Metadata/)
   await addVariable(page, 'extra')
-  await expect(notice(page)).toContainText(/Rules newly selected: \d+/)
+  // Gains alone are a count, with no details to open.
+  await expect(notice(page)).toContainText(/\d+ rules? newly selected/)
+  await expect(page.getByRole('button', { name: 'Show details' })).toHaveCount(
+    0,
+  )
   await row(page, 'extra').getByRole('button', { name: 'Remove' }).click()
+  await showDetails(page)
   await expect(notice(page)).toContainText('The variable was removed.')
   await expect(page.locator('[aria-live="polite"] .change-notice')).toHaveCount(
     1,
@@ -96,6 +103,7 @@ test('a renamed variable keeps its decision, and notes are reported', async ({
   await row(page, 'alpha').getByRole('button', { name: 'Edit' }).click()
   await page.getByLabel('Variable name').fill('beta')
   await page.getByRole('button', { name: 'Update manual variable' }).click()
+  await showDetails(page)
   await expect(notice(page)).toContainText('Checks that now need adaptation')
   await expect(notice(page)).toContainText('follow_up')
 
@@ -130,6 +138,7 @@ test('a blocked decision is explained, listed, then restored', async ({
 
   await step(page, /Variables/)
   await page.getByLabel(/type for age/i).selectOption('nominal')
+  await showDetails(page)
   await expect(notice(page)).toContainText('Rules no longer selected')
   await expect(notice(page)).toContainText('not meaningful for nominal')
 
@@ -298,6 +307,7 @@ test('the main path works in French', async ({ page }) => {
 
   await step(page, /Variables/)
   await page.locator('#age-type').selectOption('nominal')
+  await page.getByRole('button', { name: 'Afficher le détail' }).click()
   await expect(notice(page)).toContainText('Règles qui ne sont plus')
   await page.getByRole('button', { name: 'Fermer cet avis' }).click()
 
@@ -309,4 +319,92 @@ test('the main path works in French', async ({ page }) => {
     .click()
   await step(page, /Règles/)
   await expect(rule).not.toBeChecked()
+})
+
+const uncovered = (control: Locator) =>
+  control.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    const top = document.elementFromPoint(box.x + box.width / 2, box.bottom - 2)
+    return top === element
+  })
+
+test('the notice is one line and never covers the control just edited', async ({
+  page,
+}) => {
+  await loadDemo(page)
+  const last = page.getByLabel(/type for wage_income_month/i)
+  await last.evaluate((element) => element.scrollIntoView({ block: 'end' }))
+  await last.focus()
+  await last.selectOption('nominal')
+
+  await expect(notice(page)).toContainText(
+    /Your last change: \d+ rules? no longer selected/,
+  )
+  await expect(notice(page).getByRole('listitem')).toHaveCount(0)
+  expect((await notice(page).boundingBox())!.height).toBeLessThan(90)
+  expect(await uncovered(last)).toBe(true)
+
+  await showDetails(page)
+  await expect(notice(page).getByRole('listitem').first()).toBeVisible()
+  expect((await notice(page).boundingBox())!.height).toBeLessThan(450)
+  expect(await uncovered(last)).toBe(true)
+  // The rule is named once on each line.
+  await expect(notice(page)).not.toContainText('Rule "')
+})
+
+test('the preview buttons stay in view while a long list scrolls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 600 })
+  await loadDemo(page)
+  await next(page)
+  await page.locator('input[value="analysis_ready_imputation"]').click()
+  const apply = dialog(page).getByRole('button', {
+    name: 'Apply and keep my decisions',
+  })
+  await expect(dialog(page).locator('details[open]')).toHaveCount(0)
+  await dialog(page)
+    .getByText(/Rules added: \d+/)
+    .click()
+  await expect(apply).toBeInViewport({ ratio: 1 })
+  await dialog(page)
+    .locator('li')
+    .last()
+    .evaluate((element) => element.scrollIntoView())
+  await expect(apply).toBeInViewport({ ratio: 1 })
+})
+
+test('a decision made while a file is read is not lost', async ({ page }) => {
+  await page.addInitScript(() => {
+    const read = File.prototype.text
+    File.prototype.text = async function () {
+      await new Promise<void>((resolve) =>
+        Object.assign(window, { releaseFile: resolve }),
+      )
+      return read.call(this)
+    }
+  })
+  await loadDemo(page)
+  await step(page, /Metadata/)
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'other.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      'variable_name,variable_label,data_type,role\nz,Z,count,analysis\n',
+    ),
+  })
+  await step(page, /Rules/)
+  await duplicate(page).uncheck()
+  await page.evaluate(() =>
+    (window as unknown as { releaseFile: () => void }).releaseFile(),
+  )
+
+  await expect(dialog(page)).toContainText('Decisions on rules: 1')
+  await expect(duplicate(page)).not.toBeChecked()
+  await dialog(page)
+    .getByRole('button', { name: 'Replace and lose this work' })
+    .click()
+  await expect(
+    page.getByRole('heading', { name: 'Variable review' }),
+  ).toBeFocused()
 })

@@ -585,8 +585,8 @@ export const fr: TranslationDictionary = {
   'value.deselected': 'non sélectionnée',
   'change.title': 'Effets de votre dernière modification',
   'change.dismiss': 'Fermer cet avis',
+  'change.dismissShort': 'Fermer',
   'change.lost': 'Règles qui ne sont plus sélectionnées',
-  'change.gained': 'Règles nouvellement sélectionnées : {count}',
   'change.notInEffect': 'Vos décisions désormais sans effet',
   'change.removed': 'Vos décisions écartées avec des variables supprimées',
   'change.notes': 'Contrôles qui doivent maintenant être adaptés',
@@ -616,4 +616,28 @@ export const fr: TranslationDictionary = {
   'replace.cancel': 'Conserver mon travail actuel',
   'import.keptWork':
     'Aucune variable trouvée : rien n’a été remplacé. Votre travail actuel est inchangé.',
+  'change.count.lost.one': '{count} règle n’est plus sélectionnée',
+  'change.count.lost.many': '{count} règles ne sont plus sélectionnées',
+  'change.count.notInEffect.one': '{count} décision sans effet',
+  'change.count.notInEffect.many': '{count} décisions sans effet',
+  'change.count.removed.one': '{count} décision écartée',
+  'change.count.removed.many': '{count} décisions écartées',
+  'change.count.notes.one': '{count} contrôle à adapter',
+  'change.count.notes.many': '{count} contrôles à adapter',
+  'change.count.gained.one': '{count} règle nouvellement sélectionnée',
+  'change.count.gained.many': '{count} règles nouvellement sélectionnées',
+  'change.summary': 'Votre dernière modification : {counts}',
+  'change.show': 'Afficher le détail',
+  'change.hide': 'Masquer le détail',
+  'change.short.rule_excluded_by_user':
+    'Elle n’est pas sélectionnée dans la configuration actuelle.',
+  'change.short.missing_required_metadata':
+    '{variable} n’a pas les métadonnées que cette règle exige.',
+  'change.short.variable_type_not_applicable':
+    'Elle ne s’applique pas au type de {variable}.',
+  'change.short.variable_role_not_applicable':
+    'Elle ne s’applique pas au rôle de {variable}.',
+  'change.short.specialist_mode_required':
+    'Elle exige le mode de revue spécialisée.',
+  'change.short.advanced_mode_required': 'Elle exige le mode avancé.',
 }

@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, type ReactNode } from 'react'
 interface ModalDialogProps {
   title: string
   onCancel: () => void
+  /** Buttons, kept in view while the content scrolls. */
+  actions: ReactNode
   children: ReactNode
 }
 
@@ -10,7 +12,12 @@ interface ModalDialogProps {
  * A native modal dialog: focus stays inside, Escape cancels, and focus returns
  * to where it was. The element marked data-autofocus is focused first.
  */
-export function ModalDialog({ title, onCancel, children }: ModalDialogProps) {
+export function ModalDialog({
+  title,
+  onCancel,
+  actions,
+  children,
+}: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -47,7 +54,8 @@ export function ModalDialog({ title, onCancel, children }: ModalDialogProps) {
       }}
     >
       <h2 id={titleId}>{title}</h2>
-      {children}
+      <div className="modal-dialog-body">{children}</div>
+      <div className="action-row">{actions}</div>
     </dialog>
   )
 }

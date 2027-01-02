@@ -1,4 +1,11 @@
-import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react'
 import './App.css'
 import type { Translator } from '../i18n'
 import type { MethodologyPresetId } from '../rules'
@@ -61,6 +68,9 @@ import type {
 } from './state/workflowTypes'
 import type { SurveyVariable } from '../core'
 
+type IncomingImport = Partial<Pick<ImportState, 'csvText'>> &
+  Required<Pick<ImportState, 'result'>>
+
 function App() {
   const { language, t } = useI18n()
   const [activeStep, setActiveStep] = useState<WorkflowStepId>('project')
@@ -114,7 +124,7 @@ function App() {
   const [notice, setNotice] = useState<EditNotice>()
   const [keptWork, setKeptWork] = useState<string[]>()
   const [incoming, setIncoming] = useState<{
-    state: ImportState
+    state: IncomingImport
     risk: WorkAtRisk
   }>()
   const [previewPreset, setPreviewPreset] = useState<MethodologyPresetId>()
@@ -134,6 +144,21 @@ function App() {
         : undefined,
     [context, decisions, previewPreset, project],
   )
+  // A file is read asynchronously: what it would replace is judged afterwards.
+  const latestDecisions = useRef(decisions)
+  useEffect(() => {
+    latestDecisions.current = decisions
+  }, [decisions])
+  // After a confirmed replacement the dialog and its opener are gone.
+  const [headingRequest, setHeadingRequest] = useState(0)
+  useEffect(() => {
+    const heading = document.querySelector<HTMLElement>('.step-panel h2')
+
+    if (headingRequest > 0 && heading) {
+      heading.tabIndex = -1
+      heading.focus()
+    }
+  }, [headingRequest])
   const completedSteps = completedWorkflowSteps(
     variables,
     cleaningPlan,
@@ -141,10 +166,14 @@ function App() {
     downloads.length,
   )
 
-  const replaceVariables = (state: ImportState) => {
+  // A file import leaves the pasted text as it is now.
+  const replaceVariables = (state: IncomingImport) => {
     const imported = state.result?.variables ?? []
 
-    setImportState(state)
+    setImportState((current) => ({
+      csvText: state.csvText ?? current.csvText,
+      result: state.result,
+    }))
     setDecisions((current) => importVariables(current, imported))
     setNotice(undefined)
     setIncoming(undefined)
@@ -155,17 +184,18 @@ function App() {
   }
 
   // Nothing is replaced without variables, or with work at risk unconfirmed.
-  const offerImport = (state: ImportState) => {
+  const offerImport = (state: IncomingImport) => {
+    const current = latestDecisions.current
     const result = state.result!
     setImportError('')
     setKeptWork(undefined)
 
-    if (decisions.variables.length > 0 && result.variables.length === 0) {
+    if (current.variables.length > 0 && result.variables.length === 0) {
       setKeptWork(result.warnings.map((warning) => warning.message))
       return
     }
 
-    const risk = workAtRisk(decisions)
+    const risk = workAtRisk(current)
 
     if (risk) {
       setIncoming({ state, risk })
@@ -202,7 +232,7 @@ function App() {
               ? importSpssSavMetadataBytes(await file.arrayBuffer(), file.name)
               : importCsvDictionaryText(await file.text(), file.name)
 
-      offerImport({ csvText: importState.csvText, result })
+      offerImport({ result })
     } catch (error) {
       setKeptWork(undefined)
       setImportError(readErrorMessage(error))
@@ -267,7 +297,7 @@ function App() {
     setActiveStep(nextStep(activeStep))
   }
 
-  const body = renderStepContent(activeStep, {
+  const stepArgs: RenderStepArgs = {
     project,
     setProject,
     importState,
@@ -303,7 +333,7 @@ function App() {
     renderedScripts,
     downloads,
     t,
-  })
+  }
 
   return (
     <Layout
@@ -312,7 +342,7 @@ function App() {
       steps={workflowSteps}
       onSelectStep={setActiveStep}
     >
-      {body}
+      <StepContent step={activeStep} args={stepArgs} />
       <ChangeNotice
         notice={
           activeStep === 'metadata' || activeStep === 'variables'
@@ -336,8 +366,11 @@ function App() {
       ) : null}
       {incoming ? (
         <ReplaceWorkDialog
-          risk={incoming.risk}
-          onConfirm={() => replaceVariables(incoming.state)}
+          risk={workAtRisk(decisions) ?? incoming.risk}
+          onConfirm={() => {
+            replaceVariables(incoming.state)
+            setHeadingRequest((count) => count + 1)
+          }}
           onCancel={() => setIncoming(undefined)}
         />
       ) : null}
@@ -398,7 +431,13 @@ interface RenderStepArgs {
   t: Translator
 }
 
-function renderStepContent(step: WorkflowStepId, args: RenderStepArgs) {
+function StepContent({
+  step,
+  args,
+}: {
+  step: WorkflowStepId
+  args: RenderStepArgs
+}) {
   switch (step) {
     case 'project':
       return (

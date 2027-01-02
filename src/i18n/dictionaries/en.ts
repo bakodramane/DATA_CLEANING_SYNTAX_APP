@@ -350,8 +350,8 @@ export const en: TranslationDictionary = {
   'value.deselected': 'not selected',
   'change.title': 'What your last change did',
   'change.dismiss': 'Dismiss this notice',
+  'change.dismissShort': 'Dismiss',
   'change.lost': 'Rules no longer selected',
-  'change.gained': 'Rules newly selected: {count}',
   'change.notInEffect': 'Your decisions that now have no effect',
   'change.removed': 'Your decisions set aside with removed variables',
   'change.notes': 'Checks that now need adaptation',
@@ -378,4 +378,27 @@ export const en: TranslationDictionary = {
   'replace.cancel': 'Keep my current work',
   'import.keptWork':
     'No variables were found, so nothing was replaced. Your current work is unchanged.',
+  'change.count.lost.one': '{count} rule no longer selected',
+  'change.count.lost.many': '{count} rules no longer selected',
+  'change.count.notInEffect.one': '{count} decision has no effect',
+  'change.count.notInEffect.many': '{count} decisions have no effect',
+  'change.count.removed.one': '{count} decision set aside',
+  'change.count.removed.many': '{count} decisions set aside',
+  'change.count.notes.one': '{count} check needs adaptation',
+  'change.count.notes.many': '{count} checks need adaptation',
+  'change.count.gained.one': '{count} rule newly selected',
+  'change.count.gained.many': '{count} rules newly selected',
+  'change.summary': 'Your last change: {counts}',
+  'change.show': 'Show details',
+  'change.hide': 'Hide details',
+  'change.short.rule_excluded_by_user':
+    'It is not selected in the current configuration.',
+  'change.short.missing_required_metadata':
+    '{variable} does not have the metadata this rule needs.',
+  'change.short.variable_type_not_applicable':
+    'It does not apply to the type of {variable}.',
+  'change.short.variable_role_not_applicable':
+    'It does not apply to the role of {variable}.',
+  'change.short.specialist_mode_required': 'It needs specialist review mode.',
+  'change.short.advanced_mode_required': 'It needs advanced mode.',
 }

@@ -21,7 +21,29 @@ export function ReplaceWorkDialog({
   ] as const
 
   return (
-    <ModalDialog title={t('replace.title')} onCancel={onCancel}>
+    <ModalDialog
+      title={t('replace.title')}
+      onCancel={onCancel}
+      actions={
+        <>
+          <button
+            className="primary-button"
+            type="button"
+            onClick={onCancel}
+            data-autofocus
+          >
+            {t('replace.cancel')}
+          </button>
+          <button
+            className="secondary-button"
+            type="button"
+            onClick={onConfirm}
+          >
+            {t('replace.confirm')}
+          </button>
+        </>
+      }
+    >
       <p>{t('replace.help')}</p>
       <ul>
         {lines
@@ -30,19 +52,6 @@ export function ReplaceWorkDialog({
             <li key={key}>{t(`replace.${key}`, { count })}</li>
           ))}
       </ul>
-      <div className="action-row">
-        <button
-          className="primary-button"
-          type="button"
-          onClick={onCancel}
-          data-autofocus
-        >
-          {t('replace.cancel')}
-        </button>
-        <button className="secondary-button" type="button" onClick={onConfirm}>
-          {t('replace.confirm')}
-        </button>
-      </div>
     </ModalDialog>
   )
 }
