@@ -16,13 +16,11 @@
 - CI has not run on GitHub. Its execution job passed locally in an `ubuntu:24.04` container.
 - An open tab reloads when a new version takes over and loses unsaved work; rarely it keeps the
   old version until its next load. Documented, unchanged. Alt (rec.): ask before reloading.
-
-For WP4:
-
-- `build/buildId.ts` gives the app version in exports (`metadata.appBuild`, optional).
-- Script headers carry a generation time; plan `createdAt` changes on each rebuild (F11).
-- The CSP blocks other origins, inline styles and `eval`. `npm run test:production` checks it.
-- Keep the offline tests green. A renderer must record each check (`src/renderers/coverage.ts`).
+- For WP4:
+  - `build/buildId.ts` gives the app version in exports (`metadata.appBuild`, optional).
+  - Script headers carry a generation time; plan `createdAt` changes on each rebuild (F11).
+  - The CSP blocks other origins, inline styles and `eval`. `npm run test:production` checks it.
+  - Keep the offline tests green. A renderer must record each check (`src/renderers/coverage.ts`).
 
 ## Decisions confirmed by the owner, 1 January 2027 (`docs/semantics.md`, section 5)
 
@@ -58,5 +56,4 @@ For WP4:
 - Older French texts lack accents and apostrophes. Many renderer warnings show in English in the
   French interface.
 - Example plans in `src/core/fixtures` claim "supported" everywhere; the app does not use them.
-- Same-named variables are a validation error and share one selection.
-- On the Variables step the type and role lists are too narrow to read at 1280 px.
+- Same-named variables are a validation error and share one selection. On the Variables step the type and role lists are too narrow to read at 1280 px.
