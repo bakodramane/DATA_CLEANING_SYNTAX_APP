@@ -95,7 +95,7 @@ describe('summary report', () => {
       'No data was read and no check has been run.',
     )
     expect(report('fr').content.split('\n')[0]).toBe(
-      '# Plan de nettoyage · contrôles non exécutés',
+      '# Plan d’apurement · contrôles non exécutés',
     )
     expect(report('fr').content).toContain(
       'Aucune donnée n’a été lue et aucun contrôle n’a été exécuté.',
@@ -120,6 +120,33 @@ describe('summary report', () => {
     expect(coverage).toContain(
       'The condition text is not a supported condition.',
     )
+  })
+
+  it('lists the other steps once, with a column for each language', () => {
+    const { content } = report('en')
+
+    expect(content).toContain('| Step | SPSS v18 | Stata v14 | R | Python |')
+    expect(content.match(/Other steps, not counted as checks/g)).toHaveLength(1)
+    expect(
+      content.match(/^\| step_age_preserve_variable_label \|.*$/gm),
+    ).toEqual([
+      '| step_age_preserve_variable_label | Commands written | Commands written | Commands written | Commands written |',
+    ])
+  })
+
+  it('puts a space before each colon of the new French text', () => {
+    const { content } = report('fr')
+
+    for (const title of [
+      'Contrôles de chaque script',
+      'Valeurs par défaut du profil',
+      'Décisions de l’analyste',
+      'Sélection finale',
+    ]) {
+      const start = content.indexOf(`## ${title}`)
+      const text = content.slice(start, content.indexOf('\n## ', start + 1))
+      expect(text.match(/[^\s]:(\s|$)/gm), title).toBeNull()
+    }
   })
 
   it('separates defaults, decisions and the final selection', () => {

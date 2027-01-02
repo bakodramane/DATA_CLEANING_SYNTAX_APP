@@ -276,8 +276,9 @@ data.
 each language, the Syntax and Export steps count the checks of the plan:
 
 - **with executable lines**: the script creates a flag for the check;
-- **requiring adaptation**: the script has only a review note, and you must write
-  the check yourself;
+- **requiring adaptation**: the check is not ready to run. The script has only a
+  review note and you must write the check yourself, or its lines use a variable
+  SPSS or Stata cannot hold and you must rename it first;
 - **unavailable in this language**: the app cannot write this check at all.
 
 A check is one flag for one variable, or one consistency or duplicate step.

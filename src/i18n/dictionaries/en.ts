@@ -410,7 +410,7 @@ export const en: TranslationDictionary = {
   'coverage.status': 'Status',
   'coverage.checks': 'Checks',
   'coverage.executable': 'With executable lines',
-  'coverage.requires_adaptation': 'Requiring adaptation (review note only)',
+  'coverage.requires_adaptation': 'Requiring adaptation (not ready to run)',
   'coverage.unavailable': 'Unavailable in this language',
   'coverage.noChecks': 'The plan has no checks.',
   'coverage.reasons': 'Checks without executable lines, with reasons ({count})',
@@ -450,6 +450,9 @@ export const en: TranslationDictionary = {
   'coverage.reason.no_identifier': 'No identifier variable is given.',
   'coverage.reason.outlier_type':
     'Outliers are only checked on continuous or count variables.',
+  'coverage.reason.rename_first':
+    'Rename the variable "{variable}" first: this software cannot hold the name.',
+  'punctuation.colon': ':',
   'coverage.reason.not_written':
     'No executable line was written for this check.',
   'verification.executed_by_tests':

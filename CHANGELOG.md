@@ -17,7 +17,8 @@ cases are listed in `docs/semantics.md`.
 ### Added
 
 - The syntax preview, export step and summary count, per language, the checks
-  with executable lines, those that need adaptation (review note only) and those
+  with executable lines, those that need adaptation (a review note, or a variable SPSS or Stata cannot
+  hold) and those
   the language cannot do, with reasons. Labels, imputation, audit log and other
   steps are listed apart. Script headers state the same counts and that the
   script has not been run.

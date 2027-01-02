@@ -55,7 +55,10 @@ function expectHonest(plan: CleaningPlan) {
       checks.filter(({ reason }) => reason?.code === 'not_written'),
     ).toEqual([])
     checks.forEach((check) => {
-      expect(check.flags.length > 0).toBe(check.status === 'executable')
+      // Lines are kept for a variable that has to be renamed first.
+      expect(check.flags.length > 0).toBe(
+        check.status === 'executable' || check.reason?.code === 'rename_first',
+      )
       expect(Boolean(check.reason)).toBe(check.status !== 'executable')
     })
 
@@ -68,9 +71,9 @@ function expectHonest(plan: CleaningPlan) {
     // The header states the same counts as the entries.
     const text = joinSpssLines(script.content)
     for (const line of [
-      `Checks this script contains: ${total}.`,
+      `Checks in the Cleaning Plan: ${total}.`,
       `With executable lines: ${counts.executable}.`,
-      `Review note only (to be adapted): ${counts.requires_adaptation}.`,
+      `Requiring adaptation (not ready to run): ${counts.requires_adaptation}.`,
     ]) {
       expect(text).toContain(line)
     }
@@ -216,6 +219,54 @@ describe('coverage of the checks', () => {
 
     expect(scripts.stata14!.coverage.unusableNames).toContain('int')
     expect(scripts.r!.coverage.unusableNames).toEqual([])
+  })
+
+  it('does not count as executable a check the software would stop on', () => {
+    const plan: CleaningPlan = {
+      ...createHouseholdGoldenPlan(),
+      // "int" is reserved in Stata, "to" in SPSS; AGE is age to SPSS.
+      variables: ['int', 'to', 'age', 'AGE', 'x'].map((name) =>
+        variable(name, { validRange: { min: 0 } }),
+      ),
+      steps: [
+        step('range', 'range_check', ['int', 'to', 'age', 'AGE', 'x']),
+        step('skip', 'skip_pattern_check', ['x'], { condition: 'int > 0' }),
+        step('consistency', 'consistency_check', ['x'], {
+          condition: 'x > to',
+        }),
+        step('dup', 'duplicate_id_check', ['x', 'int']),
+        step('note', 'range_check', ['int'], { checkStringLength: true }),
+      ],
+    }
+    const scripts = expectHonest(plan)
+    const renamed = (language: TargetLanguage) =>
+      scripts[language]!.coverage.checks.flatMap((check) =>
+        check.reason?.code === 'rename_first'
+          ? [
+              `${check.stepId}/${check.variables.join(',')}=${check.reason.variable}`,
+            ]
+          : [],
+      )
+
+    expect(renamed('stata14')).toEqual([
+      'range/int=int',
+      'skip/x=int',
+      'dup/x,int=int',
+    ])
+    expect(renamed('spss18')).toEqual([
+      'range/to=to',
+      'range/age=age',
+      'range/AGE=AGE',
+      'consistency/x=to',
+    ])
+    expect(renamed('r')).toEqual([])
+    expect(renamed('python')).toEqual([])
+    // The note-only check keeps its own reason.
+    expect(scripts.stata14!.coverage.checks.at(-1)!.reason?.code).toBe(
+      'length_not_tested',
+    )
+    expect(scripts.stata14!.content).toContain('flag_int_range')
+    expect(scripts.stata14!.warnings.join()).toContain('"int" is reserved')
   })
 
   it('lists the other steps apart, never as checks', () => {

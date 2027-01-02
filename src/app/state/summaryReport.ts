@@ -53,8 +53,9 @@ export function selectionSections(
     const rule = rules.get(ruleId)
     return rule ? translateRuleLabel(language, rule) : ruleId
   }
+  const colon = t('punctuation.colon')
   const line = (variable: string, ruleId: string, mark: string) =>
-    `- \`${cell(variable)}\`: ${label(ruleId)} (${mark})`
+    `- \`${cell(variable)}\`${colon} ${label(ruleId)} (${mark})`
   const decided = (decision: RuleDecision) => t(`summary.decision.${decision}`)
   const ignored = new Set(
     review.overridesNotInEffect.map(
@@ -91,7 +92,7 @@ export function selectionSections(
   )
   const notInEffect = review.overridesNotInEffect.map(
     (entry) =>
-      `${line(entry.variableName, entry.rule.id, decided(entry.decision))}: ${translateBlockedRuleReason(language, entry.reason)}`,
+      `${line(entry.variableName, entry.rule.id, decided(entry.decision))}${colon} ${translateBlockedRuleReason(language, entry.reason)}`,
   )
   const removed = review.removed.map((entry) =>
     line(entry.variableName, entry.ruleId, decided(entry.decision)),
@@ -159,6 +160,27 @@ export function coverageSections(
     '',
   ]
 
+  // The steps are the same for every language; only what is written differs.
+  function otherStepsTable() {
+    const steps = scripts![0].coverage.otherSteps
+
+    return steps.length > 0
+      ? [
+          `### ${t('coverage.otherSteps', { count: steps.length })}`,
+          '',
+          ...table(
+            [t('coverage.step'), ...scripts!.map(({ name }) => name)],
+            steps.map((step, index) => [
+              step.stepId,
+              ...scripts!.map(({ coverage }) =>
+                t(`coverage.other.${coverage.otherSteps[index].status}`),
+              ),
+            ]),
+          ),
+        ]
+      : []
+  }
+
   return [
     heading,
     ...scripts.flatMap(({ target, name, coverage }) => {
@@ -203,20 +225,8 @@ export function coverageSections(
               '',
             ]
           : []),
-        ...(coverage.otherSteps.length > 0
-          ? [
-              `${t('coverage.otherSteps', { count: coverage.otherSteps.length })}:`,
-              '',
-              ...table(
-                [t('coverage.step'), t('coverage.has')],
-                coverage.otherSteps.map((step) => [
-                  step.stepId,
-                  t(`coverage.other.${step.status}`),
-                ]),
-              ),
-            ]
-          : []),
       ]
     }),
+    ...otherStepsTable(),
   ]
 }

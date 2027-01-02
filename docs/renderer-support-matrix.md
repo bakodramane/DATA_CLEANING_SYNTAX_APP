@@ -29,7 +29,7 @@ the exported plan:
 These labels describe a step type. What a given script actually checks is counted
 in that script, in the interface and in the summary report: each check is
 **executable** (the script has the lines that create its flag), **requires
-adaptation** (a review note only) or **unavailable** (this language cannot do
+adaptation** (a review note only, or a variable to rename before its lines can run) or **unavailable** (this language cannot do
 it). A check is one flag-making step for each variable it tests, or one step for
 consistency and duplicate checks. Imputation, diagnosis, labels, missing-code
 declarations, audit log and summary are not checks and are listed apart.

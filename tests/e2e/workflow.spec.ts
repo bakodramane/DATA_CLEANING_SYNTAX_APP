@@ -652,7 +652,7 @@ test('check counts are shown per language in the syntax and export steps', async
   })
   await expect(stata).toContainText('has not run the script')
   await expect(stata).toContainText('Verification: not run.')
-  await expect(stata).toContainText('Requiring adaptation (review note only)')
+  await expect(stata).toContainText('Requiring adaptation (not ready to run)')
   await expect(stata).not.toContainText('completed')
 
   await steps.nth(6).click()

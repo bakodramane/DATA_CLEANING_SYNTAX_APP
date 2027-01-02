@@ -51,8 +51,8 @@ export function CoverageSummary({ target, coverage }: CoverageSummaryProps) {
             {without.map((check, index) => (
               <li key={`${check.stepId}-${index}`}>
                 <code>{check.stepId}</code> ({check.variables.join(', ')}),{' '}
-                {t(`coverage.${check.status}`)}:{' '}
-                {checkReasonText(language, check)}
+                {t(`coverage.${check.status}`)}
+                {t('punctuation.colon')} {checkReasonText(language, check)}
               </li>
             ))}
           </ul>
@@ -66,7 +66,8 @@ export function CoverageSummary({ target, coverage }: CoverageSummaryProps) {
           <ul>
             {coverage.otherSteps.map((step) => (
               <li key={step.stepId}>
-                <code>{step.stepId}</code>: {t(`coverage.other.${step.status}`)}
+                <code>{step.stepId}</code>
+                {t('punctuation.colon')} {t(`coverage.other.${step.status}`)}
               </li>
             ))}
           </ul>

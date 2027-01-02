@@ -3,6 +3,8 @@
 // each one where they write its lines or its review note, so that the counts
 // come from the script and not from what a language is said to support.
 import {
+  conditionVariables,
+  stepCondition,
   unusableVariableNames,
   type CleaningPlan,
   type CleaningStep,
@@ -25,6 +27,7 @@ export type CheckReasonCode =
   | 'no_allowed_values'
   | 'no_identifier'
   | 'outlier_type'
+  | 'rename_first'
   | 'not_written'
 
 export interface CheckReason {
@@ -40,9 +43,12 @@ export interface PlannedCheck {
 
 export interface CheckCoverage extends PlannedCheck {
   status: CheckStatus
-  /** Why there are no executable lines. */
+  /** Why the check is not executable. */
   reason?: CheckReason
-  /** The flags the script creates for this check. */
+  /**
+   * The flags the script creates for this check. A check that only waits for a
+   * variable to be renamed has its lines but does not count as executable.
+   */
   flags: string[]
 }
 
@@ -150,9 +156,32 @@ export function createCoverage(
   const examples = new Set<CleaningStep>()
   const key = (step: CleaningStep, variable: string | undefined) =>
     `${plan.steps.indexOf(step)}|${PER_STEP.includes(step.type) ? '' : variable}`
-  const known = new Set(plan.variables.map(({ name }) => name))
+  const variables = new Map(
+    plan.variables.map((variable) => [variable.name, variable]),
+  )
+  const known = new Set(variables.keys())
   const software =
     language === 'spss18' ? 'SPSS' : language === 'stata14' ? 'Stata' : ''
+  const unusableNames = unusableVariableNames([...known])
+    .filter((unusable) => unusable.software === software)
+    .map(({ variable }) => variable)
+  // SPSS does not distinguish case.
+  const fold = (name: string) =>
+    software === 'SPSS' ? name.toLowerCase() : name
+  const unusable = new Set(unusableNames.map(fold))
+
+  // The script stops on a name it cannot hold, also one only its condition has.
+  function renameFirst(step: CleaningStep, check: PlannedCheck) {
+    const resolved = stepCondition(step, variables)
+    const read =
+      resolved.status === 'executable'
+        ? conditionVariables(resolved.condition)
+        : []
+
+    return [...check.variables, ...read].find((name) =>
+      unusable.has(fold(name)),
+    )
+  }
 
   return {
     executable: (step, variable, ...flags) => {
@@ -182,16 +211,26 @@ export function createCoverage(
           const unknown =
             PER_VARIABLE.includes(step.type) && !known.has(variable)
 
+          // A check nothing was recorded for never counts as executable.
+          const outcome: Outcome = outcomes.get(key(step, variable)) ?? {
+            status: 'requires_adaptation',
+            reason: unknown
+              ? { code: 'unknown_variable', variable }
+              : { code: 'not_written' },
+            flags: [],
+          }
+          const name =
+            outcome.status === 'executable' && renameFirst(step, check)
+
           return {
             ...check,
-            // A check nothing was recorded for never counts as executable.
-            ...(outcomes.get(key(step, variable)) ?? {
-              status: 'requires_adaptation',
-              reason: unknown
-                ? { code: 'unknown_variable', variable }
-                : { code: 'not_written' },
-              flags: [],
-            }),
+            ...outcome,
+            ...(name
+              ? {
+                  status: 'requires_adaptation',
+                  reason: { code: 'rename_first', variable: name },
+                }
+              : {}),
           }
         }),
       ),
@@ -217,9 +256,7 @@ export function createCoverage(
           },
         ]
       }),
-      unusableNames: unusableVariableNames([...known])
-        .filter((unusable) => unusable.software === software)
-        .map(({ variable }) => variable),
+      unusableNames,
     }),
   }
 }

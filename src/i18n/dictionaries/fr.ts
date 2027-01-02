@@ -651,7 +651,7 @@ export const fr: TranslationDictionary = {
   'coverage.status': 'Statut',
   'coverage.checks': 'Contrôles',
   'coverage.executable': 'Avec des lignes exécutables',
-  'coverage.requires_adaptation': 'À adapter (note de revue seulement)',
+  'coverage.requires_adaptation': 'À adapter (pas prêt à exécuter)',
   'coverage.unavailable': 'Indisponibles dans ce langage',
   'coverage.noChecks': 'Le plan ne contient aucun contrôle.',
   'coverage.reasons':
@@ -695,6 +695,9 @@ export const fr: TranslationDictionary = {
     'Aucune variable d’identification n’est donnée.',
   'coverage.reason.outlier_type':
     'Les valeurs atypiques ne sont contrôlées que sur des variables continues ou de comptage.',
+  'coverage.reason.rename_first':
+    'Renommez d’abord la variable « {variable} » : ce logiciel ne peut pas contenir ce nom.',
+  'punctuation.colon': ' :',
   'coverage.reason.not_written':
     'Aucune ligne exécutable n’a été écrite pour ce contrôle.',
   'verification.executed_by_tests':
@@ -705,7 +708,7 @@ export const fr: TranslationDictionary = {
     'Vérification : le kit de vérification du projet a été exécuté avec {version} ({date}). Votre script n’a pas été exécuté.',
   'verification.not_run':
     'Vérification : non exécutée. Aucune syntaxe générée n’a été exécutée dans ce logiciel.',
-  'summary.title': 'Plan de nettoyage · contrôles non exécutés',
+  'summary.title': 'Plan d’apurement · contrôles non exécutés',
   'summary.notRun':
     'Aucune donnée n’a été lue et aucun contrôle n’a été exécuté. Ce document liste ce qui est proposé et choisi.',
   'summary.presetDefaults': 'Valeurs par défaut du profil',
