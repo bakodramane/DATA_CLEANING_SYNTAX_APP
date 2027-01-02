@@ -48,6 +48,13 @@ Never copy condition text into a command. Get the condition from
 text that goes into comments through `sanitizeCommentText` (values given to
 `rendererComment` already are).
 
+## Record What Each Check Has
+
+Every check must be recorded where its lines are written, with
+`context.coverage` (`coverage.ts`): `executable` with the flags it creates, or
+`adaptation` or `unavailable` with a reason. A check that is not recorded never
+counts as executable. Add a `verification.ts` entry that says what has been run.
+
 ## Output Names
 
 Never build an output name in a renderer. Ask `createOutputNames(plan)`

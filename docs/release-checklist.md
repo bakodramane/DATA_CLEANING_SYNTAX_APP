@@ -2,23 +2,26 @@
 
 Use this checklist before tagging a public release.
 
-Status below is for the current v0.8.1 deployment checkpoint and Phase 21
-guided methodology preset preparation.
+Tick the boxes for the release being prepared. An earlier release's results do
+not carry over.
 
 ## Quality Checks
 
-- [x] `npm run lint` passes.
-- [x] `npm run format` passes.
-- [x] `npm test` passes.
-- [x] `npm run test:e2e` passes.
-- [x] `npm run build` passes.
-- [x] `npm audit --omit=dev` passes.
-- [x] Production build emits PWA assets, including `manifest.webmanifest` and
+- [ ] `npm run lint` passes.
+- [ ] `npm run format` passes.
+- [ ] `npm test` passes.
+- [ ] `npm run test:e2e` passes.
+- [ ] `npm run test:production` passes.
+- [ ] `npm run test:exec` passes.
+- [ ] CI passes on the release commit.
+- [ ] `npm run build` passes.
+- [ ] `npm audit --omit=dev` passes.
+- [ ] Production build emits PWA assets, including `manifest.webmanifest` and
       `sw.js`.
 
 ## Production Smoke Check
 
-- [x] Production preview opens.
+- [ ] Production preview opens.
 - [ ] Default UI language is English.
 - [ ] English workflow guidance appears on each wizard step.
 - [ ] Default English syntax comments appear.
@@ -29,25 +32,25 @@ guided methodology preset preparation.
 - [ ] Syntax preview comments switch to French.
 - [ ] Generated executable syntax remains stable across language switching.
 - [ ] Script downloads use selected-language comments.
-- [x] Demo dictionary loads.
-- [x] CSV paste works.
-- [x] Excel upload works.
-- [x] Manual variables can be added, edited, removed, and validated.
-- [x] DDI XML upload works.
-- [x] Stata `.dta` upload works or returns a safe fallback warning.
-- [x] SPSS `.sav` upload works or returns a safe fallback warning.
-- [x] SPSS/Stata privacy warning is visible before package-file import.
+- [ ] Demo dictionary loads.
+- [ ] CSV paste works.
+- [ ] Excel upload works.
+- [ ] Manual variables can be added, edited, removed, and validated.
+- [ ] DDI XML upload works.
+- [ ] Stata `.dta` upload works or returns a safe fallback warning.
+- [ ] SPSS `.sav` upload works or returns a safe fallback warning.
+- [ ] SPSS/Stata privacy warning is visible before package-file import.
 - [ ] Import warnings are grouped separately from validation and methodology
       warnings.
 - [ ] Empty states explain the next action when variables, rules, Cleaning Plan,
       syntax preview, warnings, or blocked rules are absent.
-- [x] DDI-imported variables appear in Variable review.
-- [x] Package-imported variables appear in Variable review when direct metadata
+- [ ] DDI-imported variables appear in Variable review.
+- [ ] Package-imported variables appear in Variable review when direct metadata
       extraction succeeds.
-- [x] Detected types and roles can be corrected.
-- [x] Rules generate from DDI-imported variables.
-- [x] Variable review works.
-- [x] Rule review works.
+- [ ] Detected types and roles can be corrected.
+- [ ] Rules generate from DDI-imported variables.
+- [ ] Variable review works.
+- [ ] Rule review works.
 - [ ] Methodology preset selector appears in Rule Review.
 - [ ] Each methodology preset can be selected.
 - [ ] Rule defaults update when switching presets.
@@ -59,22 +62,22 @@ guided methodology preset preparation.
 - [ ] Analysis-ready with imputation suggestions selects eligible imputation
       suggestions and keeps review warnings visible.
 - [ ] Hard protections remain enforced under all presets.
-- [x] Cleaning Plan preview works.
-- [x] SPSS v18 syntax preview renders.
-- [x] Stata v14 syntax preview renders.
-- [x] R syntax preview renders.
-- [x] Python syntax preview renders.
-- [x] Cleaning Plan JSON downloads.
-- [x] SPSS syntax downloads.
-- [x] Stata `.do` downloads.
-- [x] R script downloads.
-- [x] Python script downloads.
-- [x] Summary report downloads.
+- [ ] Cleaning Plan preview works.
+- [ ] SPSS v18 syntax preview renders.
+- [ ] Stata v14 syntax preview renders.
+- [ ] R syntax preview renders.
+- [ ] Python syntax preview renders.
+- [ ] Cleaning Plan JSON downloads.
+- [ ] SPSS syntax downloads.
+- [ ] Stata `.do` downloads.
+- [ ] R script downloads.
+- [ ] Python script downloads.
+- [ ] Summary report downloads.
 - [ ] Summary report includes the selected methodology preset, included rule
       families, excluded rule families, and the user-review warning.
 - [ ] Export descriptions explain Cleaning Plan JSON, SPSS syntax, Stata
       do-file, R script, Python script, and summary report purposes.
-- [x] Offline reload opens the app shell after first load.
+- [ ] Offline reload opens the app shell after first load.
 
 ## Notes For Multilingual UI Releases
 
@@ -93,42 +96,42 @@ French.
 
 ## Public Demo Smoke Check
 
-- [x] GitHub Pages source is configured for GitHub Actions.
-- [x] Manual **Deploy GitHub Pages** workflow completes successfully.
-- [x] Public demo opens at
+- [ ] GitHub Pages source is configured for GitHub Actions.
+- [ ] Manual **Deploy GitHub Pages** workflow completes successfully.
+- [ ] Public demo opens at
       `https://bakodramane.github.io/DATA_CLEANING_SYNTAX_APP/`.
-- [x] Public `manifest.webmanifest` is available.
-- [x] Public `sw.js` is available.
-- [x] Service worker registers from the deployed site.
-- [x] Public demo workflow works.
-- [x] Public CSV paste, Excel upload, manual entry, DDI XML upload, `.sav`, and
+- [ ] Public `manifest.webmanifest` is available.
+- [ ] Public `sw.js` is available.
+- [ ] Service worker registers from the deployed site.
+- [ ] Public demo workflow works.
+- [ ] Public CSV paste, Excel upload, manual entry, DDI XML upload, `.sav`, and
       `.dta` paths behave correctly with synthetic fixtures.
-- [x] Public offline reload works after first load.
+- [ ] Public offline reload works after first load.
 
 ## Documentation
 
-- [x] README updated.
-- [x] User guide updated.
-- [x] Importer support matrix updated.
-- [x] Renderer support matrix updated.
-- [x] Architecture documentation updated.
-- [x] Methodology documentation updated.
-- [x] References checked.
-- [x] Offline/PWA documentation updated.
-- [x] Contributor guide updated.
-- [x] Rule and renderer contribution docs updated.
-- [x] GitHub Pages setup documented.
-- [x] GitHub Pages deployment validation documented.
-- [x] Screenshots added or placeholders documented.
+- [ ] README updated.
+- [ ] User guide updated.
+- [ ] Importer support matrix updated.
+- [ ] Renderer support matrix updated.
+- [ ] Architecture documentation updated.
+- [ ] Methodology documentation updated.
+- [ ] References checked.
+- [ ] Offline/PWA documentation updated.
+- [ ] Contributor guide updated.
+- [ ] Rule and renderer contribution docs updated.
+- [ ] GitHub Pages setup documented.
+- [ ] GitHub Pages deployment validation documented.
+- [ ] Screenshots added or placeholders documented.
 
 ## Release Metadata
 
-- [x] Version updated.
-- [x] Changelog updated.
-- [x] Release notes drafted.
-- [x] Working tree clean at tagging time.
-- [x] Release tag created.
-- [x] Release tag pushed.
+- [ ] Version updated.
+- [ ] Changelog updated.
+- [ ] Release notes drafted.
+- [ ] Working tree clean at tagging time.
+- [ ] Release tag created.
+- [ ] Release tag pushed.
 
 ## Notes For DDI XML Releases
 

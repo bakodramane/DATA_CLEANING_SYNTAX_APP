@@ -1,69 +1,32 @@
 # Roadmap
 
-This roadmap is a lightweight backlog for work after `v0.4.1`. It is not a
-commitment to implement every item in order.
+Where the project stands at version 0.9.0 plus the unreleased changes in the
+[Changelog](../CHANGELOG.md). It is a backlog, not a commitment.
 
-## Methodology And Statistical Validation
+## Done Since v0.9.0, Not Yet Released
 
-- Iterate on Phase 21 methodology presets with external reviewer feedback.
-- Verify remaining bibliographic references.
-- Add external statistical review of default rules.
-- Clarify when imputation rules should be recommended, optional, discouraged, or
-  blocked.
-- Add examples showing how generated flags support review and amendment without
-  overwriting source data.
+- Scripts that run and agree, with one flag rule; R and Python execution tests;
+  a verification kit for SPSS and Stata.
+- Analyst decisions kept through edits and preset changes.
+- Per-language counts of what each script checks, a build identifier, a Content
+  Security Policy, and tests of the production build, offline use and CI.
 
-## Importers
+## Next
 
-- Harden DDI XML import against more real-world Codebook fixtures.
-- Explore broader DDI version and lifecycle support after the MVP Codebook
-  importer is stable.
-- Harden Stata `.dta` metadata import beyond the Phase 12 tagged-DTA MVP.
-- Harden SPSS `.sav` metadata import beyond classic dictionary-record support.
-- Improve exported metadata dictionary guidance for SPSS and Stata workflows.
-- Add realistic public survey dictionary examples.
-- Improve validation for dictionary column mappings.
+- Save, reopen and recover a project, with versioned schemas.
+- Local results files and a basic report, once the format is agreed.
 
-## Renderer Depth
+## Open
 
-- Extend full-file golden tests with additional public metadata dictionaries.
-- Add richer renderer validation for language-specific syntax edge cases.
-- Continue improving partial-support warnings as new rule families are added.
-- Keep the [Renderer Support Matrix](renderer-support-matrix.md) aligned with
-  renderer capability metadata.
+- Run the verification kit in SPSS and Stata and record the result.
+- External statistical review of default rules; verify remaining references.
+- Review French terminology, and translate the renderer warnings still shown in
+  English.
+- Harden the DDI XML, Stata `.dta` and SPSS `.sav` importers on more files.
+- Accessibility checks for the wizard.
+- Keep an open tab from reloading, and losing work, when a new version arrives.
 
-## UI Improvements
+## Not Planned
 
-- Keep Phase 20 reviewer-friendly guidance concise as new workflow surfaces are
-  added.
-- Continue testing empty states, export descriptions, and warning grouping in
-  English and French.
-- Refine manual variable-entry ergonomics and saved-session support.
-- Improve import mapping review before accepting metadata.
-- Add clearer warnings for partial renderer support.
-- Continue terminology review for English/French generated comments and deeper
-  methodology text now that generated script comments follow the selected UI
-  language.
-- Consider additional interface languages once English/French terminology and
-  workflow coverage are stable.
-- Improve import warnings for partial package-file metadata extraction.
-
-## Deployment And Packaging
-
-- Run and verify the manual GitHub Pages workflow.
-- Add release-asset guidance for screenshots and generated examples.
-- Review PWA update behavior across major browsers.
-
-## Optional AI-Assisted Interpretation
-
-- Keep AI interpretation out of the core local workflow until privacy, review,
-  and governance requirements are defined.
-- If introduced later, ensure it is optional, clearly labelled, and does not
-  upload user metadata without explicit consent.
-
-## Testing And Quality Assurance
-
-- Expand browser-level UI smoke tests.
-- Add full-file renderer golden tests.
-- Add accessibility checks for the wizard workflow.
-- Add deployment smoke checks for GitHub Pages once enabled.
+AI-assisted interpretation, accounts, hosted services, telemetry and analysis of
+observation records in the app.

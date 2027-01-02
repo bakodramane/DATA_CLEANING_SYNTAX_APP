@@ -63,56 +63,10 @@ Included dictionaries:
 
 ## Generated Syntax Output Examples
 
-Representative generated SPSS v18 fragment:
-
-```spss
-* Step ID: inc_exp_wage_structural_missing.
-* Type: structural_missing_check.
-* Rationale: Protect wage income structural missingness when no wage income was received.
-COMPUTE flag_inc_exp_wage_structural_missing_structural_missing = 0.
-IF (received_wage_income <> 1 AND NOT MISSING(wage_income_month))
-  flag_inc_exp_wage_structural_missing_structural_missing = 1.
-EXECUTE.
-```
-
-Representative generated Stata v14 fragment:
-
-```stata
-* Step ID: inc_exp_remittance_skip_pattern
-* Type: skip_pattern_check
-* Rationale: Flag remittance amounts outside the remittance-received route.
-generate byte flag_inc_exp_remittance_skip_pattern_skip_pattern = 0
-replace flag_inc_exp_remittance_skip_pattern_skip_pattern = 1 if !(received_remittances == 1) & !missing(remittance_value_month)
-label variable flag_inc_exp_remittance_skip_pattern_skip_pattern "Review flag: inc_exp_remittance_skip_pattern"
-```
-
-Representative generated R fragment:
-
-```r
-# Step ID: inc_exp_expenditure_outliers
-# Type: outlier_flag
-# Rationale: Flag unusual income and expenditure amounts without silent removal.
-median_value <- median(data$total_expenditure_month, na.rm = TRUE)
-mad_value <- mad(data$total_expenditure_month, constant = 1, na.rm = TRUE)
-data$flag_total_expenditure_month_outlier_mad <- abs(data$total_expenditure_month - median_value) / mad_value > 3.5
-```
-
-Representative generated Python fragment:
-
-```python
-# Step ID: inc_exp_total_imputation_review
-# Type: imputation
-# Rationale: Provide review syntax for item nonresponse in total expenditure only.
-# WARNING: Imputation syntax is a review template and must be approved by a statistician.
-imputation_variables = ["total_expenditure_month"]
-predictor_variables = [
-    "hh_weight",
-    "food_expenditure_week",
-    "health_expenditure_month",
-    "rent_paid_month",
-    "wage_income_month",
-]
-```
+For current output in all four languages, read the full-file golden scripts in
+`tests/renderers/golden/`. They are regenerated only for intended changes and
+compared by the tests, so they do not go out of date. They are drafts for review:
+SPSS and Stata output has not been run in SPSS or Stata.
 
 ## Reviewer Notes
 

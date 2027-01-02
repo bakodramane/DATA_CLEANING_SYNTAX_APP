@@ -37,9 +37,12 @@ v18, Stata v14, R, and Python.
    renderer support notes.
 5. Inspect generated syntax line by line before running it in SPSS, Stata, R,
    or Python.
-6. Run syntax on a controlled copy of the dataset and compare record counts,
+6. Read the check counts for the language you will use, and write the checks
+   listed as requiring adaptation or unavailable. SPSS and Stata output has not
+   been run in SPSS or Stata.
+7. Run syntax on a controlled copy of the dataset and compare record counts,
    missingness summaries, and key estimates before and after edits.
-7. Archive the Cleaning Plan JSON, generated scripts, logs, reviewer decisions,
+8. Archive the Cleaning Plan JSON, generated scripts, logs, reviewer decisions,
    and final approved syntax together.
 
 ## Imputation Validation Notes

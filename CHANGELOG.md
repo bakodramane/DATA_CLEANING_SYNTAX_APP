@@ -46,6 +46,11 @@ cases are listed in `docs/semantics.md`.
 
 ### Changed
 
+- README, roadmap and guides state what has been run, what has not, and that
+  work is not saved.
+- An open tab reloading when a new version takes over, which loses unsaved work,
+  is now documented. The behaviour is unchanged.
+
 - SPSS and Stata are no longer marked "supported": their syntax is "generated",
   imputation is an "example" and the audit log is "comment only", in the rule
   library, the exported plan and the support matrix. Plans exported earlier are

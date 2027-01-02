@@ -6,7 +6,8 @@ the Survey Data Cleaning Syntax Generator.
 The app generates syntax from metadata. It does not clean a dataset directly and
 it does not run SPSS, Stata, R, or Python code.
 
-The public demo is available at:
+The public demo, which shows the last manual deployment and can be older than
+this guide, is at:
 
 ```text
 https://bakodramane.github.io/DATA_CLEANING_SYNTAX_APP/
@@ -362,6 +363,10 @@ Open the app once while online so the browser can cache the app shell. After
 that first successful load, supported browsers can reopen the app offline. The
 demo dictionary, pasted/uploaded dictionaries, rule review, Cleaning Plan
 generation, syntax preview, and downloads all work locally.
+
+An open tab reloads by itself when a new version takes over, and work is not
+saved in the browser, so download your files before leaving a session. See
+[Offline Mode](offline-mode.md#updates).
 
 Generated syntax must be reviewed before production use.
 

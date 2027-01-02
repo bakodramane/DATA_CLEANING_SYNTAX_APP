@@ -5,40 +5,56 @@ reviewable data-cleaning syntax.
 
 The app is for official statisticians, survey operations teams, data managers,
 and analysts who need a transparent first draft of cleaning and imputation
-syntax from a data dictionary. It does not clean data directly and it does not
-execute generated scripts. Instead, it builds a language-neutral Cleaning Plan
-from imported metadata, then renders syntax that a human analyst can review,
-adapt, and run in their own statistical environment.
+syntax from a data dictionary. It does not clean data and it does not run the
+scripts it writes. It builds a language-neutral Cleaning Plan from imported
+metadata, then renders syntax that an analyst reviews, adapts and runs in their
+own statistical environment.
 
-The wizard includes concise reviewer guidance at each step, next-action empty
-states, separated import and validation warnings, and export descriptions that
-explain what each downloaded file is for. These usability cues are intended for
-non-technical statisticians without changing the statistical engine.
+Version 0.9.0. The code in this repository also holds unreleased changes since
+that tag; see the [Changelog](CHANGELOG.md).
 
-Phase 21 adds guided methodology presets in Rule Review. Presets choose which
-rules are selected by default for common workflows while keeping every visible
-rule manually reviewable:
+## What It Does
+
+- Imports a dictionary, and recommends rules for each variable. A methodology
+  preset chooses which are selected by default; your own decisions stay through
+  edits and preset changes.
+- Writes flags for review. A flag is 1 for a breach, 0 for a pass and missing
+  when the record cannot be assessed. Data is not deleted, capped or recoded
+  without your decision, beyond declaring documented missing codes.
+- Counts, for each language, the checks with executable lines, those requiring
+  adaptation and those unavailable, with reasons. Text the app cannot read as a
+  condition becomes a review note, never a command.
+- Protects identifiers, structural missingness, weights, strata and primary
+  sampling units.
+
+The presets are:
 
 - Documentation/reporting only: labels, metadata traceability, audit notes, and
   summary reporting.
 - Basic validation only: labels, missing-value declarations, range/domain
   checks, structural-missingness protection, skip-pattern checks, duplicate
   identifier checks, and design-variable warnings.
-- Validation + outlier review: basic validation plus transparent outlier flags
-  for eligible numeric variables.
-- Analysis-ready with imputation suggestions: validation, outlier flags,
-  missingness diagnosis, and conservative imputation suggestions where metadata
-  and protections allow them.
+- Validation + outlier review: basic validation plus outlier flags for eligible
+  numeric variables.
+- Analysis-ready with imputation suggestions: adds missingness diagnosis and
+  imputation examples where metadata and protections allow them.
 
-In the generated scripts each flag is 1 for a breach, 0 for a pass and missing
-when the record cannot be assessed. R and Python scripts are run in the tests;
-SPSS syntax has only been run in PSPP and Stata do-files have not been run (see
-`verification/`).
+## What Has Been Run
 
-Presets are conservative. They do not add backend services, telemetry, cloud
-storage, authentication, online template fetching, script execution, or
-AI-assisted interpretation. Generated syntax must still be reviewed before
-production use.
+The app itself never runs a script. In development, on synthetic data:
+
+| Target    | Run in                                                          | Last recorded  |
+| --------- | --------------------------------------------------------------- | -------------- |
+| R         | R 4.3.3, dplyr 1.1.4, haven 2.5.4, labelled 2.12.0, mice 3.16.0 | 1 January 2027 |
+| Python    | Python 3.13, numpy 2.5.3, pandas 3.0.5, scikit-learn 1.10.0     | 1 January 2027 |
+| SPSS v18  | **IBM SPSS: not run.** GNU PSPP 2.0.0 only, which is not SPSS   | 1 January 2027 |
+| Stata v14 | **Not run.**                                                    | never          |
+
+`npm run test:exec` repeats the R, Python and PSPP runs
+([Execution Tests](docs/testing-execution.md)). To check SPSS or Stata, run the
+kit in [`verification/`](verification/README.md). These runs show that the
+scripts behave as intended on the test files, not that a method suits your
+survey.
 
 ## What It Generates
 
@@ -107,16 +123,22 @@ support and known limitations by Cleaning Plan step type and target language.
 
 ![Export step](docs/screenshots/export-step.png)
 
-## Offline And Privacy Principles
+## Offline And Privacy
 
-The app is a static Progressive Web App. After one successful online load, the
-browser can cache the app shell and reopen it offline. The demo dictionary,
-pasted metadata, local CSV/XLSX/XML/DTA/SAV uploads, rule review, Cleaning Plan
-generation, syntax previews, and downloads all run locally in the browser.
+The app is a static Progressive Web App. After one online visit it opens again
+with no network, and imports, rule review, previews and downloads all run in the
+browser. Files are not uploaded. There is no backend, account, telemetry or
+remote logging, and production builds carry a Content Security Policy that stops
+the page connecting to any other origin. See [Offline Mode](docs/offline-mode.md),
+including what such a policy cannot do.
 
-Uploaded dictionaries or package files, generated Cleaning Plans, scripts, and
-reports are not uploaded to a server. The project has no backend service,
-authentication, telemetry, analytics, cloud storage, or remote logging.
+**Work is not saved in the browser.** Closing or refreshing the page loses it,
+and an open tab reloads by itself when a new version takes over. Download your
+files before leaving. An exported Cleaning Plan cannot yet be reopened.
+
+Every step and every export shows a build identifier: version, short commit and
+commit date, for example `0.9.0 (abc1234, 2027-01-02)`. Quote it when you report
+a problem.
 
 ## Quick Start
 
@@ -138,21 +160,29 @@ Run tests:
 npm test
 ```
 
-Run browser-level workflow tests:
+Browser tests against the development server:
 
 ```powershell
 npm run test:e2e
 ```
 
-Build the production app:
+Browser, network and offline tests against the production build:
+
+```powershell
+npm run test:production
+```
+
+Run the generated scripts (needs R and Python, see
+[Execution Tests](docs/testing-execution.md)):
+
+```powershell
+npm run test:exec
+```
+
+Build and preview the production app:
 
 ```powershell
 npm run build
-```
-
-Preview the production build:
-
-```powershell
 npm run preview
 ```
 
@@ -164,17 +194,23 @@ npm run lint
 npm test
 npm run build
 npm run test:e2e
+npm run test:production
+npm run test:exec
 npm audit --omit=dev
 git diff --check
 ```
 
 ## GitHub Pages
 
-Live public demo:
+Public demo:
 
 ```text
 https://bakodramane.github.io/DATA_CLEANING_SYNTAX_APP/
 ```
+
+The demo shows the last manual deployment from `main`, which can be older than
+this code. Compare the build identifier at the foot of the page; a page without
+one predates it.
 
 The Vite configuration uses a relative default base path (`./`), which is safe
 for static hosting and GitHub Pages subpath deployments. If a deployment needs
@@ -194,6 +230,9 @@ the latest public-demo validation result.
 
 - Generated syntax must be reviewed before production use.
 - The app generates syntax; it does not execute scripts or clean datasets.
+- SPSS and Stata output has not been run in SPSS or Stata.
+- Work is not saved, and exported plans cannot be reopened.
+- Imputation syntax is an example to adapt, and is never counted as a check.
 - DDI XML import supports common DDI Codebook structures only. Users must
   review detected variable types, roles, value labels, missing codes, valid
   ranges, and source notes before using generated syntax.

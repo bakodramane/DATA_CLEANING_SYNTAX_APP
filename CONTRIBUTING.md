@@ -35,6 +35,9 @@ npm audit --omit=dev
 Changes to R or Python output should also pass `npm run test:exec`, which runs the generated
 scripts. It needs R and Python; see `docs/testing-execution.md`.
 
+Changes to the interface, the build or the service worker should pass `npm run test:e2e` and
+`npm run test:production`, which builds the app and checks it in a browser, also offline.
+
 ## Folder Structure
 
 - `src/core`: shared models, capabilities, and Cleaning Plan validation.
