@@ -26,4 +26,6 @@ export interface RenderOptions {
   filename?: string
   generatedAt?: Date | string
   language?: LanguageCode
+  /** Names the app build in the header. Left out when not given. */
+  build?: string
 }

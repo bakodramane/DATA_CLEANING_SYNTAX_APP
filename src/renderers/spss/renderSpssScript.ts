@@ -108,6 +108,7 @@ export function renderSpssScript(
       'spss18',
       context.commentLanguage,
       spssComment,
+      options.build,
     ),
     renderUnusableNames(cleaningPlan, context, 'SPSS', spssComment),
     renderFlagGuide(context.commentLanguage, '= 1', spssComment),

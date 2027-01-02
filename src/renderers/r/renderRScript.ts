@@ -130,6 +130,7 @@ export function renderRScript(
       'r',
       context.commentLanguage,
       (message) => `# ${message}`,
+      options.build,
     ),
     renderPackageSection(dataFrameName, context.commentLanguage),
     renderFlagGuide(

@@ -320,6 +320,10 @@ warnings. Generated scripts keep technical syntax stable across language
 selection while generated comments use the selected language where local
 renderer-comment translations exist. Script downloads are UTF-8 text files.
 
+The scripts, the summary report and the Cleaning Plan JSON
+(`metadata.appBuild`) name the app build that produced them. The same text is at
+the foot of every step. Quote it when you report a problem.
+
 ### 17. Save The Cleaning Plan JSON
 
 Save the Cleaning Plan JSON with the generated scripts. It records the selected

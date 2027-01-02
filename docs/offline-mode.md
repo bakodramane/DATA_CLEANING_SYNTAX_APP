@@ -76,6 +76,31 @@ template or rule-pack updates. It does not fetch remote packs, use the GitHub
 API, send telemetry, or upload user data. When offline, the app reports that
 optional updates are unavailable while core local features continue to work.
 
+## Network Restrictions
+
+The app sends nothing and asks for nothing outside its own origin. Production
+builds carry a Content Security Policy in a `meta` tag, because GitHub Pages
+sets no headers. It allows scripts, styles, images, fonts, connections, the
+manifest and the service worker from the app's own origin only, and no objects,
+no `<base>` address and no form submission. The development server has no
+policy.
+
+A policy in a `meta` tag cannot:
+
+- stop the page being shown in a frame (`frame-ancestors` is ignored there);
+- restrict navigation, such as a link or a script that opens another address;
+- report violations to a server (`report-uri`), which this app would not use;
+- `sandbox` the page;
+- restrict the service worker, which takes its policy from the response headers
+  of its own script file. The worker only caches the app's own files.
+
+`npm run test:production` builds the app, serves it at `/` and under a sub-path,
+runs the workflow in English and French and fails on any request or WebSocket to
+another origin. It also checks that the policy blocks a request, an image, a
+script, a beacon and a WebSocket to another origin, and that the built files
+name no address the app loads. The browser does not report WebSockets opened by
+a service worker; the built worker opens none.
+
 ## Static Hosting Notes
 
 The production build is emitted to `dist/`. The default Vite base path is

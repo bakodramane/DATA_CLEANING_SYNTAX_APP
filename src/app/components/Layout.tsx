@@ -3,6 +3,7 @@ import { useI18n } from '../../i18n/useI18n'
 import { LanguageSelector } from './LanguageSelector'
 import { OfflineStatusIndicator } from './OfflineStatusIndicator'
 import { Stepper } from './Stepper'
+import { BUILD_ID } from '../state/buildId'
 import type { WorkflowStep, WorkflowStepId } from '../state/workflowTypes'
 
 interface LayoutProps {
@@ -50,6 +51,12 @@ export function Layout({
       <OfflineStatusIndicator />
 
       <section className="step-panel">{children}</section>
+
+      {BUILD_ID ? (
+        <footer className="build-id">
+          {t('app.build', { build: BUILD_ID })}
+        </footer>
+      ) : null}
     </main>
   )
 }

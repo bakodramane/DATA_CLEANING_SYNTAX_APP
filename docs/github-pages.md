@@ -53,6 +53,18 @@ $env:VITE_BASE_PATH='/DATA_CLEANING_SYNTAX_APP/'
 npm run build
 ```
 
+## Build Identifier
+
+Every step of the app, and every export, shows the package version, short commit
+and commit date, for example `0.9.0 (abc1234, 2027-01-02)`. `+modified` means
+the working tree had uncommitted or untracked files; `unknown` means git could
+not be read. The build time is not used, so one commit always builds the same
+text. A shallow checkout is enough. A pull-request workflow checks out a
+temporary merge commit, so it shows that commit and not the head of the branch.
+
+The production build also adds a Content Security Policy; see
+[Offline Mode](offline-mode.md#network-restrictions).
+
 ## Repository Setup
 
 In GitHub:

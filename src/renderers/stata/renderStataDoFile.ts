@@ -114,6 +114,7 @@ export function renderStataDoFile(
       'stata14',
       context.commentLanguage,
       stataComment,
+      options.build,
     ),
     renderUnusableNames(cleaningPlan, context, 'Stata', stataComment),
     renderFlagGuide(context.commentLanguage, '== 1', stataComment),

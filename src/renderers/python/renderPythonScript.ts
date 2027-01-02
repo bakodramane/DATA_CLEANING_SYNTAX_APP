@@ -108,6 +108,7 @@ export function renderPythonScript(
       'python',
       context.commentLanguage,
       pythonComment,
+      options.build,
     ),
     renderPythonPackageSection(dataFrameName, context.commentLanguage),
     renderFlagGuide(context.commentLanguage, '== 1', pythonComment),

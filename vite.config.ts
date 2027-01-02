@@ -1,12 +1,18 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readBuildId } from './build/buildId.ts'
+import { contentSecurityPolicy } from './build/csp.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
   base: process.env.VITE_BASE_PATH ?? './',
+  define: {
+    __BUILD_ID__: JSON.stringify(readBuildId(import.meta.dirname)),
+  },
   plugins: [
     react(),
+    contentSecurityPolicy(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: [

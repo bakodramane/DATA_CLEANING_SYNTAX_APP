@@ -296,11 +296,12 @@ export function renderScriptsForPlan(
   plan: CleaningPlan,
   targetLanguages: TargetLanguage[],
   language: LanguageCode = 'en',
+  build?: string,
 ): RenderedScriptsByLanguage {
   return Object.fromEntries(
     targetLanguages.map((targetLanguage) => [
       targetLanguage,
-      renderScript(plan, targetLanguage, language),
+      renderScript(plan, targetLanguage, language, build),
     ]),
   )
 }
@@ -313,6 +314,7 @@ export function createDownloadArtifacts(
   renderedScripts: RenderedScriptsByLanguage,
   language: LanguageCode = 'en',
   review?: SummaryReview,
+  build?: string,
 ): DownloadArtifact[] {
   const artifacts: DownloadArtifact[] = []
   const projectSlug = slugify(project.surveyName || 'cleaning-plan')
@@ -326,7 +328,7 @@ export function createDownloadArtifacts(
     label: 'Cleaning Plan JSON',
     filename: `${projectSlug}-cleaning-plan.json`,
     mimeType: 'application/json',
-    content: `${JSON.stringify(plan, null, 2)}\n`,
+    content: `${JSON.stringify(withBuild(plan, build), null, 2)}\n`,
   })
 
   artifacts.push({
@@ -341,6 +343,7 @@ export function createDownloadArtifacts(
       validation,
       language,
       review,
+      build,
     ),
   })
 
@@ -363,6 +366,12 @@ export function createDownloadArtifacts(
   return artifacts
 }
 
+function withBuild(plan: CleaningPlan, build: string | undefined) {
+  return build
+    ? { ...plan, metadata: { ...plan.metadata, appBuild: build } }
+    : plan
+}
+
 export function createSummaryReport(
   project: ProjectMetadata,
   variables: SurveyVariable[],
@@ -370,6 +379,7 @@ export function createSummaryReport(
   validation: ValidationResult | undefined,
   language: LanguageCode = 'en',
   review?: SummaryReview,
+  build?: string,
 ): string {
   const rules = loadDefaultRules()
   const scripts =
@@ -411,6 +421,7 @@ export function createSummaryReport(
     project.surveyName || translate(language, 'summary.defaultTitle'),
     '',
     translate(language, 'summary.notRun'),
+    ...(build ? [translate(language, 'summary.build', { build })] : []),
     '',
     `## ${translate(language, 'summary.project')}`,
     `${translate(language, 'summary.country')}: ${project.countryOrOrganisation || translate(language, 'summary.notProvided')}`,
@@ -584,18 +595,21 @@ function renderScript(
   plan: CleaningPlan,
   language: TargetLanguage,
   commentLanguage: LanguageCode = 'en',
+  build?: string,
 ): RenderedScript {
+  const options = { language: commentLanguage, build }
+
   switch (language) {
     case 'spss18':
-      return renderSpssScript(plan, { language: commentLanguage })
+      return renderSpssScript(plan, options)
     case 'stata14':
-      return renderStataDoFile(plan, { language: commentLanguage })
+      return renderStataDoFile(plan, options)
     case 'r':
-      return renderRScript(plan, { language: commentLanguage })
+      return renderRScript(plan, options)
     case 'python':
-      return renderPythonScript(plan, { language: commentLanguage })
+      return renderPythonScript(plan, options)
     default:
-      return renderRScript(plan, { language: commentLanguage })
+      return renderRScript(plan, options)
   }
 }
 

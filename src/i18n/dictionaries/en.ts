@@ -453,6 +453,8 @@ export const en: TranslationDictionary = {
   'coverage.reason.rename_first':
     'Rename the variable "{variable}" first: this software cannot hold the name.',
   'punctuation.colon': ':',
+  'app.build': 'App build: {build}',
+  'summary.build': 'App build: {build}',
   'coverage.reason.not_written':
     'No executable line was written for this check.',
   'verification.executed_by_tests':

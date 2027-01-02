@@ -12,6 +12,8 @@ export interface CleaningPlanMetadata {
   updatedAt?: string
   version: string
   assumptions: string[]
+  /** The app build that exported the plan. Plans up to 0.9.0 have none. */
+  appBuild?: string
 }
 
 export interface CleaningPlan {

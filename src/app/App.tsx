@@ -37,6 +37,7 @@ import {
   validatePlanForPreview,
   workflowSteps,
 } from './state/appState'
+import { BUILD_ID } from './state/buildId'
 import {
   editNotice,
   workAtRisk,
@@ -105,7 +106,12 @@ function App() {
   const renderedScripts = useMemo(
     () =>
       cleaningPlan && validation?.valid
-        ? renderScriptsForPlan(cleaningPlan, project.targetLanguages, language)
+        ? renderScriptsForPlan(
+            cleaningPlan,
+            project.targetLanguages,
+            language,
+            BUILD_ID,
+          )
         : {},
     [cleaningPlan, language, project.targetLanguages, validation?.valid],
   )
@@ -119,6 +125,7 @@ function App() {
         renderedScripts,
         language,
         { ...selection, context, removed: decisions.removed },
+        BUILD_ID,
       ),
     [
       cleaningPlan,

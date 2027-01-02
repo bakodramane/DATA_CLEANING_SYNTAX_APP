@@ -230,3 +230,11 @@ The current release does not include full DDI lifecycle support,
 observation-level data profiling, AI-assisted interpretation, script execution,
 backend services, authentication, telemetry, analytics, cloud storage, external
 translation services, or AI-assisted translation.
+
+## Build Identifier And Policy
+
+`build/buildId.ts` reads the version, commit and commit date, and
+`vite.config.ts` injects them. Renderers and exports take the identifier as an
+option and leave it out when none is given, so golden files do not change with
+each commit. `build/csp.ts` adds the Content Security Policy to production
+builds.

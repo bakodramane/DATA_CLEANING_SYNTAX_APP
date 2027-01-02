@@ -288,6 +288,7 @@ export function renderScriptStatus(
   target: TargetLanguage,
   language: LanguageCode,
   comment: (message: string) => string,
+  build?: string,
 ): string {
   const counts = countChecks(coverage.checks)
   const name = { spss18: 'SPSS', stata14: 'Stata', r: 'R', python: 'Python' }
@@ -305,6 +306,7 @@ export function renderScriptStatus(
       unavailable: counts.unavailable,
       language: name[target],
     }),
+    ...(build ? [rendererComment(language, 'status.build', { build })] : []),
   ]
     .map(comment)
     .join('\n')

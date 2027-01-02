@@ -2,7 +2,10 @@ import { defineConfig, devices } from '@playwright/test'
 
 // Claude Code cloud sessions cannot download Playwright's bundled Chromium,
 // so they use the Chrome that is already installed there.
-const cloudSession = process.env.CLAUDE_CODE_REMOTE === 'true'
+export const cloudBrowser =
+  process.env.CLAUDE_CODE_REMOTE === 'true'
+    ? { channel: 'chrome', launchOptions: { args: ['--no-sandbox'] } }
+    : {}
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -25,9 +28,7 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
-        ...(cloudSession
-          ? { channel: 'chrome', launchOptions: { args: ['--no-sandbox'] } }
-          : {}),
+        ...cloudBrowser,
       },
     },
   ],

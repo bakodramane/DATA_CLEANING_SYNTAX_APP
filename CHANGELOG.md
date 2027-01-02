@@ -16,6 +16,11 @@ cases are listed in `docs/semantics.md`.
 
 ### Added
 
+- A build identifier (version, short commit, commit date) at the foot of every
+  step, in script headers, in the summary report and in the Cleaning Plan JSON
+  (`metadata.appBuild`, an added field; v0.9.0 plans are still read).
+- A Content Security Policy in production builds, and `npm run test:production`,
+  which checks that the built app reaches no other origin.
 - The syntax preview, export step and summary count, per language, the checks
   with executable lines, those that need adaptation (a review note, or a variable SPSS or Stata cannot
   hold) and those

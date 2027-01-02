@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "test:exec": "vitest run --config vitest.exec.config.ts",
     "preview": "vite preview",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:production": "playwright test -c playwright.production.config.ts"
   },
   "dependencies": {
     "fflate": "^0.8.3",

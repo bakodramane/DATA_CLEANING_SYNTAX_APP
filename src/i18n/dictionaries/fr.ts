@@ -698,6 +698,8 @@ export const fr: TranslationDictionary = {
   'coverage.reason.rename_first':
     'Renommez d’abord la variable « {variable} » : ce logiciel ne peut pas contenir ce nom.',
   'punctuation.colon': ' :',
+  'app.build': 'Version de l’application : {build}',
+  'summary.build': 'Version de l’application : {build}',
   'coverage.reason.not_written':
     'Aucune ligne exécutable n’a été écrite pour ce contrôle.',
   'verification.executed_by_tests':
