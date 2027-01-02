@@ -15,7 +15,7 @@ const showDetails = (page: Page) =>
   page.getByRole('button', { name: 'Show details' }).click()
 
 async function loadDemo(page: Page) {
-  await page.goto('/')
+  await page.goto('./')
   await next(page)
   await page
     .getByRole('button', { name: 'Load demo household survey dictionary' })
@@ -282,7 +282,7 @@ test('an import that would lose work asks first, and a failed one keeps it', asy
 })
 
 test('the main path works in French', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
   await page.getByLabel('Interface language').selectOption('fr')
   const continuer = () =>
     page.getByRole('button', { name: 'Continuer', exact: true }).click()

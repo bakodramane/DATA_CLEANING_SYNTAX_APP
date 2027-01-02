@@ -23,12 +23,22 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120_000,
   })),
-  projects: SERVERS.map(({ name, port, path }) => ({
-    name,
-    use: {
+  // The tests of the built app, and the development browser tests run again.
+  projects: SERVERS.flatMap(({ name, port, path }) => {
+    const use = {
       ...devices['Desktop Chrome'],
       ...cloudBrowser,
       baseURL: `http://127.0.0.1:${port}${path}`,
-    },
-  })),
+    }
+
+    return [
+      { name, use },
+      {
+        name: `e2e-${name}`,
+        testDir: './tests/e2e',
+        timeout: 30_000,
+        use,
+      },
+    ]
+  }),
 })

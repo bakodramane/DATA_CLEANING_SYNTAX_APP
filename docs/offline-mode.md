@@ -64,10 +64,26 @@ still reports the device as online.
 
 ## Updates
 
-The service worker is configured for safe automatic update checks. When a new
-version is deployed, the browser can download the updated app shell while online
-and use it on a later load. Users may need to refresh or reopen the installed
-app depending on browser behavior.
+The app checks for a new version when it is opened. When it finds one, it
+downloads it whole and then replaces the old one, so a page never mixes the two.
+
+**An open tab reloads by itself when a new version takes over, and work that has
+not been downloaded is lost.** This includes a tab left open while the app is
+opened in another tab. The app does not yet save work in the browser. Download
+the scripts, summary and Cleaning Plan before leaving a session.
+
+Occasionally the new version takes over without a reload; the tab then shows the
+old version until it is next loaded. The build identifier at the foot of the page
+says which version is shown.
+
+## Offline Tests
+
+`npm run test:offline` visits the production build once, then closes the page,
+stops the server and cuts the network. It checks that the app opens again, that
+every built file is held, and that import (CSV demo, XLSX, SAV), rules, syntax
+and downloads work in English and French. A control with the service worker
+blocked fails to open. A last test publishes a second build and checks that it
+replaces the first. They run in Chromium only.
 
 ## Optional Online Updates
 

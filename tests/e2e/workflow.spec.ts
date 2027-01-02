@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { createMinimalXlsx } from '../fixtures/xlsx'
 
 async function openMetadataStep(page: import('@playwright/test').Page) {
-  await page.goto('/')
+  await page.goto('./')
   await expect(
     page.getByRole('heading', { name: 'Cleaning Syntax Generator' }),
   ).toBeVisible()
@@ -62,7 +62,7 @@ async function addManualVariable(
 test('wizard guidance and empty states appear in English and French', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('./')
   await expect(
     page.getByText(
       'The project name appears in generated scripts, file names, and the summary report',
@@ -400,7 +400,7 @@ test('statistical package uploads show privacy warning and safe fallback', async
 test('French language selection persists and preserves demo workflow state', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('./')
   await expect(
     page.getByRole('heading', { name: 'Cleaning Syntax Generator' }),
   ).toBeVisible()
@@ -551,7 +551,7 @@ test('keeps a rule decision after an edit elsewhere and a preset change', async 
 test('check counts are shown per language in the syntax and export steps', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('./')
   const steps = page.locator('.stepper-button')
   await steps.nth(1).click()
   await page

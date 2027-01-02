@@ -13,7 +13,9 @@
     "test:exec": "vitest run --config vitest.exec.config.ts",
     "preview": "vite preview",
     "test:e2e": "playwright test",
-    "test:production": "playwright test -c playwright.production.config.ts"
+    "test:production": "playwright test -c playwright.production.config.ts",
+    "test:production:browser": "playwright test -c playwright.production.config.ts --grep-invert @offline",
+    "test:offline": "playwright test -c playwright.production.config.ts --grep @offline"
   },
   "dependencies": {
     "fflate": "^0.8.3",

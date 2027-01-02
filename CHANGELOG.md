@@ -20,7 +20,11 @@ cases are listed in `docs/semantics.md`.
   step, in script headers, in the summary report and in the Cleaning Plan JSON
   (`metadata.appBuild`, an added field; v0.9.0 plans are still read).
 - A Content Security Policy in production builds, and `npm run test:production`,
-  which checks that the built app reaches no other origin.
+  which checks that the built app reaches no other origin, reopens with no
+  server or network, and passes the browser tests.
+- Continuous integration for format, lint, unit tests, build, browser and
+  offline tests against the production build, and the R, Python and PSPP
+  execution tests with pinned versions.
 - The syntax preview, export step and summary count, per language, the checks
   with executable lines, those that need adaptation (a review note, or a variable SPSS or Stata cannot
   hold) and those
@@ -74,6 +78,9 @@ cases are listed in `docs/semantics.md`.
   dictionary gives no minimum.
 
 ### Fixed
+
+- Opening the app offline no longer raises an unhandled error from the update
+  check.
 
 - A file that yields no variables no longer replaces the current variables.
 - Rule choices are no longer reset by a type or role correction, a manual
