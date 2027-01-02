@@ -45,3 +45,20 @@ describe('text value labels', () => {
     expect(result).toMatchObject({ ok: true, flags })
   })
 })
+
+// Labels with line breaks and quotes, as a dictionary or a project file may
+// hold them, stay inside their strings.
+describe('labels with line breaks', () => {
+  it.each(EXEC_LANGUAGES)('run in %s', async (language) => {
+    const hostile = plan()
+    const text = 'a\nb\r\nc\u2028d"; stop("e") \\'
+    hostile.variables.forEach((variable) => {
+      variable.label = text
+      variable.valueLabels?.forEach((label) => (label.label += text))
+    })
+    const result = await runScript(language, { plan: hostile, rows })
+
+    expect(result.ok ? '' : result.error).toBe('')
+    expect(result.ok && result.flags).toMatchObject(flags)
+  })
+})

@@ -1,0 +1,100 @@
+# Project file
+
+A project file holds the analyst's work, so that it can be opened again later. It is separate from
+the Cleaning Plan, which is generated from it. The app cannot save or open one from its screens yet;
+this page describes the format and the code that reads it (`src/app/state/project/`).
+
+## What it holds
+
+JSON, named `<survey name>.cleaning-project.json`, marked
+`"format": "data-cleaning-syntax-project"`.
+
+| Field                            | Content                                                         |
+| -------------------------------- | --------------------------------------------------------------- |
+| `schemaVersion`                  | Version of this format, now 1.                                  |
+| `appBuild`, `ruleLibraryVersion` | What saved the file.                                            |
+| `projectId`, `createdAt`         | Random UUID and creation time, both fixed.                      |
+| `revision`                       | See below.                                                      |
+| `language`                       | Interface language; script comments depend on it.               |
+| `project`                        | Survey details, notes, methodology preset and target languages. |
+| `variables`                      | Variables with internal IDs, sources, imported type and role.   |
+| `overrides`, `removedDecisions`  | Analyst decisions, including those of removed variables.        |
+| `nextVariableNumber`             | So that an ID is never given twice.                             |
+| `importWarnings`                 | Warnings of the last import.                                    |
+| `history`                        | Review history.                                                 |
+
+Only inputs are stored. The rule selection, the plan and the scripts are derived on opening, so a
+file cannot hold a step that the rules and protections would not give. The file holds no data
+records. It does hold the dictionary as imported, including unmapped columns: treat it like the
+dictionary.
+
+The review history lists imports, corrections, manual additions, edits and removals, rule
+decisions, preset changes, openings and savings: time, revision, a code and its parameters. It has
+no user or device name. It keeps the last 500 entries and counts the ones dropped. The app does not
+record entries yet.
+
+## Revision
+
+The revision is 1 for a new project and rises by 1 with each change of content: interface language,
+project details, notes, preset, targets, variables, overrides or removed decisions. Navigation,
+saving, import warnings and history do not change it. It counts changes, not savings, so typing a
+name raises it several times, and undoing a change raises it again.
+
+A number alone cannot be unique: open revision 3 twice, edit each differently, and both are
+revision 4. The plan therefore carries `metadata.projectRevision` together with
+`metadata.contentFingerprint`, a 16-character hash of the content, and each script header shows
+both. Outputs are the same revision only when both agree. The fingerprint is computed, not read from
+the file, so a file edited by hand gets its own. It is not a signature and does not prove who made a
+file. Alternative not taken: a new project ID on the first edit after opening, which would end the
+stable ID.
+
+## Identical outputs
+
+The plan ID is `project-<projectId>` and `createdAt` is the project's creation time. The same saved
+revision, opened with the same app build, gives a byte-identical plan and summary, and scripts that
+differ only in the `Generation timestamp` line. A different app build or rule library gives a
+notice.
+
+## Opening
+
+A file is treated as untrusted. It is refused, with the reason in English or French, when it is
+larger than 20 MB, is not UTF-8 JSON, is nested more than 32 deep, uses `__proto__`, `constructor`
+or `prototype` as a key, holds a non-finite number or an impossible date, repeats a variable ID, has
+IDs that disagree, or does not match the schema. **Unknown fields are refused**, not ignored, so
+that nothing is lost without notice. An unknown preset, type, role or target language is refused. A
+file of a newer schema version is refused.
+
+Decisions on a rule that the app does not have are kept, have no effect, and are listed.
+Protections are applied to every decision read from a file. Repeated variable names are held as the
+app holds them: the plan does not validate and no script is made.
+
+Saving refuses to write a file that could not be opened, for example for a dictionary with an
+unmapped column named `constructor`.
+
+## Opening a Cleaning Plan
+
+A plan from 0.9.0 or later becomes a new project with a new ID. Variables, title, notes and the
+recorded preset are recovered. Where the rules of a variable's steps differ from the preset's
+defaults, the difference is recorded as a decision and listed. NEEDS_STATISTICAL_REVIEW: the
+alternative is to apply the preset defaults and only list the differences.
+
+Not recorded in a plan, and listed on opening: target languages (all four are selected), the comment
+language (the current one is used), country or organisation, survey year, whether a selection was
+the analyst's and why a rule was left out, import warnings, types and roles as first imported,
+removed variables and the review history.
+
+Each step of the plan that the new project does not give again is listed as not restored, and each
+whose settings differ, such as a limit edited by hand, as differing. Settings changed by hand in a
+plan are not carried over.
+
+## Schemas and migration
+
+- [`schemas/project-v1.schema.json`](schemas/project-v1.schema.json)
+- [`schemas/cleaning-plan-v1.schema.json`](schemas/cleaning-plan-v1.schema.json)
+
+Both are JSON Schema draft 2020-12 and are built into the app, which fetches nothing. The app checks
+them with its own small validator, without `eval`; the tests compare it with Ajv. Some checks (size,
+depth, keys, dates, IDs) are outside the schema.
+
+A new format takes the next `schemaVersion`, a new schema file, and a step in
+`PROJECT_MIGRATIONS` from the version before. Steps run in turn, then the result is validated.

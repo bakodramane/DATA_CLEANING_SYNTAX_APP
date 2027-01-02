@@ -16,6 +16,12 @@ cases are listed in `docs/semantics.md`.
 
 ### Added
 
+- A project file format with published JSON Schemas, checked as untrusted input,
+  and conversion of exported plans, v0.9.0 included, listing what cannot be
+  recovered (`docs/project-file.md`). There are no screens for it yet.
+- The plan records the project revision and a content fingerprint
+  (`metadata.projectRevision`, `metadata.contentFingerprint`, added fields),
+  shown in script headers.
 - A build identifier (version, short commit, commit date) at the foot of every
   step, in script headers, in the summary report and in the Cleaning Plan JSON
   (`metadata.appBuild`, an added field; v0.9.0 plans are still read).
@@ -84,6 +90,9 @@ cases are listed in `docs/semantics.md`.
 
 ### Fixed
 
+- The plan ID comes from the project, not the survey name, and `createdAt` no
+  longer changes each time the plan is rebuilt.
+- Line breaks in labels are escaped in R and Python strings.
 - Opening the app offline no longer raises an unhandled error from the update
   check.
 

@@ -729,4 +729,84 @@ export const fr: TranslationDictionary = {
   'summary.mark.decision': 'décision',
   'summary.noneSelected': 'Aucune règle sélectionnée.',
   'summary.coverage': 'Contrôles de chaque script (aucun n’a été exécuté)',
+  'project.refusal.too_large':
+    'Le fichier dépasse {limit} Mo et n’a pas été ouvert.',
+  'project.refusal.bad_encoding': 'Le fichier n’est pas un texte UTF-8.',
+  'project.refusal.not_json':
+    'Le fichier n’est pas un JSON valide. Il est peut-être endommagé ou incomplet.',
+  'project.refusal.too_deep':
+    'Le fichier comporte plus de {limit} niveaux d’imbrication.',
+  'project.refusal.non_finite_number':
+    'Le fichier contient un nombre trop grand pour être lu.',
+  'project.refusal.forbidden_key':
+    'Le fichier utilise le nom réservé « {key} » comme clé.',
+  'project.refusal.not_a_project':
+    'Ce n’est ni un fichier de projet ni un Plan d’apurement.',
+  'project.refusal.newer_version':
+    'Le fichier utilise la version {saved} du schéma de projet. Cette application lit jusqu’à la version {known} : ouvrez-le avec une version plus récente de l’application.',
+  'project.refusal.unsupported_version':
+    'La version {saved} du schéma de projet ne peut pas être lue.',
+  'project.refusal.invalid_structure':
+    'Le contenu n’est pas conforme au schéma publié à l’emplacement {path} (règle : {rule}).',
+  'project.refusal.invalid_date':
+    'Le fichier contient une date qui n’existe pas.',
+  'project.refusal.duplicate_id':
+    'Deux variables ont le même identifiant interne {id}.',
+  'project.refusal.inconsistent_ids':
+    'Les identifiants internes des variables du fichier ne concordent pas entre eux.',
+  'project.refusal.unreadable': 'Le fichier n’a pas pu être lu.',
+  'project.notice.app_build_differs':
+    'Le fichier a été enregistré par la version {saved} de l’application. Ceci est la version {current} : le plan et les scripts peuvent différer.',
+  'project.notice.rule_library_differs':
+    'Le fichier a été enregistré avec la bibliothèque de règles {saved}. Cette application a la bibliothèque {current} : vérifiez les règles sélectionnées.',
+  'project.notice.unknown_rule_decision':
+    'La décision « {decision} » pour {variable} désigne la règle {ruleId}, que cette application n’a pas. Elle est conservée mais reste sans effet.',
+  'project.notice.converted_from_plan':
+    'Ceci est un Plan d’apurement et non un fichier de projet. Un nouveau projet a été créé à partir de ce qu’il enregistre.',
+  'project.notice.plan_preset_unknown':
+    'Le plan n’enregistre aucun profil méthodologique connu. Le profil {used} a été utilisé.',
+  'project.notice.plan_targets_unknown':
+    'Les langages cibles ne sont pas enregistrés. Les quatre ont été sélectionnés.',
+  'project.notice.plan_language_unknown':
+    'La langue des commentaires des scripts n’est pas enregistrée. La langue actuelle ({used}) est utilisée.',
+  'project.notice.plan_details_unknown':
+    'Le pays ou l’organisation et l’année de l’enquête ne sont pas enregistrés.',
+  'project.notice.plan_decision_origin_unknown':
+    'Un plan n’indique pas quelles sélections venaient de l’analyste, ni pourquoi une règle a été écartée. Chaque écart par rapport au profil est enregistré comme une décision.',
+  'project.notice.plan_import_warnings_unknown':
+    'Les avertissements d’importation ne sont pas enregistrés.',
+  'project.notice.plan_imported_values_unknown':
+    'Les types et rôles tels qu’importés à l’origine ne sont pas enregistrés ; les corrections antérieures ne sont donc pas comptées.',
+  'project.notice.plan_removed_variables_unknown':
+    'Les variables supprimées, et les décisions prises à leur sujet, ne sont pas enregistrées.',
+  'project.notice.plan_history_unknown':
+    'L’historique de la revue n’est pas enregistré.',
+  'project.notice.plan_assumptions_differ':
+    'Les hypothèses écrites dans le plan diffèrent de celles du nouveau plan et n’ont pas été conservées.',
+  'project.notice.plan_decision_inferred':
+    'Enregistré comme décision : {variable}, règle {ruleId}, {decision}.',
+  'project.notice.plan_step_not_restored':
+    'L’étape {stepId} du plan n’a pas été restaurée.',
+  'project.notice.plan_step_differs':
+    'L’étape {stepId} a été restaurée, mais ses paramètres diffèrent de ceux du plan.',
+  'project.notice.plan_step_added':
+    'L’étape {stepId} figure dans le nouveau plan et non dans le plan ouvert.',
+  'history.dropped': '{count} entrées plus anciennes ont été supprimées.',
+  'history.revision': 'révision {revision}',
+  'history.metadata_imported':
+    'Métadonnées importées depuis {source} : {count} variables.',
+  'history.variable_corrected': 'Type ou rôle de {variable} corrigé.',
+  'history.variable_added': 'Variable {variable} ajoutée.',
+  'history.variable_edited': 'Variable {variable} modifiée.',
+  'history.variable_removed': 'Variable {variable} supprimée.',
+  'history.rule_selected': 'Règle {ruleId} sélectionnée pour {variable}.',
+  'history.rule_deselected': 'Règle {ruleId} désélectionnée pour {variable}.',
+  'history.rule_decision_cleared':
+    'Règle {ruleId} revenue à la valeur du profil pour {variable}.',
+  'history.decisions_discarded': '{count} décisions abandonnées.',
+  'history.preset_changed': 'Profil méthodologique remplacé par {preset}.',
+  'history.project_opened': 'Fichier de projet ouvert.',
+  'history.project_saved': 'Projet enregistré.',
+  'history.plan_converted': 'Projet créé à partir d’un Plan d’apurement.',
+  'summary.unknownRule': 'règle absente de cette version de l’application',
 }

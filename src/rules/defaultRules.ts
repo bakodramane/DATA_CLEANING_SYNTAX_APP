@@ -1,4 +1,4 @@
-import type { Citation } from '../core'
+import { fingerprint, type Citation } from '../core'
 import defaultCitationsConfig from './config/default-citations.json'
 import defaultRulesConfig from './config/default-rules.json'
 import type {
@@ -10,6 +10,12 @@ import type {
 
 export const defaultRules = defaultRulesConfig as CleaningRule[]
 export const defaultCitations = defaultCitationsConfig as Citation[]
+
+/** Changes whenever a rule or a citation of the library changes. */
+export const RULE_LIBRARY_VERSION = fingerprint([
+  defaultRulesConfig,
+  defaultCitationsConfig,
+])
 
 export function loadDefaultRules(): CleaningRule[] {
   return clone(defaultRules)

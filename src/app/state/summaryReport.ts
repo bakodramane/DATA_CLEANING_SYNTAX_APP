@@ -85,7 +85,10 @@ export function selectionSections(
   })
   const inEffect = review.items.flatMap((item) =>
     Object.entries(item.decisions)
-      .filter(([ruleId]) => !ignored.has(`${item.variableId}|${ruleId}`))
+      .filter(
+        ([ruleId]) =>
+          rules.has(ruleId) && !ignored.has(`${item.variableId}|${ruleId}`),
+      )
       .map(([ruleId, decision]) =>
         line(item.variable.name, ruleId, decided(decision)),
       ),
@@ -93,6 +96,17 @@ export function selectionSections(
   const notInEffect = review.overridesNotInEffect.map(
     (entry) =>
       `${line(entry.variableName, entry.rule.id, decided(entry.decision))}${colon} ${translateBlockedRuleReason(language, entry.reason)}`,
+  )
+  // Decisions from a file whose rule this app does not have.
+  notInEffect.push(
+    ...review.items.flatMap((item) =>
+      Object.entries(item.decisions)
+        .filter(([ruleId]) => !rules.has(ruleId))
+        .map(
+          ([ruleId, decision]) =>
+            `${line(item.variable.name, ruleId, decided(decision))}${colon} ${t('summary.unknownRule')}`,
+        ),
+    ),
   )
   const removed = review.removed.map((entry) =>
     line(entry.variableName, entry.ruleId, decided(entry.decision)),

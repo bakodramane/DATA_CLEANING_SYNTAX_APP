@@ -484,4 +484,82 @@ export const en: TranslationDictionary = {
   'summary.mark.decision': 'decision',
   'summary.noneSelected': 'No rule selected.',
   'summary.coverage': 'Checks in each script (none has been run)',
+  'project.refusal.too_large':
+    'The file is larger than {limit} MB and was not opened.',
+  'project.refusal.bad_encoding': 'The file is not UTF-8 text.',
+  'project.refusal.not_json':
+    'The file is not valid JSON. It may be damaged or incomplete.',
+  'project.refusal.too_deep':
+    'The file is nested more than {limit} levels deep.',
+  'project.refusal.non_finite_number':
+    'The file holds a number too large to be read.',
+  'project.refusal.forbidden_key':
+    'The file uses the reserved name "{key}" as a key.',
+  'project.refusal.not_a_project':
+    'This is neither a project file nor a Cleaning Plan.',
+  'project.refusal.newer_version':
+    'The file uses project schema version {saved}. This app reads up to version {known}: open it with a newer version of the app.',
+  'project.refusal.unsupported_version':
+    'Project schema version {saved} cannot be read.',
+  'project.refusal.invalid_structure':
+    'The content does not match the published schema at {path} (rule: {rule}).',
+  'project.refusal.invalid_date': 'The file holds a date that does not exist.',
+  'project.refusal.duplicate_id':
+    'Two variables have the same internal ID {id}.',
+  'project.refusal.inconsistent_ids':
+    'The internal variable IDs of the file do not agree with each other.',
+  'project.refusal.unreadable': 'The file could not be read.',
+  'project.notice.app_build_differs':
+    'The file was saved by app build {saved}. This is build {current}: plan and scripts may differ.',
+  'project.notice.rule_library_differs':
+    'The file was saved with rule library {saved}. This app has {current}: check the selected rules.',
+  'project.notice.unknown_rule_decision':
+    'Decision "{decision}" for {variable} names the rule {ruleId}, which this app does not have. It is kept but has no effect.',
+  'project.notice.converted_from_plan':
+    'This is a Cleaning Plan, not a project file. A new project was made from what it records.',
+  'project.notice.plan_preset_unknown':
+    'The plan records no known methodology preset. {used} was used.',
+  'project.notice.plan_targets_unknown':
+    'Target languages are not recorded. All four were selected.',
+  'project.notice.plan_language_unknown':
+    'The language of the script comments is not recorded. The current language ({used}) is used.',
+  'project.notice.plan_details_unknown':
+    'Country or organisation and survey year are not recorded.',
+  'project.notice.plan_decision_origin_unknown':
+    'A plan does not say which selections were the analyst’s own, nor why a rule was left out. Every difference from the preset is recorded as a decision.',
+  'project.notice.plan_import_warnings_unknown':
+    'Import warnings are not recorded.',
+  'project.notice.plan_imported_values_unknown':
+    'The types and roles as first imported are not recorded, so earlier corrections are not counted.',
+  'project.notice.plan_removed_variables_unknown':
+    'Removed variables, and the decisions made on them, are not recorded.',
+  'project.notice.plan_history_unknown': 'The review history is not recorded.',
+  'project.notice.plan_assumptions_differ':
+    'The assumptions written in the plan differ from those of the new plan, and were not kept.',
+  'project.notice.plan_decision_inferred':
+    'Recorded as a decision: {variable}, rule {ruleId}, {decision}.',
+  'project.notice.plan_step_not_restored':
+    'Step {stepId} of the plan was not restored.',
+  'project.notice.plan_step_differs':
+    'Step {stepId} was restored, but its settings differ from those in the plan.',
+  'project.notice.plan_step_added':
+    'Step {stepId} is in the new plan and not in the one opened.',
+  'history.dropped': '{count} older entries were dropped.',
+  'history.revision': 'revision {revision}',
+  'history.metadata_imported':
+    'Metadata imported from {source}: {count} variables.',
+  'history.variable_corrected': 'Type or role of {variable} corrected.',
+  'history.variable_added': 'Variable {variable} added.',
+  'history.variable_edited': 'Variable {variable} edited.',
+  'history.variable_removed': 'Variable {variable} removed.',
+  'history.rule_selected': 'Rule {ruleId} selected for {variable}.',
+  'history.rule_deselected': 'Rule {ruleId} deselected for {variable}.',
+  'history.rule_decision_cleared':
+    'Rule {ruleId} returned to the preset default for {variable}.',
+  'history.decisions_discarded': '{count} decisions discarded.',
+  'history.preset_changed': 'Methodology preset changed to {preset}.',
+  'history.project_opened': 'Project file opened.',
+  'history.project_saved': 'Project saved.',
+  'history.plan_converted': 'Project made from a Cleaning Plan.',
+  'summary.unknownRule': 'rule not in this version of the app',
 }

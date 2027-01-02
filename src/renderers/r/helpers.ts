@@ -57,7 +57,18 @@ export function makeFilename(plan: CleaningPlan): string {
 }
 
 export function quoteRString(value: string): string {
-  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+  const escaped = value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+
+  // Line breaks and other control characters are written as escapes, so that a
+  // label stays on its line. R strings cannot hold NUL.
+  return `"${escaped.replace(
+    // eslint-disable-next-line no-control-regex
+    /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g,
+    (character) =>
+      character === '\u0000'
+        ? ' '
+        : `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  )}"`
 }
 
 export function formatRValue(value: VariableValue): string {
