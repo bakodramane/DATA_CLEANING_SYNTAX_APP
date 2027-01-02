@@ -212,6 +212,10 @@
         "additionalProperties": false
       }
     },
+    "results": {
+      "title": "Imported results, checked against results-v1.schema.json",
+      "type": "object"
+    },
     "history": {
       "type": "object",
       "properties": {

@@ -90,15 +90,42 @@ function reads(plan: CleaningPlan, entry: PlannedResult): Reads {
   )
 }
 
+type Built = ReturnType<typeof buildRScript>
+
+/** The code of an entry, or why the script has none to run. */
+function entryCode({ context, coverage }: Built, entry: PlannedResult) {
+  const check = coverage.checks[entry.check]
+  const code = context.parts.checks
+    .get(entry.step)
+    ?.get(
+      entry.stepType === 'consistency_check' ||
+        entry.stepType === 'duplicate_id_check'
+        ? ''
+        : entry.variables[0],
+    )
+
+  return check.status === 'executable' && code
+    ? { check, code }
+    : { check, unavailable: check.reason?.code ?? 'not_written' }
+}
+
+/** What the results file of a plan must hold: the importer checks against it. */
+export function plannedResults(plan: CleaningPlan) {
+  const built = buildRScript(plan, { dataFrameName: 'data' })
+
+  return resultEntries(plan).map((entry) => ({
+    ...entry,
+    unavailable: entryCode(built, entry).unavailable,
+  }))
+}
+
 export function renderRResultsScript(
   plan: CleaningPlan,
   options: RenderOptions = {},
 ): RenderedScript {
   const language = options.language ?? 'en'
-  const { context, coverage } = buildRScript(plan, {
-    ...options,
-    dataFrameName: 'data',
-  })
+  const built = buildRScript(plan, { ...options, dataFrameName: 'data' })
+  const { context, coverage } = built
   const { parts, tests, variablesByName } = context
   const t = (key: string, values = {}) =>
     rendererComment(language, `results.${key}`, values)
@@ -155,26 +182,18 @@ export function renderRResultsScript(
   )
 
   const entries = resultEntries(plan).map((entry) => {
-    const check = coverage.checks[entry.check]
+    const { check, code, unavailable } = entryCode(built, entry)
     const fragment = rJson({
       stepId: entry.stepId,
       variables: entry.variables,
       measure: entry.measure,
     }).replace(/\}"$/, '"')
     const title = `# ${sanitizeCommentText(`${entry.stepId}; ${entry.variables.join(', ')}; ${entry.measure}`)}`
-    const code = parts.checks
-      .get(entry.step)
-      ?.get(
-        entry.stepType === 'consistency_check' ||
-          entry.stepType === 'duplicate_id_check'
-          ? ''
-          : entry.variables[0],
-      )
 
-    if (check.status !== 'executable' || !code) {
+    if (!code) {
       return [
         title,
-        `.results_add(${fragment}, "unavailable", ${quoteRString(check.reason?.code ?? 'not_written')})`,
+        `.results_add(${fragment}, "unavailable", ${quoteRString(unavailable!)})`,
       ].join('\n')
     }
 

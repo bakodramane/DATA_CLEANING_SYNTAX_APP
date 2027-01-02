@@ -31,6 +31,7 @@ import {
 import { createProjectId } from './state/project/content'
 import type { Refusal } from './state/project/messages'
 import { saveProject, type SavedProject } from './state/project/projectFile'
+import { resultsMark } from './state/results/results'
 import type { WorkflowStepId } from './state/workflowTypes'
 
 export interface Work {
@@ -78,6 +79,7 @@ const workSignature = (work: Work, csvText = work.csvText) =>
     csvText,
     work.manual,
     work.comparison,
+    resultsMark(work.project.results),
   ])
 
 const fullSignature = (work: Work) =>

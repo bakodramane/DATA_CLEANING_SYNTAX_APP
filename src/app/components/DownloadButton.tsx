@@ -44,6 +44,7 @@ function translatedDownloadLabel(
     'spss18-script': 'download.spssSyntax',
     'stata14-script': 'download.stataDoFile',
     'r-script': 'download.rScript',
+    'r-results-script': 'resultsScript.title',
     'python-script': 'download.pythonScript',
   }
   const labelKey = labelKeyById[artifact.id]

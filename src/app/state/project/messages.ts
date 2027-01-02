@@ -17,6 +17,26 @@ export const REFUSAL_CODES = [
   'duplicate_id',
   'inconsistent_ids',
   'unreadable',
+  'not_results',
+  'results_is_project',
+  'results_is_plan',
+  'results_newer',
+  'results_weighted',
+  'results_no_identity',
+  'results_bad_count',
+  'results_duplicate_check',
+  'results_counts_without_completion',
+  'results_bad_reason',
+  'results_counts_missing',
+  'results_not_adding_up',
+  'results_flagged_above_eligible',
+  'results_nothing_eligible',
+  'results_other_project',
+  'results_no_plan',
+  'results_other_revision',
+  'results_unknown_check',
+  'results_missing_check',
+  'results_availability',
 ] as const
 
 export const NOTICE_CODES = [
@@ -42,6 +62,8 @@ export const NOTICE_CODES = [
   'duplicate_deselected_kept',
   'plan_record_unknown',
   'plan_deselected_rules_unknown',
+  'results_not_read',
+  'results_not_current',
 ] as const
 
 export type NoticeGroup = 'notRestored' | 'versions' | 'check'
@@ -70,6 +92,8 @@ export const NOTICE_GROUPS: Record<(typeof NOTICE_CODES)[number], NoticeGroup> =
     duplicate_deselected_kept: 'check',
     plan_record_unknown: 'check',
     plan_deselected_rules_unknown: 'notRestored',
+    results_not_read: 'notRestored',
+    results_not_current: 'check',
   }
 
 export type MessageParams = Record<string, string | number>
@@ -95,6 +119,18 @@ export function translateNotice(
   language: LanguageCode,
   { code, params }: Notice,
 ): string {
+  // These hold why, as a refusal code and its parameters.
+  if (code === 'results_not_read' || code === 'results_not_current') {
+    return translate(language, `project.notice.${code}`, {
+      reason: params?.code
+        ? translateRefusal(language, {
+            code: params.code as Refusal['code'],
+            params,
+          })
+        : '',
+    })
+  }
+
   // A plan from 0.9.0 names no build.
   const key =
     code === 'app_build_differs' && params?.saved === '?'

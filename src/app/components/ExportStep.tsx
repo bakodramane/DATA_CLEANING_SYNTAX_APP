@@ -8,6 +8,7 @@ import type {
 import { CoverageSummary } from './CoverageSummary'
 import { DownloadButton } from './DownloadButton'
 import { HelpText } from './HelpText'
+import { ResultsSection, type ResultsView } from './ResultsSection'
 
 interface ExportStepProps {
   downloads: DownloadArtifact[]
@@ -15,6 +16,7 @@ interface ExportStepProps {
   targetLanguages: TargetLanguage[]
   renderedScripts: RenderedScriptsByLanguage
   onSaveProject: () => void
+  resultsView: ResultsView
 }
 
 export function ExportStep({
@@ -23,6 +25,7 @@ export function ExportStep({
   targetLanguages,
   renderedScripts,
   onSaveProject,
+  resultsView,
 }: ExportStepProps) {
   const { t } = useI18n()
   const syntaxBlocked = validation !== undefined && !validation.valid
@@ -88,6 +91,8 @@ export function ExportStep({
           ))}
         </div>
       )}
+
+      <ResultsSection view={resultsView} />
     </div>
   )
 }

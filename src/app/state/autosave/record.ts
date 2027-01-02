@@ -37,6 +37,8 @@ export function isEmptyDraft({ values, editingName }: ManualDraft): boolean {
 export interface SavedMark {
   revision: number
   contentFingerprint: string
+  /** The results saved with it, if any. */
+  results?: string
 }
 
 export interface Autosave {
@@ -111,7 +113,9 @@ function isAutosave(raw: unknown): raw is Autosave {
     (raw.saved === undefined ||
       (isObject(raw.saved) &&
         isCount(raw.saved.revision) &&
-        typeof raw.saved.contentFingerprint === 'string')) &&
+        typeof raw.saved.contentFingerprint === 'string' &&
+        (raw.saved.results === undefined ||
+          typeof raw.saved.results === 'string'))) &&
     WORKFLOW_STEPS.includes(raw.step as WorkflowStepId) &&
     (raw.comparison === undefined || isComparisonDraft(raw.comparison)) &&
     typeof raw.csvText === 'string' &&

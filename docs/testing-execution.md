@@ -75,5 +75,6 @@ versions in the workflow equal to those the app reports as run.
 each status, data shapes, French, the C and POSIX locales, schema validation). It also checks that
 `data`, the seed, the options and the workspace are unchanged. `resultsFlags.exec.ts` compares the
 flags it counts with those of the cleaning script, record by record, for every demo and preset, the
-golden and hostile plans and a plan with analyst rules. The driver inserts one test-only line that
+golden and hostile plans and a plan with analyst rules. `import.exec.ts` imports into the app a file
+that R wrote. The driver inserts one test-only line that
 keeps each check's flags.

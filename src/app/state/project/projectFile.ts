@@ -22,6 +22,7 @@ import {
 } from './migrations'
 import { IDENTIFIER_RULE_ID } from '../recordChecks'
 import { convertPlan } from './planImport'
+import { checkResults, type ResultsDocument } from '../results/results'
 import { findSchemaProblem, type Schema } from './schema'
 
 export const PROJECT_FORMAT = 'data-cleaning-syntax-project'
@@ -32,6 +33,8 @@ export interface SavedProject extends ProjectContent {
   createdAt: string
   importWarnings: DictionaryImportWarning[]
   history: ReviewHistory
+  /** The counts of an imported results file. */
+  results?: ResultsDocument
 }
 
 export type OpenResult =
@@ -71,6 +74,7 @@ interface ProjectFile {
   nextRuleNumber: number
   importWarnings: DictionaryImportWarning[]
   history: ReviewHistory
+  results?: unknown
 }
 
 export type SaveResult =
@@ -101,6 +105,7 @@ export function saveProject(saved: SavedProject, build?: string): SaveResult {
     nextRuleNumber: decisions.nextRuleNumber,
     importWarnings: saved.importWarnings,
     history: saved.history,
+    ...(saved.results ? { results: saved.results } : {}),
   }
   const content = `${JSON.stringify(file, null, 2)}\n`
   const check = openProject(content, {
@@ -224,6 +229,19 @@ function openProjectDocument(
     history: file.history,
   }
   const notices: Notice[] = []
+
+  if (file.results !== undefined) {
+    const read = checkResults(file.results)
+
+    if ('refusal' in read) {
+      notices.push({
+        code: 'results_not_read',
+        params: { ...read.refusal.params, code: read.refusal.code },
+      })
+    } else {
+      project.results = read.document
+    }
+  }
 
   if (file.appBuild !== options.build) {
     notices.push({

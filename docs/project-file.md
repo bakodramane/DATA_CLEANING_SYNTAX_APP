@@ -102,6 +102,32 @@ Each step of the plan that the new project does not give again is listed as not 
 whose settings differ, such as a limit edited by hand, as differing. Settings changed by hand in a
 plan are not carried over.
 
+## Imported results
+
+Project schema version 2 has an optional `results` field: the counts of one imported results file.
+It was added to version 2 without a new version because version 2 has not been released; version 2
+files without it open as before. The file then holds exact counts, including small ones: treat it as
+confidential.
+
+An import is read as untrusted input (size, depth, keys, encoding, the
+[results schema](schemas/results-v1.schema.json), then coded rules on counts and reasons) and is
+compared with the plan before anything changes. It is refused when it is from another project; when
+its checks fingerprint or content fingerprint does not fit the project as it is now; when it has no
+identity (a script made without a saved project); when an entry is repeated, missing or not in the
+plan, or its availability contradicts the plan; when counts are not whole numbers from zero to the
+largest safe integer, do not add up to the rows, or more are flagged than eligible; when a check
+that did not complete has counts, or a completed one lacks them or has none eligible; when a reason
+does not fit its status; when it is weighted, newer, or another kind of file.
+
+The interface language is the one difference allowed: the checks are the same, and the app says
+which language the script had. A change undone also leaves the checks the same, although the
+revision is higher; the app then says which revision the script had.
+
+Importing raises no revision, counts as unsaved work and adds the run ID, without counts, to the
+review history. Opening or restoring a project runs the same checks again: results that no longer
+fit are kept, shown as out of date with the reason, and listed on opening; a results section that is
+not consistent in itself is not taken in, and this is said. No other part of the project is affected.
+
 ## Autosave and recovery
 
 Autosave keeps a copy of the work **in this browser, on this device**. It is on unless turned off,
@@ -113,7 +139,7 @@ only a few megabytes, less than a large dictionary, so it keeps only the languag
 autosave is on. Anyone using the same account on the device can read the copy. Private windows
 discard it when closed, and a browser may remove it when short of space.
 
-**What.** The project file content, the step on screen, a half-filled manual variable, a half-written comparison rule, and pasted
+**What.** The project file content, including the counts of imported results, the step on screen, a half-filled manual variable, a half-written comparison rule, and pasted
 text that is not yet imported **only when it reads as a dictionary**: other text could be rows of
 data, which are never stored. No observation data are stored. The screen says whether the copy was
 kept and when, or why not (storage full, blocked, failed); the app works without it. Leaving the

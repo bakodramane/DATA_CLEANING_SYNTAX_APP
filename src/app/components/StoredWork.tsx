@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/useI18n'
 import { contentFingerprint } from '../state/project/content'
 import { MAX_AGE_DAYS, MAX_COPIES } from '../state/autosave/limits'
 import { translateRefusal } from '../state/project/messages'
+import { resultsMark } from '../state/results/results'
 import type { AutosaveState, StoredCopy } from '../useAutosave'
 import { ModalDialog } from './ModalDialog'
 
@@ -204,7 +205,9 @@ export function RecoveryDialog({
                       {' · '}
                       {t(
                         read.record.saved?.contentFingerprint ===
-                          contentFingerprint(read.project)
+                          contentFingerprint(read.project) &&
+                          read.record.saved?.results ===
+                            resultsMark(read.project.results)
                           ? 'projectFile.noChanges'
                           : 'projectFile.unsaved',
                       )}

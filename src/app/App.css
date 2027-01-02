@@ -926,3 +926,31 @@ th {
 .comparison-list small {
   overflow-wrap: anywhere;
 }
+
+.results-section {
+  margin-top: 1.5rem;
+}
+
+.results-table th,
+.results-table td {
+  vertical-align: top;
+}
+
+/* The status is also said in words. */
+.results-table tr[data-result='failed'],
+.results-table tr[data-result='unavailable'],
+.results-table tr[data-result='skipped'] {
+  font-style: italic;
+}
+
+/* Fits the dialog, however narrow. */
+.results-compare {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.results-compare th,
+.results-compare td {
+  overflow-wrap: anywhere;
+}

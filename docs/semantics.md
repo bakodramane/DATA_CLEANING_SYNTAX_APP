@@ -344,6 +344,8 @@ Latin-1), joined by one line feed with none at the end. `weighted` is `false`. T
 It is written under a temporary name and renamed; the run ID (UTC time and four characters) keeps
 one run from overwriting another.
 
+**Import.** The app takes counts only, after the checks listed in `docs/project-file.md`.
+
 **Which plan.** `contentFingerprint` covers all the project holds that shapes the outputs.
 `checksFingerprint` leaves out the interface language only, so that the same plan read in the other
 language is still recognised. Survey name, notes, labels, reasons and the chosen script languages

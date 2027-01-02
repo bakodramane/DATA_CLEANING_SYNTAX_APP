@@ -37,6 +37,16 @@ import { VariableReviewStep } from './components/VariableReviewStep'
 import { WarningList } from './components/WarningList'
 import { renderRResultsScript } from '../renderers/r'
 import type { RenderedScript } from '../renderers/types'
+import type { SavedProject } from './state/project/projectFile'
+import type { ResultsView } from './components/ResultsSection'
+import {
+  fitResults,
+  readResultsFile,
+  resultsTarget,
+  scriptLanguage,
+  type ReadResults,
+  type ResultsDocument,
+} from './state/results/results'
 import {
   buildRuleEngineContext,
   createCleaningPlanFromSelectedRules,
@@ -246,6 +256,40 @@ function App() {
       variables,
     ],
   )
+  const resultsProblem = useMemo(
+    () =>
+      session.results
+        ? fitResults(session.results, {
+            projectId: identity.projectId,
+            revision: identity.revision,
+            content: { language, project, decisions },
+            plan: cleaningPlan,
+          })
+        : undefined,
+    [cleaningPlan, decisions, identity, language, project, session.results],
+  )
+  const resultsNotes: string[] = []
+
+  if (session.results && !resultsProblem) {
+    const made = scriptLanguage(session.results, {
+      language,
+      project,
+      decisions,
+    })!
+
+    if (made !== language) {
+      resultsNotes.push(
+        t('results.otherLanguage', {
+          language: t(`results.language.${made}`),
+        }),
+      )
+    } else if (session.results.planRevision !== identity.revision) {
+      resultsNotes.push(
+        t('results.otherRevision', { saved: session.results.planRevision }),
+      )
+    }
+  }
+
   const [notice, setNotice] = useState<EditNotice>()
   const [keptWork, setKeptWork] = useState<string[]>()
   const [incoming, setIncoming] = useState<{
@@ -285,6 +329,11 @@ function App() {
     }
   }, [headingRequest])
   const [busy, setBusy] = useState(false)
+  const [resultsBusy, setResultsBusy] = useState(false)
+  const [resultsImported, setResultsImported] = useState(false)
+  const [resultsRefusal, setResultsRefusal] = useState<Refusal>()
+  const [incomingResults, setIncomingResults] = useState<ResultsDocument>()
+  const importing = useRef(0)
   const [refusal, setRefusal] = useState<{
     action: 'open' | 'save'
     reasons: Refusal[]
@@ -629,6 +678,11 @@ function App() {
     setReplacement(undefined)
     setRefusal(undefined)
     setSaveOutcome(undefined)
+    importing.current += 1
+    setResultsBusy(false)
+    setResultsImported(false)
+    setResultsRefusal(undefined)
+    setIncomingResults(undefined)
     setImportState(({ csvText }) => ({ csvText }))
     setManualDraft(emptyDraft())
     setRuleDraft(emptyComparisonDraft())
@@ -650,7 +704,7 @@ function App() {
     setImportState({ csvText: record.csvText })
     setManualDraft(record.manual)
     setRuleDraft(record.comparison ?? emptyComparisonDraft())
-    setOpenNotices(notices)
+    setOpenNotices([...notices, ...resultsNotices(restored)])
     setActiveStep(record.step)
   }
 
@@ -703,7 +757,7 @@ function App() {
     setProject(opened.project)
     setDecisions(opened.decisions)
     setLanguage(opened.language)
-    setOpenNotices(notices)
+    setOpenNotices([...notices, ...resultsNotices(opened)])
     setActiveStep(
       opened.decisions.variables.length > 0 ? 'variables' : 'project',
     )
@@ -716,6 +770,57 @@ function App() {
       setReplacement(next)
     } else {
       replaceProject(next)
+    }
+  }
+
+  // Judged against the project as it is when the results are taken in.
+  const takeResults = (next: ResultsDocument) => {
+    const problem = fitResults(next, session.currentTarget())
+
+    if (problem) {
+      setResultsRefusal(problem)
+    } else {
+      session.takeResults(next)
+      setResultsImported(true)
+    }
+  }
+
+  const importResults = async (file: File) => {
+    const number = ++importing.current
+    let read: ReadResults
+
+    setResultsBusy(true)
+    setResultsImported(false)
+    setResultsRefusal(undefined)
+    setIncomingResults(undefined)
+
+    try {
+      const bytes = await file.slice(0, MAX_FILE_BYTES + 1).arrayBuffer()
+      read = readResultsFile(new Uint8Array(bytes))
+    } catch {
+      read = { refusal: { code: 'unreadable' } }
+    }
+
+    // Another file, or another project, has been chosen meanwhile.
+    if (number !== importing.current) {
+      return
+    }
+
+    setResultsBusy(false)
+
+    if ('refusal' in read) {
+      setResultsRefusal(read.refusal)
+      return
+    }
+
+    const problem = fitResults(read.document, session.currentTarget())
+
+    if (problem) {
+      setResultsRefusal(problem)
+    } else if (session.currentResults()) {
+      setIncomingResults(read.document)
+    } else {
+      takeResults(read.document)
     }
   }
 
@@ -826,6 +931,22 @@ function App() {
     validation,
     renderedScripts,
     resultsScript,
+    resultsView: {
+      results: session.results,
+      outOfDate: resultsProblem,
+      notes: resultsNotes,
+      plan: cleaningPlan,
+      busy: resultsBusy,
+      refusal: resultsRefusal,
+      incoming: incomingResults,
+      imported: resultsImported,
+      onImport: (file) => void importResults(file),
+      onReplace: () => {
+        takeResults(incomingResults!)
+        setIncomingResults(undefined)
+      },
+      onKeep: () => setIncomingResults(undefined),
+    },
     downloads,
     t,
   }
@@ -992,6 +1113,7 @@ interface RenderStepArgs {
   validation: ReturnType<typeof validatePlanForPreview>
   renderedScripts: ReturnType<typeof renderScriptsForPlan>
   resultsScript?: RenderedScript
+  resultsView: ResultsView
   downloads: ReturnType<typeof createDownloadArtifacts>
   t: Translator
 }
@@ -1085,11 +1207,28 @@ function StepContent({
           targetLanguages={args.project.targetLanguages}
           renderedScripts={args.renderedScripts}
           onSaveProject={args.saveProject}
+          resultsView={args.resultsView}
         />
       )
     default:
       return null
   }
+}
+
+// Why stored results are not used, said when a project is opened or restored.
+function resultsNotices(project: SavedProject): Notice[] {
+  const problem =
+    project.results &&
+    fitResults(project.results, resultsTarget(project, project))
+
+  return problem
+    ? [
+        {
+          code: 'results_not_current',
+          params: { ...problem.params, code: problem.code },
+        },
+      ]
+    : []
 }
 
 function completedWorkflowSteps(

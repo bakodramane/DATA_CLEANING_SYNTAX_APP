@@ -229,6 +229,108 @@ export const fr: TranslationDictionary = {
   'resultsScript.title': 'Script de r\u00e9sultats R',
   'resultsScript.help':
     'Exécute en R chaque contrôle du plan sur les données telles qu’importées, sur une copie, et écrit un fichier de dénombrements. L’application ne l’a pas exécuté et ne voit jamais vos données. Ce fichier contient des dénombrements exacts, petits effectifs compris : traitez-le comme confidentiel. Il est proposé quels que soient les langages choisis.',
+  'project.refusal.not_results':
+    'Ce n’est pas un fichier de résultats de cette application.',
+  'project.refusal.results_is_project':
+    'C’est un fichier de projet, pas un fichier de résultats. Ouvrez-le avec « Ouvrir un projet ».',
+  'project.refusal.results_is_plan':
+    'C’est un plan d’apurement, pas un fichier de résultats.',
+  'project.refusal.results_newer':
+    'Le fichier utilise la version {saved} du schéma de résultats. Cette application lit jusqu’à la version {known} : ouvrez-le avec une version plus récente.',
+  'project.refusal.results_weighted':
+    'Le fichier indique des dénombrements pondérés. Cette application ne lit que des dénombrements non pondérés.',
+  'project.refusal.results_no_identity':
+    'Le fichier n’indique pas pour quelle révision du projet il a été produit. Téléchargez le script de résultats depuis ce projet et exécutez-le de nouveau.',
+  'project.refusal.results_bad_count':
+    'Un dénombrement n’est pas un nombre entier positif ou nul : {check}.',
+  'project.refusal.results_duplicate_check':
+    'Un contrôle figure deux fois : {check}.',
+  'project.refusal.results_counts_without_completion':
+    'Un contrôle non terminé contient des dénombrements : {check}.',
+  'project.refusal.results_bad_reason':
+    'Un motif ne correspond pas au statut de son contrôle : {check}.',
+  'project.refusal.results_counts_missing':
+    'Le statut est « terminé » mais un dénombrement manque : {check}.',
+  'project.refusal.results_not_adding_up':
+    'Les enregistrements évaluables, non concernés et avec information manquante ne totalisent pas le nombre de lignes : {check}.',
+  'project.refusal.results_flagged_above_eligible':
+    'Il y a plus d’enregistrements signalés que d’évaluables : {check}.',
+  'project.refusal.results_nothing_eligible':
+    'Un contrôle est dit terminé sans aucun enregistrement évaluable : {check}.',
+  'project.refusal.results_other_project':
+    'Ces résultats proviennent d’un autre projet.',
+  'project.refusal.results_no_plan':
+    'Aucun plan d’apurement valide ne permet de comparer les résultats.',
+  'project.refusal.results_other_revision':
+    'Ces résultats portent sur les contrôles de la révision {saved}, différents de ceux de la révision {current}. Exécutez de nouveau le script de résultats actuel.',
+  'project.refusal.results_unknown_check':
+    'Le fichier contient un contrôle absent du plan : {check}.',
+  'project.refusal.results_missing_check':
+    'Un contrôle du plan manque dans le fichier : {check}.',
+  'project.refusal.results_availability':
+    'Le fichier et le plan ne s’accordent pas sur la possibilité d’exécuter ce contrôle : {check}.',
+  'history.results_imported': 'Résultats importés (exécution {run}).',
+  'project.notice.results_not_read':
+    'Les résultats conservés dans ce fichier n’ont pas été repris et ne figureront pas dans le prochain fichier enregistré. {reason}',
+  'project.notice.results_not_current':
+    'Les résultats conservés avec ce projet sont gardés mais non utilisés. {reason}',
+  'results.title': 'Résultats importés',
+  'results.help':
+    'Exécutez le script de résultats R sur vos données, puis importez le fichier qu’il écrit. Seuls des dénombrements sont lus.',
+  'results.import': 'Importer des résultats',
+  'results.reading': 'Lecture du fichier de résultats…',
+  'results.refused':
+    'Le fichier de résultats n’a pas été importé. Rien n’a changé.',
+  'results.imported': 'Résultats importés.',
+  'results.otherLanguage':
+    'Le script a été produit avec l’interface en {language}. Les contrôles sont les mêmes.',
+  'results.otherRevision':
+    'Le script a été produit à la révision {saved}. Les contrôles sont les mêmes qu’à présent.',
+  'results.language.en': 'anglais',
+  'results.language.fr': 'français',
+  'results.outOfDate':
+    'Périmés : ces résultats sont conservés mais ne doivent pas être utilisés.',
+  'results.run':
+    'Exécution du {time} : {rows} enregistrements, {columns} colonnes (R {r}, dplyr {dplyr}).',
+  'results.unweighted': 'Dénombrements non pondérés.',
+  'results.confidential':
+    'Ce sont des dénombrements exacts, petits effectifs compris : traitez-les comme confidentiels.',
+  'results.check': 'Contrôle',
+  'results.status': 'Statut',
+  'results.eligible': 'Évaluables',
+  'results.flagged': 'Signalés',
+  'results.notApplicable': 'Non concernés',
+  'results.missingInformation': 'Information manquante',
+  'results.none': 'aucun',
+  'results.measure.duplicate': 'Enregistrements en double',
+  'results.measure.missing_identifier': 'Identifiant manquant',
+  'results.status.flagged': 'Terminé : enregistrements signalés',
+  'results.status.zero': 'Terminé : aucun signalement',
+  'results.status.skipped': 'Non évalué',
+  'results.status.failed': 'Échec',
+  'results.status.unavailable': 'Non exécuté',
+  'results.reason.too_few_values': 'Trop peu de valeurs',
+  'results.reason.no_spread': 'Aucune dispersion des valeurs',
+  'results.reason.no_eligible_record': 'Aucun enregistrement évaluable',
+  'results.reason.no_rows': 'Le jeu de données n’a aucune ligne',
+  'results.reason.variable_not_in_data':
+    'Une variable est absente du jeu de données',
+  'results.reason.declaration_failed':
+    'Les codes manquants n’ont pas pu être déclarés',
+  'results.reason.type_mismatch': 'Une colonne n’est pas du type attendu',
+  'results.reason.error': 'R s’est arrêté sur une erreur',
+  'results.reason.warning': 'R a émis un avertissement',
+  'results.reason.counts_inconsistent': 'Les dénombrements ne concordaient pas',
+  'results.replace.title': 'Remplacer les résultats conservés ?',
+  'results.replace.stored': 'Conservés',
+  'results.replace.new': 'Nouveaux',
+  'results.replace.runAt': 'Exécution du',
+  'results.replace.rows': 'Enregistrements',
+  'results.replace.rowsDiffer': 'Le nombre d’enregistrements diffère.',
+  'results.replace.namesDiffer':
+    'Les noms de variables des deux jeux de données diffèrent.',
+  'results.replace.keep': 'Garder les résultats conservés',
+  'results.replace.confirm': 'Remplacer les résultats',
   'download.rScript': 'Script R',
   'download.rScriptDescription': 'Script pour R.',
   'download.pythonScript': 'Script Python',
@@ -815,7 +917,7 @@ export const fr: TranslationDictionary = {
   'projectFile.file': 'Fichier de projet',
   'projectFile.outputs': 'Résultats',
   'projectFile.help':
-    'Le fichier de projet (.cleaning-project.json) permet de reprendre votre travail. Le Plan d’apurement JSON est un résultat ; il peut aussi être ouvert, mais contient moins d’informations.',
+    'Le fichier de projet (.cleaning-project.json) permet de reprendre votre travail. Le Plan d’apurement JSON est un résultat ; il peut aussi être ouvert, mais contient moins d’informations. Il contient aussi les dénombrements des résultats importés : traitez-le comme confidentiel.',
   'projectFile.revision': 'Révision {revision}',
   'projectFile.unsaved': 'Modifications non enregistrées',
   'projectFile.untouched': 'Rien à enregistrer pour le moment',
@@ -877,7 +979,7 @@ export const fr: TranslationDictionary = {
   'stored.delete': 'Supprimer les données conservées',
   'stored.title': 'Supprimer les données conservées ?',
   'stored.what':
-    'L’enregistrement automatique conserve votre projet dans ce navigateur, sur cet appareil : le dictionnaire, vos décisions et les saisies inachevées. Toute personne utilisant ce compte sur cet appareil peut les lire. Les fenêtres privées les effacent à leur fermeture. Le texte collé n’est conservé que s’il se lit comme un dictionnaire.',
+    'L’enregistrement automatique conserve votre projet dans ce navigateur, sur cet appareil : le dictionnaire, vos décisions et les saisies inachevées. Toute personne utilisant ce compte sur cet appareil peut les lire. Les fenêtres privées les effacent à leur fermeture. Le texte collé n’est conservé que s’il se lit comme un dictionnaire. Les dénombrements des résultats importés sont aussi conservés.',
   'stored.removes':
     'La suppression efface toutes les copies conservées, y compris celles des autres onglets. Le projet affiché reste jusqu’à ce que vous fermiez ou rechargiez la page.',
   'stored.stays':

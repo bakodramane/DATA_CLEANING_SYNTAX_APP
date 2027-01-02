@@ -21,9 +21,9 @@
 
 - `wp5-results-report`. Proposal (`docs/results-proposal.md`) agreed by the owner on 2 January 2027:
   D1-A, D2-A, D3-A, D4-A, D5-A.
-- WP5-1 accepted (F12: key, comparison rules, project schema 2); key variables not imputed.
-- WP5-2 for review: R results script (`docs/semantics.md`, last section). Next: importer (use
-  `resultEntries`, `resultKey`), review outcomes, report.
+- Accepted: WP5-1 (F12: key, rules, schema 2), WP5-2 (R results script).
+- WP5-3 for review: importer (`src/app/state/results/`). Next: review outcomes, minimum cell size,
+  report.
 
 ## Decisions confirmed by the owner, 1 January 2027 (`docs/semantics.md`, section 5)
 

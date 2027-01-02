@@ -23,6 +23,7 @@ export const HISTORY_CODES = [
   'project_opened',
   'project_saved',
   'plan_converted',
+  'results_imported',
   'record_unit_changed',
   'record_key_changed',
   'record_key_confirmed',

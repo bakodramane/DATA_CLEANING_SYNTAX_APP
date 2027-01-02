@@ -5,6 +5,7 @@ import type { DictionaryImportWarning } from '../importers'
 import type { SavedMark } from './state/autosave/record'
 import { BUILD_ID } from './state/buildId'
 import {
+  checksFingerprint,
   contentFingerprint,
   createProjectId,
   trackRevision,
@@ -18,6 +19,11 @@ import {
 import type { MessageParams, Refusal } from './state/project/messages'
 import { saveProject, type SavedProject } from './state/project/projectFile'
 import { hasWorkAtRisk } from './state/project/session'
+import {
+  resultsMark,
+  resultsTarget,
+  type ResultsDocument,
+} from './state/results/results'
 import { downloadFile } from './download'
 
 export interface SessionEvent {
@@ -57,19 +63,25 @@ export function useProjectSession(content: ProjectContent) {
       ...origin,
       revision: mark.revision,
       contentFingerprint: mark.contentFingerprint,
+      // Without it a results script says nothing about what it checks.
+      checksFingerprint: checksFingerprint(content),
     }),
+    // The content is covered by its fingerprint.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [mark.contentFingerprint, mark.revision, origin],
   )
   const [importWarnings, setImportWarnings] = useState<
     DictionaryImportWarning[]
   >([])
   const [history, setHistory] = useState(emptyHistory)
+  // Beside the content: importing results raises no revision.
+  const [results, setResults] = useState<ResultsDocument>()
   const [saved, setSaved] = useState<SavedMark>()
   // Read by events that finish after the render that started them.
-  const latest = useRef({ content, mark, saved })
+  const latest = useRef({ content, mark, saved, results, origin })
 
   useEffect(() => {
-    latest.current = { content, mark, saved }
+    latest.current = { content, mark, saved, results, origin }
   })
 
   const add = (events: SessionEvent[], revision: number) => {
@@ -98,16 +110,36 @@ export function useProjectSession(content: ProjectContent) {
       revision: mark.revision,
       importWarnings,
       history,
+      results,
     },
     contentFingerprint: mark.contentFingerprint,
-    atRisk: hasWorkAtRisk(content, saved?.contentFingerprint),
+    results,
+    atRisk:
+      hasWorkAtRisk(content, saved?.contentFingerprint) ||
+      resultsMark(results) !== saved?.results,
     /** The content as it is now, for use after waiting. */
     current: () => latest.current.content,
     currentlyAtRisk: () =>
       hasWorkAtRisk(
         latest.current.content,
         latest.current.saved?.contentFingerprint,
-      ),
+      ) ||
+      resultsMark(latest.current.results) !== latest.current.saved?.results,
+    /** What results are compared with, for use after waiting. */
+    currentTarget: () =>
+      resultsTarget(latest.current.content, {
+        ...latest.current.origin,
+        revision: latest.current.mark.revision,
+      }),
+    currentResults: () => latest.current.results,
+    takeResults(next: ResultsDocument) {
+      setResults(next)
+      latest.current = { ...latest.current, results: next }
+      add(
+        [{ code: 'results_imported', params: { run: next.runId } }],
+        latest.current.mark.revision,
+      )
+    },
     /** Notes what is about to change the content to `next`. */
     record(next: Partial<ProjectContent>, ...events: SessionEvent[]) {
       const now = latest.current
@@ -134,6 +166,7 @@ export function useProjectSession(content: ProjectContent) {
           revision: mark.revision,
           importWarnings,
           history: withSave,
+          results,
         },
         BUILD_ID,
       )
@@ -144,7 +177,7 @@ export function useProjectSession(content: ProjectContent) {
 
       downloadFile(result.filename, result.content, 'application/json')
       setHistory(withSave)
-      setSaved(mark)
+      setSaved({ ...mark, results: resultsMark(results) })
 
       return { ok: true, filename: result.filename }
     },
@@ -165,6 +198,7 @@ export function useProjectSession(content: ProjectContent) {
       })
       setLastMark(opened)
       setImportWarnings(project.importWarnings)
+      setResults(project.results)
       setHistory(
         source === 'restore'
           ? project.history
@@ -179,7 +213,7 @@ export function useProjectSession(content: ProjectContent) {
         source === 'restore'
           ? restoredMark
           : source === 'project'
-            ? opened
+            ? { ...opened, results: resultsMark(project.results) }
             : undefined,
       )
     },
@@ -192,6 +226,7 @@ export function useProjectSession(content: ProjectContent) {
       })
       setImportWarnings([])
       setHistory(emptyHistory())
+      setResults(undefined)
       setSaved(undefined)
     },
   }

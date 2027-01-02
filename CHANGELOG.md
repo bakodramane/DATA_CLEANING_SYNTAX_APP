@@ -31,6 +31,11 @@ cases are listed in `docs/semantics.md`.
 
 ### Added
 
+- **Import results** on the Export step: the file of the results script is
+  checked as untrusted input against the project and its plan, refused with a
+  reason or shown as a table of unweighted counts. Results are kept in the project
+  file (optional `results`, schema version 2) and autosave, and marked out of date
+  when the checks change.
 - An **R results script** on the preview and export steps: it runs each check on
   the data as imported, on a copy, and writes a file of counts to be treated as
   confidential (`docs/semantics.md`, schema `docs/schemas/results-v1.schema.json`).

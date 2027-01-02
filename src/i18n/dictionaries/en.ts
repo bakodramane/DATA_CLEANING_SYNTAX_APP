@@ -226,6 +226,103 @@ export const en: TranslationDictionary = {
   'resultsScript.title': 'R results script',
   'resultsScript.help':
     'Runs each check of the plan in R on the data as imported, on a copy, and writes a file of counts. The app has not run it and never sees your data. The file it writes holds exact counts, including small ones: treat it as confidential. It is offered whatever languages you chose.',
+  'project.refusal.not_results': 'This is not a results file of this app.',
+  'project.refusal.results_is_project':
+    'This is a project file, not a results file. Open it with “Open project”.',
+  'project.refusal.results_is_plan':
+    'This is a Cleaning Plan, not a results file.',
+  'project.refusal.results_newer':
+    'The file uses results schema version {saved}. This app reads up to version {known}: open it with a newer version of the app.',
+  'project.refusal.results_weighted':
+    'The file says its counts are weighted. This app reads unweighted counts only.',
+  'project.refusal.results_no_identity':
+    'The file does not say which project revision it was made for. Download the results script from this project and run it again.',
+  'project.refusal.results_bad_count':
+    'A count is not a whole number of zero or more: {check}.',
+  'project.refusal.results_duplicate_check': 'A check is given twice: {check}.',
+  'project.refusal.results_counts_without_completion':
+    'A check that did not complete holds counts: {check}.',
+  'project.refusal.results_bad_reason':
+    'A reason does not fit the status of its check: {check}.',
+  'project.refusal.results_counts_missing':
+    'The status is “completed” but a count is lacking: {check}.',
+  'project.refusal.results_not_adding_up':
+    'Eligible, not applicable and missing information do not add up to the number of rows: {check}.',
+  'project.refusal.results_flagged_above_eligible':
+    'More records are flagged than were eligible: {check}.',
+  'project.refusal.results_nothing_eligible':
+    'A check is called completed with no eligible record: {check}.',
+  'project.refusal.results_other_project':
+    'These results were made for a different project, not this one.',
+  'project.refusal.results_no_plan':
+    'There is no valid Cleaning Plan to compare the results with.',
+  'project.refusal.results_other_revision':
+    'These results are for the checks of revision {saved}, which differ from those of revision {current}. Run the current results script again.',
+  'project.refusal.results_unknown_check':
+    'The file holds a check that is not in the plan: {check}.',
+  'project.refusal.results_missing_check':
+    'A check of the plan is missing from the file: {check}.',
+  'project.refusal.results_availability':
+    'The file and the plan disagree on whether this check can be run: {check}.',
+  'history.results_imported': 'Results imported (run {run}).',
+  'project.notice.results_not_read':
+    'The results stored in this file were not taken in, and will not be in the next file you save. {reason}',
+  'project.notice.results_not_current':
+    'The results stored with this project are kept but not used. {reason}',
+  'results.title': 'Imported results',
+  'results.help':
+    'Run the R results script on your data, then import the file it writes. Only counts are read.',
+  'results.import': 'Import results',
+  'results.reading': 'Reading the results file…',
+  'results.refused': 'The results file was not imported. Nothing has changed.',
+  'results.imported': 'Results imported.',
+  'results.otherLanguage':
+    'The script was made with the interface in {language}. The checks are the same.',
+  'results.otherRevision':
+    'The script was made at revision {saved}. The checks are the same as now.',
+  'results.language.en': 'English',
+  'results.language.fr': 'French',
+  'results.outOfDate':
+    'Out of date: these results are kept but must not be used.',
+  'results.run':
+    'Run on {time}: {rows} records, {columns} columns (R {r}, dplyr {dplyr}).',
+  'results.unweighted': 'Unweighted counts.',
+  'results.confidential':
+    'These are exact counts, including small ones: treat them as confidential.',
+  'results.check': 'Check',
+  'results.status': 'Status',
+  'results.eligible': 'Eligible',
+  'results.flagged': 'Flagged',
+  'results.notApplicable': 'Not applicable',
+  'results.missingInformation': 'Missing information',
+  'results.none': 'none',
+  'results.measure.duplicate': 'Duplicate records',
+  'results.measure.missing_identifier': 'Missing identifier',
+  'results.status.flagged': 'Completed: records flagged',
+  'results.status.zero': 'Completed: nothing flagged',
+  'results.status.skipped': 'Not assessed',
+  'results.status.failed': 'Failed',
+  'results.status.unavailable': 'Not run',
+  'results.reason.too_few_values': 'Too few values',
+  'results.reason.no_spread': 'No spread in the values',
+  'results.reason.no_eligible_record': 'No eligible record',
+  'results.reason.no_rows': 'The dataset has no rows',
+  'results.reason.variable_not_in_data': 'A variable is not in the dataset',
+  'results.reason.declaration_failed': 'Missing codes could not be declared',
+  'results.reason.type_mismatch': 'A column is not of the expected type',
+  'results.reason.error': 'R stopped with an error',
+  'results.reason.warning': 'R gave a warning',
+  'results.reason.counts_inconsistent': 'The counts did not add up',
+  'results.replace.title': 'Replace the stored results?',
+  'results.replace.stored': 'Stored',
+  'results.replace.new': 'New',
+  'results.replace.runAt': 'Run on',
+  'results.replace.rows': 'Records',
+  'results.replace.rowsDiffer': 'The number of records differs.',
+  'results.replace.namesDiffer':
+    'The variable names of the two datasets differ.',
+  'results.replace.keep': 'Keep the stored results',
+  'results.replace.confirm': 'Replace results',
   'download.rScript': 'R script',
   'download.rScriptDescription': 'Script for R.',
   'download.pythonScript': 'Python script',
@@ -566,7 +663,7 @@ export const en: TranslationDictionary = {
   'projectFile.file': 'Project file',
   'projectFile.outputs': 'Outputs',
   'projectFile.help':
-    'The project file (.cleaning-project.json) reopens your work. The Cleaning Plan JSON is an output; it can be opened too, but holds less.',
+    'The project file (.cleaning-project.json) reopens your work. The Cleaning Plan JSON is an output; it can be opened too, but holds less. It also holds the counts of results you imported: treat it as confidential.',
   'projectFile.revision': 'Revision {revision}',
   'projectFile.unsaved': 'Unsaved changes',
   'projectFile.untouched': 'Nothing to save yet',
@@ -625,7 +722,7 @@ export const en: TranslationDictionary = {
   'stored.delete': 'Delete stored data',
   'stored.title': 'Delete stored data?',
   'stored.what':
-    'Autosave keeps your project in this browser, on this device: the dictionary, your decisions and unfinished entries. Anyone using this account on this device can read it. Private windows discard it when closed. Pasted text is kept only when it reads as a dictionary.',
+    'Autosave keeps your project in this browser, on this device: the dictionary, your decisions and unfinished entries. Anyone using this account on this device can read it. Private windows discard it when closed. Pasted text is kept only when it reads as a dictionary. The counts of results you imported are kept too.',
   'stored.removes':
     'Deleting removes every stored copy, including those of other tabs. The project on screen stays until you close or reload the page.',
   'stored.stays':

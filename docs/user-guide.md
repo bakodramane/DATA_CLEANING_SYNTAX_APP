@@ -260,6 +260,20 @@ not applicable and missing information, or why a check was not completed. Read t
 screen when a check failed. The app has not run the script and never sees your data. The file holds
 exact counts, including small ones: treat it as confidential.
 
+### Import the Results
+
+On the Export step, **Import results** reads the file the results script wrote. Only counts are read.
+A file that does not fit is refused with the reason and nothing changes: another project, other
+checks (download the script again and rerun it), a check that is missing, repeated or unknown,
+counts that do not add up, a newer format, or another kind of file. A file made while the interface
+was in the other language is accepted and this is said. The table lists each check with its status
+and counts; "nothing flagged", "not assessed", "failed" and "not run" are different results. Counts
+are unweighted and exact: treat them as confidential.
+
+The results are saved in the project file and in autosave. If you then change the checks, they are
+kept and marked out of date; undoing the change makes them current again. Importing a second file
+asks before replacing the first.
+
 ### 13. Understand Blocked Rules
 
 Blocked rules are shown when a rule is not suitable for a variable. For example,
