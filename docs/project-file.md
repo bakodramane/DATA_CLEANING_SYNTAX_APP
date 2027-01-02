@@ -1,8 +1,9 @@
 # Project file
 
 A project file holds the analyst's work, so that it can be opened again later. It is separate from
-the Cleaning Plan, which is generated from it. The app cannot save or open one from its screens yet;
-this page describes the format and the code that reads it (`src/app/state/project/`).
+the Cleaning Plan, which is generated from it. Save and open one with **Save project** and **Open
+project**, on every step ([user guide](user-guide.md#17-save-and-reopen-a-project)). This page
+describes the format and the code that reads it (`src/app/state/project/`).
 
 ## What it holds
 
@@ -30,8 +31,8 @@ dictionary.
 
 The review history lists imports, corrections, manual additions, edits and removals, rule
 decisions, preset changes, openings and savings: time, revision, a code and its parameters. It has
-no user or device name. It keeps the last 500 entries and counts the ones dropped. The app does not
-record entries yet.
+no user or device name. It keeps the last 500 entries and counts the ones dropped. A run of the same
+event on the same item, and a run of preset changes, keeps only the last entry.
 
 ## Revision
 
@@ -57,7 +58,8 @@ notice.
 
 ## Opening
 
-A file is treated as untrusted. It is refused, with the reason in English or French, when it is
+A file is read and checked whole before anything on screen changes; a refused file changes
+nothing. The app asks before replacing unsaved work. A file is treated as untrusted. It is refused, with the reason in English or French, when it is
 larger than 20 MB, is not UTF-8 JSON, is nested more than 32 deep, uses `__proto__`, `constructor`
 or `prototype` as a key (except as a
 dictionary column name in a plan), holds a non-finite number or an impossible date, repeats a variable ID, has

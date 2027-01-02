@@ -1,6 +1,10 @@
 // What the analyst did that matters, for review later. Codes and parameters
 // only: no user name, device or free description.
-import { translate, type LanguageCode } from '../../../i18n'
+import {
+  translate,
+  translateWithFallback,
+  type LanguageCode,
+} from '../../../i18n'
 import type { MessageParams } from './messages'
 
 export const HISTORY_LIMIT = 500
@@ -51,17 +55,67 @@ export function appendHistory(
   }
 }
 
+type NewEntry = HistoryEntry & { code: (typeof HISTORY_CODES)[number] }
+
+/** As appendHistory, but a run of the same event keeps only its last entry. */
+export function recordHistory(
+  history: ReviewHistory,
+  entry: NewEntry,
+): ReviewHistory {
+  const last = history.entries.at(-1)
+  // One move between presets is the same event, whichever presets it passed.
+  const same =
+    last?.code === entry.code &&
+    (entry.code === 'preset_changed' ||
+      JSON.stringify(last.params) === JSON.stringify(entry.params))
+
+  return appendHistory(
+    same ? { ...history, entries: history.entries.slice(0, -1) } : history,
+    entry,
+  )
+}
+
+// Stored values are codes; these are shown as words.
+function displayParams(language: LanguageCode, params?: MessageParams) {
+  if (!params) {
+    return params
+  }
+
+  const { preset, source } = params
+
+  return {
+    ...params,
+    ...(preset === undefined
+      ? {}
+      : {
+          preset: translateWithFallback(
+            language,
+            `preset.${preset}.name`,
+            String(preset),
+          ),
+        }),
+    ...(source === 'demo' || source === 'pasted'
+      ? { source: translate(language, `history.source.${source}`) }
+      : {}),
+  }
+}
+
 export function translateHistory(
   language: LanguageCode,
   history: ReviewHistory,
 ): string[] {
+  const time = new Intl.DateTimeFormat(language, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
+
   return [
     ...(history.dropped > 0
       ? [translate(language, 'history.dropped', { count: history.dropped })]
       : []),
     ...history.entries.map(
       ({ at, revision, code, params }) =>
-        `${at} (${translate(language, 'history.revision', { revision })}) ${translate(language, `history.${code}`, params)}`,
+        `${time.format(new Date(at))} (${translate(language, 'history.revision', { revision })}) ${translate(language, `history.${code}`, displayParams(language, params))}`,
     ),
   ]
 }

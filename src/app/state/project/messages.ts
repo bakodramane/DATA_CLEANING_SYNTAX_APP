@@ -40,6 +40,30 @@ export const NOTICE_CODES = [
   'plan_step_added',
 ] as const
 
+export type NoticeGroup = 'notRestored' | 'versions' | 'check'
+
+export const NOTICE_GROUPS: Record<(typeof NOTICE_CODES)[number], NoticeGroup> =
+  {
+    app_build_differs: 'versions',
+    rule_library_differs: 'versions',
+    unknown_rule_decision: 'check',
+    converted_from_plan: 'check',
+    plan_preset_unknown: 'notRestored',
+    plan_targets_unknown: 'notRestored',
+    plan_language_unknown: 'notRestored',
+    plan_details_unknown: 'notRestored',
+    plan_decision_origin_unknown: 'check',
+    plan_import_warnings_unknown: 'notRestored',
+    plan_imported_values_unknown: 'notRestored',
+    plan_removed_variables_unknown: 'notRestored',
+    plan_history_unknown: 'notRestored',
+    plan_assumptions_differ: 'notRestored',
+    plan_decision_inferred: 'check',
+    plan_step_not_restored: 'notRestored',
+    plan_step_differs: 'check',
+    plan_step_added: 'check',
+  }
+
 export type MessageParams = Record<string, string | number>
 
 export interface Refusal {
@@ -63,5 +87,11 @@ export function translateNotice(
   language: LanguageCode,
   { code, params }: Notice,
 ): string {
-  return translate(language, `project.notice.${code}`, params)
+  // A plan from 0.9.0 names no build.
+  const key =
+    code === 'app_build_differs' && params?.saved === '?'
+      ? 'app_build_unknown'
+      : code
+
+  return translate(language, `project.notice.${key}`, params)
 }

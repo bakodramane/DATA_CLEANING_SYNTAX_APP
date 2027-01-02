@@ -254,14 +254,14 @@ test('an import that would lose work asks first, and a failed one keeps it', asy
   await expect(row(page, 'extra')).toBeVisible()
   await expect(demo).toBeFocused()
 
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('.step-panel input[type="file"]').setInputFiles({
     name: 'wrong.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from('a,b\n1,2\n'),
   })
   await expect(page.getByText('nothing was replaced')).toBeVisible()
   await expect(dialog(page)).toHaveCount(0)
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('.step-panel input[type="file"]').setInputFiles({
     name: 'broken.xlsx',
     mimeType:
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -386,7 +386,7 @@ test('a decision made while a file is read is not lost', async ({ page }) => {
   })
   await loadDemo(page)
   await step(page, /Metadata/)
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('.step-panel input[type="file"]').setInputFiles({
     name: 'other.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from(

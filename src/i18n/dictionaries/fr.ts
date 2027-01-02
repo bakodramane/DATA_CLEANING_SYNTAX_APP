@@ -757,6 +757,8 @@ export const fr: TranslationDictionary = {
   'project.refusal.unreadable': 'Le fichier n’a pas pu être lu.',
   'project.notice.app_build_differs':
     'Le fichier a été enregistré par la version {saved} de l’application. Ceci est la version {current} : le plan et les scripts peuvent différer.',
+  'project.notice.app_build_unknown':
+    'Le fichier n’indique pas quelle version de l’application l’a enregistré. Ceci est la version {current} : le plan et les scripts peuvent différer.',
   'project.notice.rule_library_differs':
     'Le fichier a été enregistré avec la bibliothèque de règles {saved}. Cette application a la bibliothèque {current} : vérifiez les règles sélectionnées.',
   'project.notice.unknown_rule_decision':
@@ -791,6 +793,42 @@ export const fr: TranslationDictionary = {
     'L’étape {stepId} a été restaurée, mais ses paramètres diffèrent de ceux du plan.',
   'project.notice.plan_step_added':
     'L’étape {stepId} figure dans le nouveau plan et non dans le plan ouvert.',
+  'projectFile.title': 'Projet',
+  'projectFile.save': 'Enregistrer le projet',
+  'projectFile.saveFile': 'Enregistrer le fichier de projet',
+  'projectFile.open': 'Ouvrir un projet',
+  'projectFile.new': 'Nouveau projet',
+  'projectFile.file': 'Fichier de projet',
+  'projectFile.outputs': 'Résultats',
+  'projectFile.help':
+    'Le fichier de projet (.cleaning-project.json) permet de reprendre votre travail. Le plan de nettoyage JSON est un résultat ; il peut aussi être ouvert, mais contient moins d’informations.',
+  'projectFile.revision': 'Révision {revision}',
+  'projectFile.unsaved': 'Modifications non enregistrées',
+  'projectFile.untouched': 'Rien à enregistrer pour le moment',
+  'projectFile.noChanges': 'Aucune modification non enregistrée',
+  'projectFile.savedRevision': 'Révision enregistrée : {revision}',
+  'projectFile.reading': 'Lecture du fichier…',
+  'projectFile.prepared': 'Fichier préparé : {filename}.',
+  'projectFile.checkSaved':
+    'Vérifiez que votre navigateur l’a bien enregistré avant de continuer.',
+  'projectFile.history': 'Historique de révision ({count})',
+  'projectFile.refused.open':
+    'Le fichier n’a pas été ouvert. Votre travail en cours est inchangé.',
+  'projectFile.refused.save': 'Le fichier de projet n’a pas été préparé.',
+  'projectFile.dismissRefusal': 'Fermer ce message',
+  'projectFile.notices': 'À propos du fichier ouvert',
+  'projectFile.group.notRestored': 'N’a pas pu être restauré',
+  'projectFile.group.versions': 'Version différente',
+  'projectFile.group.check': 'À vérifier',
+  'projectFile.dismissNotices': 'Masquer ces remarques',
+  'projectFile.replaceTitle': 'Remplacer le projet en cours ?',
+  'projectFile.replaceHelp':
+    'Le projet en cours comporte des modifications non enregistrées. Si vous continuez, il est remplacé et ces modifications sont perdues.',
+  'projectFile.saveFirst': 'Enregistrer d’abord le projet en cours',
+  'projectFile.replaceConfirm': 'Remplacer et perdre ce travail',
+  'projectFile.replaceSaved': 'Remplacer le projet en cours',
+  'history.source.demo': 'dictionnaire de démonstration',
+  'history.source.pasted': 'texte CSV collé',
   'history.dropped': '{count} entrées plus anciennes ont été supprimées.',
   'history.revision': 'révision {revision}',
   'history.metadata_imported':

@@ -100,7 +100,7 @@ for (const language of ['en', 'fr'] as LanguageCode[]) {
       await step('metadata')
       const path = info.outputPath(name)
       writeFileSync(path, buffer)
-      await page.locator('input[type="file"]').setInputFiles(path)
+      await page.locator('.step-panel input[type="file"]').setInputFiles(path)
       await heading('variables.title')
       await shown(variable)
     }
@@ -178,6 +178,28 @@ for (const language of ['en', 'fr'] as LanguageCode[]) {
       ])
       expect(readFileSync((await file.path())!, 'utf8')).toContain(build)
     }
+
+    // Saving, reopening, a converted plan and a refused file.
+    const openText = async (name: string, text: string) => {
+      const path = info.outputPath(name)
+      writeFileSync(path, text)
+      const chooser = page.waitForEvent('filechooser')
+      await button('projectFile.open').click()
+      await (await chooser).setFiles(path)
+    }
+    const [project] = await Promise.all([
+      page.waitForEvent('download'),
+      button('projectFile.save').click(),
+    ])
+    await openText('saved.json', readFileSync((await project.path())!, 'utf8'))
+    await heading('variables.title')
+    await openText(
+      'plan.json',
+      readFileSync('tests/fixtures/cleaning-plan-v0.9.0.json', 'utf8'),
+    )
+    await expect(page.locator('.open-notices')).toBeVisible()
+    await openText('broken.json', '{')
+    await expect(page.getByRole('alert')).toBeVisible()
 
     const origin = new URL(baseURL!).origin
     const foreign = seen.requests.filter(

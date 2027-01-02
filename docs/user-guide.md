@@ -229,7 +229,8 @@ decision. **Return to preset default** removes your decision.
   the app states how many and asks first. A file that cannot be read, or gives
   no variables, replaces nothing.
 
-Decisions are not yet saved: refreshing or closing the page still loses them.
+Work is not saved in the browser: refreshing or closing the page loses it unless you
+have [saved the project](#17-save-and-reopen-a-project).
 
 ### 13. Understand Blocked Rules
 
@@ -325,16 +326,40 @@ The scripts, the summary report and the Cleaning Plan JSON
 (`metadata.appBuild`) name the app build that produced them. The same text is at
 the foot of every step. Quote it when you report a problem.
 
-### 17. Save The Cleaning Plan JSON
+### 17. Save And Reopen A Project
 
-Save the Cleaning Plan JSON with the generated scripts. It records the selected
-rules, assumptions, warnings, citations, and renderer capability information
-used to produce the syntax.
+Two kinds of file leave the app:
 
-### 18. Reuse The Cleaning Plan
+- The **project file** (`<survey name>.cleaning-project.json`) holds your work, so
+  that you can continue it later or on another computer.
+- The **outputs** (Cleaning Plan JSON, scripts, summary report) are made from that
+  work. Keep the Cleaning Plan with the scripts it produced.
 
-The current release exports the Cleaning Plan JSON for review and archival use.
-Future releases may add richer import or comparison workflows for saved plans.
+**Save project**, **Open project** and **New project** are at the top of every
+step. Saving downloads the project file; the app says "File prepared" because it
+cannot tell whether the browser kept it, so check your downloads. The line beside
+the buttons shows the revision, the saved revision and whether there are unsaved
+changes. The project file holds the dictionary as imported: treat it as you treat
+the dictionary. See [Project file](project-file.md).
+
+Before unsaved work is replaced, by opening a file or starting a new project, the
+app asks, and offers to save it first. Text pasted in the CSV box but not yet
+imported, and a manual variable not yet added, are not part of the project and
+are not saved.
+
+The **Review history** lists imports, corrections, manual variables, rule
+decisions, preset changes, openings and savings, with the time and revision. It
+is saved in the project file and names no person.
+
+### 18. Open A Cleaning Plan
+
+**Open project** also takes a Cleaning Plan JSON, from version 0.9.0 on. It makes
+a new project from what the plan records, and lists what could not be restored
+and what to check. A plan holds less than a project file: see
+[Opening a Cleaning Plan](project-file.md#opening-a-cleaning-plan).
+
+A file that cannot be read is refused with the reason, and the current work stays
+as it was.
 
 ## Plain-Language Terms
 
@@ -365,7 +390,8 @@ demo dictionary, pasted/uploaded dictionaries, rule review, Cleaning Plan
 generation, syntax preview, and downloads all work locally.
 
 An open tab reloads by itself when a new version takes over, and work is not
-saved in the browser, so download your files before leaving a session. See
+saved in the browser, so save the project and download your files before leaving
+a session. See
 [Offline Mode](offline-mode.md#updates).
 
 Generated syntax must be reviewed before production use.

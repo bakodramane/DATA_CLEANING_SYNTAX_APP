@@ -100,7 +100,7 @@ test('wizard guidance and empty states appear in English and French', async ({
   ).toBeVisible()
 
   await page.getByLabel('Interface language').selectOption('fr')
-  await page.getByRole('button', { name: 'Projet' }).click()
+  await page.locator('.stepper').getByRole('button', { name: 'Projet' }).click()
   await expect(
     page.getByText('Le nom du projet apparait dans les scripts generes'),
   ).toBeVisible()
@@ -315,7 +315,9 @@ test('CSV paste and Excel upload workflows still import variables', async ({
   await openMetadataStep(page)
   const workbookPath = testInfo.outputPath('manual-smoke-dictionary.xlsx')
   writeFileSync(workbookPath, createMinimalXlsx())
-  await page.locator('input[type="file"]').setInputFiles(workbookPath)
+  await page
+    .locator('.step-panel input[type="file"]')
+    .setInputFiles(workbookPath)
   await expect(
     page.getByRole('heading', { name: 'Variable review' }),
   ).toBeVisible()
@@ -332,7 +334,9 @@ test('DDI XML upload workflow reaches syntax preview', async ({ page }) => {
     'ddi-household-codebook.xml',
   )
 
-  await page.locator('input[type="file"]').setInputFiles(fixturePath)
+  await page
+    .locator('.step-panel input[type="file"]')
+    .setInputFiles(fixturePath)
   await expect(
     page.getByRole('heading', { name: 'Variable review' }),
   ).toBeVisible()
@@ -374,7 +378,7 @@ test('statistical package uploads show privacy warning and safe fallback', async
 
   const dtaPath = testInfo.outputPath('unsupported.dta')
   writeFileSync(dtaPath, Buffer.from([1, 2, 3, 4]))
-  await page.locator('input[type="file"]').setInputFiles(dtaPath)
+  await page.locator('.step-panel input[type="file"]').setInputFiles(dtaPath)
   await expect(
     page.getByText(
       'Direct metadata extraction from this file was not possible.',
@@ -386,7 +390,7 @@ test('statistical package uploads show privacy warning and safe fallback', async
 
   const savPath = testInfo.outputPath('unsupported.sav')
   writeFileSync(savPath, Buffer.from([5, 6, 7, 8]))
-  await page.locator('input[type="file"]').setInputFiles(savPath)
+  await page.locator('.step-panel input[type="file"]').setInputFiles(savPath)
   await expect(
     page.getByText(
       'Direct metadata extraction from this file was not possible.',

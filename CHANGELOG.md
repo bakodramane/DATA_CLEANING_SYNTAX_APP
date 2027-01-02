@@ -18,7 +18,11 @@ cases are listed in `docs/semantics.md`.
 
 - A project file format with published JSON Schemas, checked as untrusted input,
   and conversion of exported plans, v0.9.0 included, listing what cannot be
-  recovered (`docs/project-file.md`). There are no screens for it yet.
+  recovered (`docs/project-file.md`).
+- **Save project**, **Open project** and **New project** on every step, with the
+  revision and unsaved changes shown, a question before unsaved work is
+  replaced, notes on what an opened file could not restore, and a review history.
+  Import warnings are kept with the project.
 - The plan records the project revision and a content fingerprint
   (`metadata.projectRevision`, `metadata.contentFingerprint`, added fields),
   shown in script headers.
@@ -53,7 +57,7 @@ cases are listed in `docs/semantics.md`.
 ### Changed
 
 - README, roadmap and guides state what has been run, what has not, and that
-  work is not saved.
+  work is not saved in the browser.
 - An open tab reloading when a new version takes over, which loses unsaved work,
   is now documented. The behaviour is unchanged.
 

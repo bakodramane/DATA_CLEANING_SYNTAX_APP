@@ -61,24 +61,44 @@ import type {
   ManualVariableFormValues,
   ManualVariableSaveResult,
 } from './state/manualEntry'
+import { derivePlan, createProjectId } from './state/project/content'
+import type { Notice, Refusal } from './state/project/messages'
+import { openProject, type OpenResult } from './state/project/projectFile'
+import { MAX_FILE_BYTES } from './state/project/input'
 import {
-  contentFingerprint,
-  createProjectId,
-  trackRevision,
-} from './state/project/content'
+  OpenNotices,
+  ProjectBar,
+  RefusalMessage,
+  ReplaceProjectDialog,
+} from './components/ProjectFiles'
+import {
+  useProjectSession,
+  type SaveOutcome,
+  type SessionEvent,
+} from './useProjectSession'
 import type {
   DecisionState,
   ImportState,
   ProjectMetadata,
+  RuleDecision,
   WorkflowStepId,
 } from './state/workflowTypes'
 import type { SurveyVariable } from '../core'
+import type { DictionaryImportWarning } from '../importers'
 
 type IncomingImport = Partial<Pick<ImportState, 'csvText'>> &
-  Required<Pick<ImportState, 'result'>>
+  Required<Pick<ImportState, 'result'>> & {
+    /** A file name, or 'demo' or 'pasted'. */
+    source: string
+  }
+
+type Opened = Extract<OpenResult, { ok: true }>
+
+/** What waits for the analyst to agree to lose unsaved work. */
+type Replacement = { kind: 'new' } | { kind: 'open'; opened: Opened }
 
 function App() {
-  const { language, t } = useI18n()
+  const { language, setLanguage, t } = useI18n()
   const [activeStep, setActiveStep] = useState<WorkflowStepId>('project')
   const [project, setProject] = useState<ProjectMetadata>(
     createInitialProjectMetadata,
@@ -87,31 +107,8 @@ function App() {
   const [decisions, setDecisions] = useState(createDecisionState)
   const variables = useMemo(() => plainVariables(decisions), [decisions])
   const [importError, setImportError] = useState('')
-  // Fixed for as long as the project lasts; the revision follows the content.
-  const [origin] = useState(() => ({
-    projectId: createProjectId(),
-    createdAt: new Date().toISOString(),
-  }))
-  const fingerprint = useMemo(
-    () => contentFingerprint({ language, project, decisions }),
-    [decisions, language, project],
-  )
-  const [lastMark, setLastMark] = useState(() => ({
-    revision: 1,
-    contentFingerprint: fingerprint,
-  }))
-  const mark = trackRevision(lastMark, fingerprint)
-  if (mark !== lastMark) {
-    setLastMark(mark)
-  }
-  const identity = useMemo(
-    () => ({
-      ...origin,
-      revision: mark.revision,
-      contentFingerprint: mark.contentFingerprint,
-    }),
-    [mark.contentFingerprint, mark.revision, origin],
-  )
+  const session = useProjectSession({ language, project, decisions })
+  const { identity, importWarnings } = session
   const context = useMemo(() => buildRuleEngineContext(project), [project])
   const selection = useMemo(
     () => deriveRuleSelection({ ...decisions, context }),
@@ -208,6 +205,18 @@ function App() {
       heading.focus()
     }
   }, [headingRequest])
+  const [busy, setBusy] = useState(false)
+  const [refusal, setRefusal] = useState<{
+    action: 'open' | 'save'
+    reasons: Refusal[]
+  }>()
+  const [openNotices, setOpenNotices] = useState<Notice[]>([])
+  const [replacement, setReplacement] = useState<Replacement>()
+  const [saveOutcome, setSaveOutcome] = useState<SaveOutcome>()
+  // Rises when the project is replaced, so that no step keeps old form state.
+  const [projectNumber, setProjectNumber] = useState(0)
+  const generation = useRef(0)
+  const opening = useRef(0)
   const completedSteps = completedWorkflowSteps(
     variables,
     cleaningPlan,
@@ -223,6 +232,14 @@ function App() {
       csvText: state.csvText ?? current.csvText,
       result: state.result,
     }))
+    session.setImportWarnings(state.result.warnings)
+    session.record(
+      { decisions: importVariables(latestDecisions.current, imported) },
+      {
+        code: 'metadata_imported',
+        params: { source: state.source, count: imported.length },
+      },
+    )
     setDecisions((current) => importVariables(current, imported))
     setNotice(undefined)
     setIncoming(undefined)
@@ -256,6 +273,7 @@ function App() {
   const importPastedCsv = () => {
     try {
       offerImport({
+        source: 'pasted',
         csvText: importState.csvText,
         result: importCsvDictionaryText(importState.csvText),
       })
@@ -265,10 +283,16 @@ function App() {
   }
 
   const loadDemo = () => {
-    offerImport({ csvText: '', result: importDemoDictionary() })
+    offerImport({
+      source: 'demo',
+      csvText: '',
+      result: importDemoDictionary(),
+    })
   }
 
   const importFile = async (file: File) => {
+    const started = generation.current
+
     try {
       const fileName = file.name.toLowerCase()
       const result = fileName.endsWith('.xlsx')
@@ -281,14 +305,18 @@ function App() {
               ? importSpssSavMetadataBytes(await file.arrayBuffer(), file.name)
               : importCsvDictionaryText(await file.text(), file.name)
 
-      offerImport({ result })
+      // The project it was meant for may have been replaced meanwhile.
+      if (generation.current === started) {
+        offerImport({ source: file.name, result })
+      }
     } catch (error) {
       setKeptWork(undefined)
       setImportError(readErrorMessage(error))
     }
   }
 
-  const changeVariables = (next: DecisionState) => {
+  const changeVariables = (next: DecisionState, event: SessionEvent) => {
+    session.record({ decisions: next }, event)
     setNotice(editNotice({ ...decisions, context }, { ...next, context }))
     setDecisions(next)
     setImportError('')
@@ -299,7 +327,10 @@ function App() {
     variableName: string,
     patch: Partial<Pick<SurveyVariable, 'type' | 'role'>>,
   ) => {
-    changeVariables(correctVariableInState(decisions, variableName, patch))
+    changeVariables(correctVariableInState(decisions, variableName, patch), {
+      code: 'variable_corrected',
+      params: { variable: variableName },
+    })
   }
 
   const saveManualVariableInWorkflow = (
@@ -313,20 +344,66 @@ function App() {
     )
 
     if (result.messages.length === 0) {
-      changeVariables(state)
+      changeVariables(state, {
+        code: editingName ? 'variable_edited' : 'variable_added',
+        params: { variable: formValues.name.trim() },
+      })
     }
 
     return result
   }
 
   const removeManualVariableFromWorkflow = (variableName: string) => {
-    changeVariables(removeVariableFromState(decisions, variableName))
+    changeVariables(removeVariableFromState(decisions, variableName), {
+      code: 'variable_removed',
+      params: { variable: variableName },
+    })
   }
 
-  const applyPreset = (methodologyPreset: MethodologyPresetId) => {
-    setProject({ ...project, methodologyPreset })
+  const applyPreset = (
+    methodologyPreset: MethodologyPresetId,
+    discard = false,
+  ) => {
+    const nextProject = { ...project, methodologyPreset }
+    const nextDecisions = discard ? discardDecisions(decisions) : decisions
+
+    session.record(
+      { project: nextProject, decisions: nextDecisions },
+      ...(discard && countDecisions(decisions) > 0
+        ? [
+            {
+              code: 'decisions_discarded' as const,
+              params: { count: countDecisions(decisions) },
+            },
+          ]
+        : []),
+      { code: 'preset_changed', params: { preset: methodologyPreset } },
+    )
+    setProject(nextProject)
+    setDecisions(nextDecisions)
     setNotice(undefined)
     setPreviewPreset(undefined)
+  }
+
+  const decide = (
+    variableId: string,
+    ruleId: string,
+    decision: RuleDecision | undefined,
+  ) => {
+    const next = setRuleDecision(decisions, variableId, ruleId, decision)
+    const variable = decisions.variables.find(({ id }) => id === variableId)
+
+    if (variable) {
+      session.record(
+        { decisions: next },
+        {
+          code: decision ? `rule_${decision}` : 'rule_decision_cleared',
+          params: { ruleId, variable: variable.variable.name },
+        },
+      )
+    }
+
+    setDecisions(next)
   }
 
   const selectMethodologyPreset = (methodologyPreset: MethodologyPresetId) => {
@@ -334,6 +411,114 @@ function App() {
       applyPreset(methodologyPreset)
     } else {
       setPreviewPreset(methodologyPreset)
+    }
+  }
+
+  const saveCurrent = () => {
+    const outcome = session.save()
+
+    setSaveOutcome(outcome)
+    setRefusal(
+      outcome.ok ? undefined : { action: 'save', reasons: outcome.reasons },
+    )
+  }
+
+  const clearWorkflow = () => {
+    generation.current += 1
+    setProjectNumber(generation.current)
+    setNotice(undefined)
+    setKeptWork(undefined)
+    setImportError('')
+    setIncoming(undefined)
+    setPreviewPreset(undefined)
+    setReplacement(undefined)
+    setRefusal(undefined)
+    setSaveOutcome(undefined)
+    setImportState(({ csvText }) => ({ csvText }))
+    setHeadingRequest((count) => count + 1)
+  }
+
+  const replaceProject = (next: Replacement) => {
+    clearWorkflow()
+
+    if (next.kind === 'new') {
+      const content = {
+        language: session.current().language,
+        project: createInitialProjectMetadata(),
+        decisions: createDecisionState(),
+      }
+
+      session.reset(content)
+      setProject(content.project)
+      setDecisions(content.decisions)
+      setOpenNotices([])
+      setActiveStep('project')
+      return
+    }
+
+    const { project: opened, source, notices } = next.opened
+
+    session.load(opened, source)
+    setProject(opened.project)
+    setDecisions(opened.decisions)
+    setLanguage(opened.language)
+    setOpenNotices(notices)
+    setActiveStep(
+      opened.decisions.variables.length > 0 ? 'variables' : 'project',
+    )
+  }
+
+  const offerReplacement = (next: Replacement) => {
+    setSaveOutcome(undefined)
+
+    if (session.currentlyAtRisk()) {
+      setReplacement(next)
+    } else {
+      replaceProject(next)
+    }
+  }
+
+  // The file is read and checked whole before anything else is touched.
+  const openFile = async (file: File) => {
+    const number = ++opening.current
+    let result: OpenResult
+
+    setBusy(true)
+
+    try {
+      // Let the message be painted before a large file holds the page.
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      // One byte over the limit is enough to be refused for size.
+      const bytes = await file.slice(0, MAX_FILE_BYTES + 1).arrayBuffer()
+      result = openProject(new Uint8Array(bytes), {
+        build: BUILD_ID,
+        language: session.current().language,
+        newProjectId: createProjectId(),
+      })
+
+      if (result.ok) {
+        // A file that cannot be turned into a plan is not opened either.
+        const { plan } = derivePlan(result.project, {
+          ...result.project,
+          contentFingerprint: '',
+        })
+        validatePlanForPreview(plan)
+      }
+    } catch {
+      result = { ok: false, reasons: [{ code: 'unreadable' }] }
+    }
+
+    if (number !== opening.current) {
+      return
+    }
+
+    setBusy(false)
+
+    if (result.ok) {
+      setRefusal(undefined)
+      offerReplacement({ kind: 'open', opened: result })
+    } else {
+      setRefusal({ action: 'open', reasons: result.reasons })
     }
   }
 
@@ -356,26 +541,19 @@ function App() {
     loadDemo,
     importError,
     keptWork,
+    saveProject: saveCurrent,
     notInEffect: selection.overridesNotInEffect,
     removedDecisions: decisions.removed,
     clearDecision: (variableId, ruleId) =>
-      setDecisions((current) =>
-        setRuleDecision(current, variableId, ruleId, undefined),
-      ),
+      decide(variableId, ruleId, undefined),
+    importWarnings,
     variables,
     correctVariable,
     saveManualVariable: saveManualVariableInWorkflow,
     removeManualVariable: removeManualVariableFromWorkflow,
     ruleReviews: selection.items,
     decideRule: (variableId, ruleId, selected) =>
-      setDecisions((current) =>
-        setRuleDecision(
-          current,
-          variableId,
-          ruleId,
-          selected ? 'selected' : 'deselected',
-        ),
-      ),
+      decide(variableId, ruleId, selected ? 'selected' : 'deselected'),
     selectMethodologyPreset,
     cleaningPlan,
     validation,
@@ -390,8 +568,34 @@ function App() {
       completedSteps={completedSteps}
       steps={workflowSteps}
       onSelectStep={setActiveStep}
+      projectArea={
+        <>
+          <ProjectBar
+            revision={identity.revision}
+            savedRevision={session.savedRevision}
+            atRisk={session.atRisk}
+            busy={busy}
+            prepared={saveOutcome?.ok ? saveOutcome.filename : undefined}
+            history={session.history}
+            onSave={saveCurrent}
+            onOpen={openFile}
+            onNew={() => offerReplacement({ kind: 'new' })}
+          />
+          {refusal ? (
+            <RefusalMessage
+              action={refusal.action}
+              reasons={refusal.reasons}
+              onDismiss={() => setRefusal(undefined)}
+            />
+          ) : null}
+          <OpenNotices
+            notices={openNotices}
+            onDismiss={() => setOpenNotices([])}
+          />
+        </>
+      }
     >
-      <StepContent step={activeStep} args={stepArgs} />
+      <StepContent key={projectNumber} step={activeStep} args={stepArgs} />
       <ChangeNotice
         notice={
           activeStep === 'metadata' || activeStep === 'variables'
@@ -406,10 +610,7 @@ function App() {
           comparison={preview}
           decisionCount={countDecisions(decisions)}
           onApply={() => applyPreset(previewPreset)}
-          onDiscard={() => {
-            setDecisions(discardDecisions)
-            applyPreset(previewPreset)
-          }}
+          onDiscard={() => applyPreset(previewPreset, true)}
           onCancel={() => setPreviewPreset(undefined)}
         />
       ) : null}
@@ -421,6 +622,14 @@ function App() {
             setHeadingRequest((count) => count + 1)
           }}
           onCancel={() => setIncoming(undefined)}
+        />
+      ) : null}
+      {replacement ? (
+        <ReplaceProjectDialog
+          outcome={saveOutcome}
+          onSave={saveCurrent}
+          onReplace={() => replaceProject(replacement)}
+          onCancel={() => setReplacement(undefined)}
         />
       ) : null}
       <div className="step-navigation">
@@ -454,7 +663,9 @@ interface RenderStepArgs {
   importFile: (file: File) => Promise<void>
   loadDemo: () => void
   importError: string
+  importWarnings: DictionaryImportWarning[]
   keptWork?: string[]
+  saveProject: () => void
   notInEffect: ReturnType<typeof deriveRuleSelection>['overridesNotInEffect']
   removedDecisions: DecisionState['removed']
   clearDecision: (variableId: string, ruleId: string) => void
@@ -498,6 +709,7 @@ function StepContent({
           <MetadataInputStep
             csvText={args.importState.csvText}
             importResult={args.importState.result}
+            importWarnings={args.importWarnings}
             variables={args.variables}
             onCsvTextChange={(csvText) =>
               args.setImportState((current) => ({ ...current, csvText }))
@@ -562,6 +774,7 @@ function StepContent({
           validation={args.validation}
           targetLanguages={args.project.targetLanguages}
           renderedScripts={args.renderedScripts}
+          onSaveProject={args.saveProject}
         />
       )
     default:

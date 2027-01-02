@@ -835,3 +835,36 @@ th {
   text-align: right;
   opacity: 0.75;
 }
+
+.project-bar,
+.review-history ol,
+.open-notices-body {
+  overflow-wrap: anywhere;
+}
+
+.project-bar {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+
+.project-bar .action-row {
+  align-items: center;
+}
+
+.review-history ol {
+  max-height: 35vh;
+  overflow: auto;
+}
+
+/* Tall enough for a converted plan's notes; the rule shows that there is more. */
+.open-notices-body {
+  max-height: 60vh;
+  overflow: auto;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.review-history summary {
+  cursor: pointer;
+}

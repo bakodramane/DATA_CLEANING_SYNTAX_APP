@@ -68,9 +68,9 @@ The app checks for a new version when it is opened. When it finds one, it
 downloads it whole and then replaces the old one, so a page never mixes the two.
 
 **An open tab reloads by itself when a new version takes over, and work that has
-not been downloaded is lost.** This includes a tab left open while the app is
-opened in another tab. The app does not yet save work in the browser. Download
-the scripts, summary and Cleaning Plan before leaving a session.
+not been saved or downloaded is lost.** This includes a tab left open while the
+app is opened in another tab. The app does not yet save work in the browser. Save
+the project file and download your outputs before leaving a session.
 
 Occasionally the new version takes over without a reload; the tab then shows the
 old version until it is next loaded. The build identifier at the foot of the page

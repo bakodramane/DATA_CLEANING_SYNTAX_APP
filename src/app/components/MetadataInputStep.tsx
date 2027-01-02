@@ -1,4 +1,7 @@
-import type { DictionaryImportResult } from '../../importers'
+import type {
+  DictionaryImportResult,
+  DictionaryImportWarning,
+} from '../../importers'
 import type { SurveyVariable } from '../../core'
 import { useI18n } from '../../i18n/useI18n'
 import type {
@@ -12,6 +15,8 @@ import { WarningList } from './WarningList'
 interface MetadataInputStepProps {
   csvText: string
   importResult?: DictionaryImportResult
+  /** Kept with the project, so they are shown after reopening too. */
+  importWarnings: DictionaryImportWarning[]
   variables: SurveyVariable[]
   onCsvTextChange: (value: string) => void
   onImportCsv: () => void
@@ -27,6 +32,7 @@ interface MetadataInputStepProps {
 export function MetadataInputStep({
   csvText,
   importResult,
+  importWarnings,
   variables,
   onCsvTextChange,
   onImportCsv,
@@ -44,8 +50,7 @@ export function MetadataInputStep({
     }
   }
 
-  const warningMessages =
-    importResult?.warnings.map((warning) => warning.message) ?? []
+  const warningMessages = importWarnings.map((warning) => warning.message)
 
   return (
     <div className="step-content">

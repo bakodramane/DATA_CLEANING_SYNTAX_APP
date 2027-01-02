@@ -133,8 +133,9 @@ the page connecting to any other origin. See [Offline Mode](docs/offline-mode.md
 including what such a policy cannot do.
 
 **Work is not saved in the browser.** Closing or refreshing the page loses it,
-and an open tab reloads by itself when a new version takes over. Download your
-files before leaving. An exported Cleaning Plan cannot yet be reopened.
+and an open tab reloads by itself when a new version takes over. Use **Save
+project** and download your files before leaving. A saved project file, or an
+exported Cleaning Plan, can be opened again.
 
 Every step and every export shows a build identifier: version, short commit and
 commit date, for example `0.9.0 (abc1234, 2027-01-02)`. Quote it when you report
@@ -231,7 +232,7 @@ the latest public-demo validation result.
 - Generated syntax must be reviewed before production use.
 - The app generates syntax; it does not execute scripts or clean datasets.
 - SPSS and Stata output has not been run in SPSS or Stata.
-- Work is not saved, and exported plans cannot be reopened.
+- Work is not saved in the browser; it is kept only in the files you save.
 - Imputation syntax is an example to adapt, and is never counted as a check.
 - DDI XML import supports common DDI Codebook structures only. Users must
   review detected variable types, roles, value labels, missing codes, valid

@@ -11,6 +11,8 @@ interface LayoutProps {
   completedSteps: WorkflowStepId[]
   steps: WorkflowStep[]
   onSelectStep: (step: WorkflowStepId) => void
+  /** Saving and opening, on every step. */
+  projectArea: ReactNode
   children: ReactNode
 }
 
@@ -19,6 +21,7 @@ export function Layout({
   completedSteps,
   steps,
   onSelectStep,
+  projectArea,
   children,
 }: LayoutProps) {
   const { t } = useI18n()
@@ -49,6 +52,8 @@ export function Layout({
       />
 
       <OfflineStatusIndicator />
+
+      {projectArea}
 
       <section className="step-panel">{children}</section>
 

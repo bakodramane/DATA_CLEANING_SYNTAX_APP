@@ -14,6 +14,7 @@ interface ExportStepProps {
   validation?: ValidationResult
   targetLanguages: TargetLanguage[]
   renderedScripts: RenderedScriptsByLanguage
+  onSaveProject: () => void
 }
 
 export function ExportStep({
@@ -21,6 +22,7 @@ export function ExportStep({
   validation,
   targetLanguages,
   renderedScripts,
+  onSaveProject,
 }: ExportStepProps) {
   const { t } = useI18n()
   const syntaxBlocked = validation !== undefined && !validation.valid
@@ -32,6 +34,22 @@ export function ExportStep({
         <h2>{t('export.title')}</h2>
         <HelpText>{t('export.help')}</HelpText>
       </div>
+
+      <article className="download-row project-file-row">
+        <div>
+          <h3>{t('projectFile.file')}</h3>
+          <p>{t('projectFile.help')}</p>
+        </div>
+        <button
+          className="secondary-button"
+          type="button"
+          onClick={onSaveProject}
+        >
+          {t('projectFile.saveFile')}
+        </button>
+      </article>
+
+      <h3>{t('projectFile.outputs')}</h3>
 
       {syntaxBlocked ? (
         <p className="blocked-export">

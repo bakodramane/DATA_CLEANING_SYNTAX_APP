@@ -108,7 +108,7 @@ test('@offline the app opens and works with no network and no server', async ({
       await step('metadata')
       const path = info.outputPath(name)
       writeFileSync(path, buffer)
-      await page.locator('input[type="file"]').setInputFiles(path)
+      await page.locator('.step-panel input[type="file"]').setInputFiles(path)
       await shown(variable)
     }
 

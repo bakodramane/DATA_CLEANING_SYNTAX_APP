@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readBuildId } from './build/buildId.ts'
 import { contentSecurityPolicy } from './build/csp.ts'
+import { withoutSchemaDialect } from './build/schemaDialect.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -13,6 +14,7 @@ export default defineConfig({
   plugins: [
     react(),
     contentSecurityPolicy(),
+    withoutSchemaDialect(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: [

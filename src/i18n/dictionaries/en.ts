@@ -511,6 +511,8 @@ export const en: TranslationDictionary = {
   'project.refusal.unreadable': 'The file could not be read.',
   'project.notice.app_build_differs':
     'The file was saved by app build {saved}. This is build {current}: plan and scripts may differ.',
+  'project.notice.app_build_unknown':
+    'The file does not say which app build saved it. This is build {current}: plan and scripts may differ.',
   'project.notice.rule_library_differs':
     'The file was saved with rule library {saved}. This app has {current}: check the selected rules.',
   'project.notice.unknown_rule_decision':
@@ -544,6 +546,42 @@ export const en: TranslationDictionary = {
     'Step {stepId} was restored, but its settings differ from those in the plan.',
   'project.notice.plan_step_added':
     'Step {stepId} is in the new plan and not in the one opened.',
+  'projectFile.title': 'Project',
+  'projectFile.save': 'Save project',
+  'projectFile.saveFile': 'Save project file',
+  'projectFile.open': 'Open project',
+  'projectFile.new': 'New project',
+  'projectFile.file': 'Project file',
+  'projectFile.outputs': 'Outputs',
+  'projectFile.help':
+    'The project file (.cleaning-project.json) reopens your work. The Cleaning Plan JSON is an output; it can be opened too, but holds less.',
+  'projectFile.revision': 'Revision {revision}',
+  'projectFile.unsaved': 'Unsaved changes',
+  'projectFile.untouched': 'Nothing to save yet',
+  'projectFile.noChanges': 'No unsaved changes',
+  'projectFile.savedRevision': 'Saved revision {revision}',
+  'projectFile.reading': 'Reading the file…',
+  'projectFile.prepared': 'File prepared: {filename}.',
+  'projectFile.checkSaved':
+    'Check that your browser saved it before you continue.',
+  'projectFile.history': 'Review history ({count})',
+  'projectFile.refused.open':
+    'The file was not opened. Your current work is unchanged.',
+  'projectFile.refused.save': 'The project file was not prepared.',
+  'projectFile.dismissRefusal': 'Close this message',
+  'projectFile.notices': 'About the opened file',
+  'projectFile.group.notRestored': 'Could not be restored',
+  'projectFile.group.versions': 'Different version',
+  'projectFile.group.check': 'To check',
+  'projectFile.dismissNotices': 'Dismiss these notes',
+  'projectFile.replaceTitle': 'Replace the current project?',
+  'projectFile.replaceHelp':
+    'The current project has changes that are not saved. Continuing replaces it, and those changes are lost.',
+  'projectFile.saveFirst': 'Save the current project first',
+  'projectFile.replaceConfirm': 'Replace and lose this work',
+  'projectFile.replaceSaved': 'Replace the current project',
+  'history.source.demo': 'demo dictionary',
+  'history.source.pasted': 'pasted CSV text',
   'history.dropped': '{count} older entries were dropped.',
   'history.revision': 'revision {revision}',
   'history.metadata_imported':

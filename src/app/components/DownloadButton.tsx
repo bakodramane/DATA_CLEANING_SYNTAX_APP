@@ -1,4 +1,5 @@
 import { useI18n } from '../../i18n/useI18n'
+import { downloadFile } from '../download'
 import { languageLabels } from '../state/appState'
 import type { DownloadArtifact } from '../state/workflowTypes'
 
@@ -12,16 +13,8 @@ export function DownloadButton({
   disabled = false,
 }: DownloadButtonProps) {
   const { t } = useI18n()
-  const handleDownload = () => {
-    const blob = new Blob([artifact.content], { type: artifact.mimeType })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-
-    link.href = url
-    link.download = artifact.filename
-    link.click()
-    URL.revokeObjectURL(url)
-  }
+  const handleDownload = () =>
+    downloadFile(artifact.filename, artifact.content, artifact.mimeType)
 
   return (
     <button
