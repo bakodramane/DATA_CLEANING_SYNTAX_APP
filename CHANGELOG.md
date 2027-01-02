@@ -6,6 +6,14 @@ This project uses conventional commits and versioned release tags.
 
 ## Unreleased
 
+### Duplicate checks need a record key
+
+**Duplicate records are no longer checked on each identifier**, which flagged
+every repeated `household_id` in a person-level file. Choose the record unit and
+identifier key on the Variables step; until then there is no duplicate check, and
+the outputs say so. Each identifier keeps its blank check. Earlier decisions to
+turn the identifier rule off are kept and listed.
+
 ### Flag counts change
 
 **Scripts from this version give different flag counts from v0.9.0 and earlier
@@ -16,6 +24,11 @@ cases are listed in `docs/semantics.md`.
 
 ### Added
 
+- Record unit and composite identifier key; flags `flag_record_key_duplicate`
+  and `flag_record_key_missing`; optional `record` field in the plan.
+- Your own comparison rules between variables, checked while typing; they only
+  flag.
+- Project file schema version 2, with migration from version 1.
 - A project file format with published JSON Schemas, checked as untrusted input,
   and conversion of exported plans, v0.9.0 included, listing what cannot be
   recovered (`docs/project-file.md`).

@@ -15,6 +15,8 @@ export function ReplaceWorkDialog({
 }: ReplaceWorkDialogProps) {
   const { t } = useI18n()
   const lines = [
+    ['recordKey', risk.recordKey],
+    ['comparisonRules', risk.comparisonRules],
     ['decisions', risk.decisions],
     ['manual', risk.manualVariables],
     ['corrections', risk.corrections],

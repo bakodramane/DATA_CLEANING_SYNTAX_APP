@@ -7,10 +7,18 @@ export type Migrations = Record<
   (document: ProjectDocument) => ProjectDocument
 >
 
-export const PROJECT_SCHEMA_VERSION = 1
+export const PROJECT_SCHEMA_VERSION = 2
 
-// Version 1 is the first: there is nothing to migrate from yet.
-export const PROJECT_MIGRATIONS: Migrations = {}
+export const PROJECT_MIGRATIONS: Migrations = {
+  // Version 2 adds the record unit, the key and the analyst's comparison rules.
+  // No key is guessed.
+  1: (document) => ({
+    ...document,
+    record: { unitName: '', key: [], lostKey: [] },
+    consistencyRules: [],
+    nextRuleNumber: 1,
+  }),
+}
 
 export function migrateProject(
   document: ProjectDocument,

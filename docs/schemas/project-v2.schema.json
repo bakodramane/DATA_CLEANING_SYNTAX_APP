@@ -1,0 +1,629 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Data Cleaning Syntax Generator project, schema version 2",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "data-cleaning-syntax-project"
+    },
+    "schemaVersion": {
+      "const": 2
+    },
+    "appBuild": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "ruleLibraryVersion": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "projectId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000000
+    },
+    "createdAt": {
+      "$ref": "#/$defs/date"
+    },
+    "language": {
+      "enum": ["en", "fr"]
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "surveyName": {
+          "type": "string",
+          "maxLength": 1000,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+        },
+        "countryOrOrganisation": {
+          "type": "string",
+          "maxLength": 1000,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+        },
+        "surveyYear": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "methodologyPreset": {
+          "enum": [
+            "documentation_only",
+            "basic_validation",
+            "validation_outlier_review",
+            "analysis_ready_imputation"
+          ]
+        },
+        "targetLanguages": {
+          "type": "array",
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "enum": ["spss18", "stata14", "r", "python"]
+          }
+        }
+      },
+      "required": [
+        "surveyName",
+        "countryOrOrganisation",
+        "surveyYear",
+        "notes",
+        "methodologyPreset",
+        "targetLanguages"
+      ],
+      "additionalProperties": false
+    },
+    "variables": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^v[1-9][0-9]{0,8}$"
+          },
+          "variable": {
+            "$ref": "#/$defs/variable"
+          },
+          "imported": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "continuous",
+                  "count",
+                  "binary",
+                  "nominal",
+                  "ordinal",
+                  "string",
+                  "identifier",
+                  "date",
+                  "time",
+                  "weight",
+                  "geographic_code"
+                ]
+              },
+              "role": {
+                "enum": [
+                  "identifier",
+                  "weight",
+                  "stratum",
+                  "psu",
+                  "analysis",
+                  "auxiliary",
+                  "derived",
+                  "metadata"
+                ]
+              }
+            },
+            "required": ["type", "role"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["id", "variable"],
+        "additionalProperties": false
+      }
+    },
+    "overrides": {
+      "type": "object",
+      "maxProperties": 20000,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^v[1-9][0-9]{0,8}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "maxProperties": 500,
+        "propertyNames": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,200}$"
+        },
+        "additionalProperties": {
+          "enum": ["selected", "deselected"]
+        }
+      }
+    },
+    "removedDecisions": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "type": "object",
+        "properties": {
+          "variableId": {
+            "type": "string",
+            "pattern": "^v[1-9][0-9]{0,8}$"
+          },
+          "variableName": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "ruleId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,200}$"
+          },
+          "decision": {
+            "enum": ["selected", "deselected"]
+          }
+        },
+        "required": ["variableId", "variableName", "ruleId", "decision"],
+        "additionalProperties": false
+      }
+    },
+    "nextVariableNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000000
+    },
+    "importWarnings": {
+      "type": "array",
+      "maxItems": 50000,
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "severity": {
+            "enum": ["warning", "error"]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "rowNumber": {
+            "type": "number"
+          },
+          "columnName": {
+            "type": "string",
+            "maxLength": 100000
+          }
+        },
+        "required": ["code", "severity", "message"],
+        "additionalProperties": false
+      }
+    },
+    "history": {
+      "type": "object",
+      "properties": {
+        "dropped": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "entries": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "$ref": "#/$defs/date"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000000
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]{1,100}$"
+              },
+              "params": {
+                "type": "object",
+                "maxProperties": 10,
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z]{1,40}$"
+                },
+                "additionalProperties": {
+                  "type": ["string", "number"],
+                  "maxLength": 10000
+                }
+              }
+            },
+            "required": ["at", "revision", "code"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["dropped", "entries"],
+      "additionalProperties": false
+    },
+    "record": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "enum": ["household", "person", "plot", "other"]
+        },
+        "unitName": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+        },
+        "key": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^v[1-9][0-9]{0,8}$"
+          }
+        },
+        "lostKey": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "type": "string",
+            "maxLength": 20000
+          }
+        },
+        "duplicates": {
+          "enum": ["selected", "deselected"]
+        }
+      },
+      "required": ["unitName", "key", "lostKey"],
+      "additionalProperties": false
+    },
+    "consistencyRules": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^r[1-9][0-9]{0,8}$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+          },
+          "condition": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "selected": {
+            "type": "boolean"
+          },
+          "refs": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^v[1-9][0-9]{0,8}$"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 20000
+                }
+              },
+              "required": ["id", "name"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["id", "name", "condition", "reason", "selected", "refs"],
+        "additionalProperties": false
+      }
+    },
+    "nextRuleNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000000
+    }
+  },
+  "required": [
+    "format",
+    "schemaVersion",
+    "ruleLibraryVersion",
+    "projectId",
+    "revision",
+    "createdAt",
+    "language",
+    "project",
+    "variables",
+    "overrides",
+    "removedDecisions",
+    "nextVariableNumber",
+    "importWarnings",
+    "history",
+    "record",
+    "consistencyRules",
+    "nextRuleNumber"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+    },
+    "value": {
+      "type": ["string", "number", "boolean", "null"],
+      "maxLength": 100000
+    },
+    "variable": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "type": {
+          "enum": [
+            "continuous",
+            "count",
+            "binary",
+            "nominal",
+            "ordinal",
+            "string",
+            "identifier",
+            "date",
+            "time",
+            "weight",
+            "geographic_code"
+          ]
+        },
+        "role": {
+          "enum": [
+            "identifier",
+            "weight",
+            "stratum",
+            "psu",
+            "analysis",
+            "auxiliary",
+            "derived",
+            "metadata"
+          ]
+        },
+        "storageType": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "valueLabels": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/value"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 100000
+              }
+            },
+            "required": ["value", "label"],
+            "additionalProperties": false
+          }
+        },
+        "validRange": {
+          "type": "object",
+          "properties": {
+            "min": {
+              "type": ["string", "number"],
+              "maxLength": 100000
+            },
+            "max": {
+              "type": ["string", "number"],
+              "maxLength": 100000
+            },
+            "inclusiveMin": {
+              "type": "boolean"
+            },
+            "inclusiveMax": {
+              "type": "boolean"
+            },
+            "unit": {
+              "type": "string",
+              "maxLength": 100000
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "declaredMissingCodes": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/value"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 100000
+              },
+              "category": {
+                "enum": [
+                  "item_nonresponse",
+                  "dont_know",
+                  "refusal",
+                  "not_applicable",
+                  "structural",
+                  "invalid",
+                  "blank",
+                  "other"
+                ]
+              }
+            },
+            "required": ["value", "label", "category"],
+            "additionalProperties": false
+          }
+        },
+        "structuralMissingRules": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 100000
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 100000
+              },
+              "condition": {
+                "type": "string",
+                "maxLength": 100000
+              },
+              "dependsOn": {
+                "type": "array",
+                "maxItems": 1000,
+                "items": {
+                  "type": "string",
+                  "maxLength": 100000
+                }
+              }
+            },
+            "required": ["id", "description", "condition", "dependsOn"],
+            "additionalProperties": false
+          }
+        },
+        "skipPatternDependencies": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "properties": {
+              "sourceVariable": {
+                "type": "string",
+                "maxLength": 100000
+              },
+              "condition": {
+                "type": "string",
+                "maxLength": 100000
+              },
+              "expectedValues": {
+                "type": "array",
+                "maxItems": 20000,
+                "items": {
+                  "$ref": "#/$defs/value"
+                }
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 100000
+              }
+            },
+            "required": ["sourceVariable", "condition"],
+            "additionalProperties": false
+          }
+        },
+        "sourceMetadata": {
+          "type": "object",
+          "properties": {
+            "sourceName": {
+              "type": "string",
+              "maxLength": 100000
+            },
+            "sourceType": {
+              "enum": [
+                "manual",
+                "csv",
+                "excel",
+                "ddi",
+                "stata",
+                "stata_dta",
+                "spss",
+                "spss_sav",
+                "other"
+              ]
+            },
+            "columnName": {
+              "type": "string",
+              "maxLength": 100000
+            },
+            "originalType": {
+              "type": "string",
+              "maxLength": 100000
+            },
+            "rowNumber": {
+              "type": "number"
+            },
+            "originalColumns": {
+              "$ref": "#/$defs/columns"
+            },
+            "unmappedColumns": {
+              "$ref": "#/$defs/columns"
+            },
+            "notes": {
+              "type": "array",
+              "maxItems": 10000,
+              "items": {
+                "type": "string",
+                "maxLength": 100000
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "userNotes": {
+          "type": "string",
+          "maxLength": 100000
+        }
+      },
+      "required": ["name", "label", "type", "role"],
+      "additionalProperties": false
+    },
+    "columns": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": "string",
+          "maxLength": 100000
+        }
+      }
+    }
+  }
+}

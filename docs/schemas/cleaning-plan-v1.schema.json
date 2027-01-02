@@ -60,6 +60,38 @@
         "$ref": "#/$defs/variable"
       }
     },
+    "record": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "enum": ["household", "person", "plot", "other"]
+        },
+        "unitName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "key": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 20000
+          }
+        },
+        "duplicateCheck": {
+          "enum": [
+            "included",
+            "no_key",
+            "key_incomplete",
+            "deselected",
+            "not_in_preset"
+          ]
+        }
+      },
+      "required": ["duplicateCheck"],
+      "additionalProperties": false
+    },
     "steps": {
       "type": "array",
       "maxItems": 200000,

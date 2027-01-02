@@ -24,6 +24,9 @@ export interface EditNotice {
   removed: SelectionComparison['overridesRemoved']
   notes: ReviewNote[]
   gainedCount: number
+  /** Key variables removed: no duplicate check until confirmed. */
+  lostKey: string[]
+  rules: SelectionComparison['rulesBlocked']
 }
 
 /** What an edit changed, or undefined when it changed nothing worth telling. */
@@ -45,18 +48,24 @@ export function editNotice(
     removed: change.overridesRemoved,
     notes: change.newReviewNotes,
     gainedCount: change.gained.length,
+    lostKey: change.lostKey,
+    rules: change.rulesBlocked,
   }
 
   return notice.lost.length ||
     notice.notInEffect.length ||
     notice.removed.length ||
     notice.notes.length ||
+    notice.lostKey.length ||
+    notice.rules.length ||
     notice.gainedCount
     ? notice
     : undefined
 }
 
 export interface WorkAtRisk {
+  recordKey: number
+  comparisonRules: number
   decisions: number
   manualVariables: number
   corrections: number
@@ -65,6 +74,8 @@ export interface WorkAtRisk {
 /** What replacing the variables would lose, or undefined when nothing. */
 export function workAtRisk(state: DecisionState): WorkAtRisk | undefined {
   const risk = {
+    recordKey: state.record.key.length > 0 ? 1 : 0,
+    comparisonRules: state.consistencyRules.length,
     decisions: countDecisions(state),
     manualVariables: state.variables.filter(({ variable }) =>
       isManualVariable(variable),

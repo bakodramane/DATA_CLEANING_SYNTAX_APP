@@ -7,6 +7,8 @@ import type { DictionaryImportResult } from '../../importers'
 import type { RenderedScript } from '../../renderers'
 import type {
   CleaningPlan,
+  ConditionProblem,
+  RecordUnit,
   TargetLanguage,
   ValidationResult,
   SurveyVariable,
@@ -76,7 +78,57 @@ export interface RemovedDecision {
   decision: RuleDecision
 }
 
+/** What the analyst says one record is, and what identifies it. */
+export interface RecordDefinition {
+  unit?: RecordUnit
+  unitName: string
+  /** Internal variable IDs, in the analyst's order. */
+  key: string[]
+  /**
+   * Names of key variables that are gone. While any is listed, the key is not
+   * complete and no duplicate check is made.
+   */
+  lostKey: string[]
+  /** No entry: the preset decides. */
+  duplicates?: RuleDecision
+}
+
+/** A comparison the analyst entered. It only ever flags. */
+export interface ConsistencyRule {
+  /** `r1`, `r2`, ...: never reused in a project. */
+  id: string
+  name: string
+  /** A record is flagged when this is true. */
+  condition: string
+  reason: string
+  selected: boolean
+  /** The variables the condition named when it was saved. */
+  refs: Array<{ id: string; name: string }>
+}
+
+export interface ResolvedRule {
+  rule: ConsistencyRule
+  /** Current names of the variables the rule reads and that still exist. */
+  variables: string[]
+  /** Why the rule cannot be applied. */
+  problem?: ConditionProblem
+}
+
+/** What a plan takes from the record definition and the analyst's rules. */
+export interface RecordChecks {
+  unit?: RecordUnit
+  unitName: string
+  keyNames: string[]
+  keyIncomplete: boolean
+  duplicates?: RuleDecision
+  /** Selected rules only. */
+  rules: ResolvedRule[]
+}
+
 export interface DecisionState {
+  record: RecordDefinition
+  consistencyRules: ConsistencyRule[]
+  nextRuleNumber: number
   variables: ProjectVariable[]
   overrides: RuleOverrides
   removed: RemovedDecision[]

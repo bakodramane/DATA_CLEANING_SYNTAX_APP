@@ -68,6 +68,19 @@ export function stepCondition(
       typeof value === 'string' ? value.trim() : JSON.stringify(value),
     )
     .join(' | ')
+  // An analyst's rule that no longer fits its variables is never run, even if
+  // another variable now carries the old name.
+  const stale = step.parameters.unavailable as ConditionProblem | undefined
+
+  if (stale) {
+    return adaptation(text, {
+      code:
+        stale.code === 'name_not_writable'
+          ? 'name_not_writable'
+          : 'variable_removed',
+      variable: String(stale.variable ?? ''),
+    })
+  }
 
   if (texts.length > 1) {
     return adaptation(text, { code: 'several_conditions' })
@@ -129,6 +142,8 @@ export function conditionProblemMessage(
     length_not_tested: `the text length of "${variable}" is not tested`,
     limits_not_numeric: `the limits of "${variable}" can only be tested on numbers`,
     unsupported_method: `the outlier method for "${variable}" is not supported`,
+    variable_removed: `variable "${variable}" was removed after the rule was saved`,
+    name_not_writable: `the new name of "${variable}" cannot be written in a condition`,
   }
   const subject = [
     'length_not_tested',

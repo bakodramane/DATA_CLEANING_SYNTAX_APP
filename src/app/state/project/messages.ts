@@ -38,6 +38,10 @@ export const NOTICE_CODES = [
   'plan_step_not_restored',
   'plan_step_differs',
   'plan_step_added',
+  'record_key_needed',
+  'duplicate_deselected_kept',
+  'plan_record_unknown',
+  'plan_deselected_rules_unknown',
 ] as const
 
 export type NoticeGroup = 'notRestored' | 'versions' | 'check'
@@ -62,6 +66,10 @@ export const NOTICE_GROUPS: Record<(typeof NOTICE_CODES)[number], NoticeGroup> =
     plan_step_not_restored: 'notRestored',
     plan_step_differs: 'check',
     plan_step_added: 'check',
+    record_key_needed: 'check',
+    duplicate_deselected_kept: 'check',
+    plan_record_unknown: 'check',
+    plan_deselected_rules_unknown: 'notRestored',
   }
 
 export type MessageParams = Record<string, string | number>

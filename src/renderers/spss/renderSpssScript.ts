@@ -25,7 +25,12 @@ import {
   type VariableNameKind,
 } from '../outputNames'
 import { wrapSpssSyntax } from './wrapLines'
-import { rendererComment, rendererWarning, type LanguageCode } from '../../i18n'
+import {
+  rendererComment,
+  rendererWarning,
+  type LanguageCode,
+  sanitizeCommentText,
+} from '../../i18n'
 import {
   allowedDomainValues,
   canImputeVariable,
@@ -513,6 +518,16 @@ function renderStructuralMissingCheck(
   const partialMessage =
     'SPSS structural-missing checks are rendered as review flags only; values are not recoded or imputed.'
 
+  if (typeof step.parameters.ruleName === 'string') {
+    lines.push(
+      spssComment(
+        rendererComment(context.commentLanguage, 'comment.ruleName', {
+          name: sanitizeCommentText(step.parameters.ruleName),
+        }),
+      ),
+    )
+  }
+
   context.warnings.push(`Step "${step.id}": ${partialMessage}`)
   lines.push(
     spssComment(rendererWarning(context.commentLanguage, partialMessage)),
@@ -707,6 +722,27 @@ function renderDuplicateIdCheck(
   }
 
   const byVariables = variables.map((variable) => variable.name).join(' ')
+
+  if (step.parameters.checkDuplicates === false) {
+    const missing = context.names.forStep('missing_id', step)
+    context.coverage.executable(step, undefined, missing)
+    lines.push(
+      spssComment(
+        rendererComment(context.commentLanguage, 'comment.identifierOnly'),
+      ),
+      ...flagLines(
+        missing,
+        `Flag: blank identifier in ${byVariables}`,
+        joinTests(
+          'spss18',
+          'or',
+          variables.map((variable) => context.tests.missing(variable.name)),
+        ),
+      ),
+    )
+    return lines.join('\n')
+  }
+
   const flag = context.names.forStep('duplicate', step)
   const firstFlag = context.names.forStep('duplicate_first', step)
   const lastFlag = context.names.forStep('duplicate_last', step)

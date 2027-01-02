@@ -214,14 +214,14 @@ test('damaged, tampered and newer stored data is reported and does no harm', asy
     {
       ...good,
       key: 'newer',
-      file: JSON.stringify({ ...file, schemaVersion: 2 }),
+      file: JSON.stringify({ ...file, schemaVersion: 3 }),
     },
     { key: 'junk', nonsense: true },
   ])
   await page.reload()
   await expect(dialog(page)).toContainText(t('en', 'project.refusal.not_json'))
   await expect(dialog(page)).toContainText(
-    t('en', 'project.refusal.newer_version', { saved: 2, known: 1 }),
+    t('en', 'project.refusal.newer_version', { saved: 3, known: 2 }),
   )
   await expect(page.locator('.recovery-copy[data-damaged]')).toHaveCount(4)
   const damaged = page.locator('.recovery-copy[data-damaged]').first()

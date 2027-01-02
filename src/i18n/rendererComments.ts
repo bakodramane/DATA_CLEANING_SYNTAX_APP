@@ -105,6 +105,19 @@ const en: RendererCommentDictionary = {
   'comment.rAnalysisGuidance':
     'Example analysis and pooling guidance, to be adapted by the analyst:',
   'comment.conditionText': 'Condition text, not executed: {condition}',
+  'comment.ruleName': 'Your comparison rule: {name}',
+  'comment.identifierOnly':
+    'Blank identifiers are flagged here. Duplicate records are checked only on a chosen record key.',
+  'status.duplicates.no_key':
+    'Duplicate records are not checked: no record key is chosen.',
+  'status.duplicates.key_incomplete':
+    'Duplicate records are not checked: a variable of the record key was removed and the key is not confirmed.',
+  'status.duplicates.deselected':
+    'Duplicate records are not checked: the analyst turned this check off.',
+  'status.duplicates.not_in_preset':
+    'Duplicate records are not checked: the methodology preset does not include duplicate checks.',
+  'status.duplicates.no_step':
+    'Duplicate records are not checked: the Cleaning Plan has no duplicate check.',
   'names.heading':
     'Output names created by this script (name: step; source variables):',
   'names.temporary': 'temporary object',
@@ -265,6 +278,19 @@ const fr: RendererCommentDictionary = {
   'comment.rIdentifierExclusion':
     "Les variables d'identification sont exclues des méthodes d'imputation.",
   'comment.conditionText': 'Texte de la condition, non exécuté : {condition}',
+  'comment.ruleName': 'Votre règle de comparaison : {name}',
+  'comment.identifierOnly':
+    'Les identifiants vides sont signalés ici. Les doublons d’enregistrements ne sont contrôlés que sur une clé d’identification choisie.',
+  'status.duplicates.no_key':
+    'Les doublons d’enregistrements ne sont pas contrôlés : aucune clé d’identification n’est choisie.',
+  'status.duplicates.key_incomplete':
+    'Les doublons d’enregistrements ne sont pas contrôlés : une variable de la clé d’identification a été supprimée et la clé n’est pas confirmée.',
+  'status.duplicates.deselected':
+    'Les doublons d’enregistrements ne sont pas contrôlés : l’analyste a désactivé ce contrôle.',
+  'status.duplicates.not_in_preset':
+    'Les doublons d’enregistrements ne sont pas contrôlés : le préréglage méthodologique n’inclut pas les contrôles de doublons.',
+  'status.duplicates.no_step':
+    'Les doublons d’enregistrements ne sont pas contrôlés : le Plan d’apurement n’a aucun contrôle des doublons.',
   'names.heading':
     'Noms de sortie créés par ce script (nom : étape; variables sources) :',
   'names.temporary': 'objet temporaire',
@@ -371,9 +397,12 @@ export function rendererStepRationale(
   language: LanguageCode | undefined,
   step: CleaningStep,
 ): string {
-  return language && language !== 'en'
-    ? translateStepRationale(language, step)
-    : step.rationale
+  // Analyst text goes into a one-line comment: it must not end the line.
+  return sanitizeCommentText(
+    language && language !== 'en'
+      ? translateStepRationale(language, step)
+      : step.rationale,
+  )
 }
 
 export function rendererReviewRequirement(

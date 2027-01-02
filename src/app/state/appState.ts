@@ -55,14 +55,25 @@ import {
 } from '../../rules'
 import { demoHouseholdDictionaryCsv } from './demoDictionary'
 import {
+  consistencyStep,
+  emptyRecordChecks,
+  IDENTIFIER_RULE_ID,
+  keyStep,
+  planRecord,
+} from './recordChecks'
+import {
   coverageSections,
+  markdownText,
+  recordSections,
   selectionSections,
+  stepTypeKey,
   type SummaryReview,
 } from './summaryReport'
 import type {
   DownloadArtifact,
   PlanIdentity,
   ProjectMetadata,
+  RecordChecks,
   RenderedScriptsByLanguage,
   RuleReviewItem,
   SelectedRuleIdsByVariable,
@@ -224,6 +235,7 @@ export function createCleaningPlanFromSelectedRules(
   selectedRuleIdsByVariable: SelectedRuleIdsByVariable,
   context: RuleEngineContext,
   identity?: PlanIdentity,
+  checks: RecordChecks = emptyRecordChecks(),
 ): CleaningPlan {
   const rules = loadDefaultRules()
   const ruleById = new Map(rules.map((rule) => [rule.id, rule]))
@@ -238,7 +250,17 @@ export function createCleaningPlanFromSelectedRules(
   const planSteps = planRules.map((rule) =>
     createPlanLevelCleaningStep(rule, variables),
   )
-  const steps = declarationsFirst(dedupeSteps([...variableSteps, ...planSteps]))
+  const record = planRecord(checks, project.methodologyPreset)
+  const identifierRule = ruleById.get(IDENTIFIER_RULE_ID)!
+  const recordSteps = [
+    ...(record.duplicateCheck === 'included'
+      ? [keyStep(record.key!, identifierRule)]
+      : []),
+    ...checks.rules.map(consistencyStep),
+  ]
+  const steps = declarationsFirst(
+    dedupeSteps([...variableSteps, ...recordSteps, ...planSteps]),
+  )
   const citationKeys = unique(steps.flatMap((step) => step.citationKeys))
   const usedRuleIds = new Set(steps.flatMap(stepRuleIds))
   const usedRules = rules.filter((rule) => usedRuleIds.has(rule.id))
@@ -267,11 +289,18 @@ export function createCleaningPlanFromSelectedRules(
       ],
     },
     variables,
+    record,
     steps,
     citations: loadDefaultCitations().filter((citation) =>
       citationKeys.includes(citation.key),
     ),
-    capabilityMatrix: buildCapabilityMatrix(usedRules),
+    capabilityMatrix: {
+      ...buildCapabilityMatrix(usedRules),
+      // The checks no rule of the library made.
+      ...Object.fromEntries(
+        recordSteps.map((step) => [step.type, step.rendererSupport]),
+      ),
+    },
     notes: [
       `Methodology preset: ${project.methodologyPreset}`,
       ...(project.notes ? [project.notes] : []),
@@ -404,7 +433,11 @@ export function createSummaryReport(
   const stepLines =
     plan?.steps.map(
       (step, index) =>
-        `${index + 1}. ${step.id} (${translate(language, `stepType.${step.type}`)}) - ${step.variables.join(', ')}: ${translateStepRationale(language, step)}`,
+        `${index + 1}. ${step.id} (${translate(language, stepTypeKey(step))}) - ${step.variables.join(', ')}: ${
+          step.parameters.source === 'analyst'
+            ? markdownText(step.rationale)
+            : translateStepRationale(language, step)
+        }`,
     ) ?? []
   const selectedRuleLines = buildSelectedRuleLines(plan, language)
   const warningLines = [
@@ -443,6 +476,7 @@ export function createSummaryReport(
     `## ${translate(language, 'summary.methodologyPreset')}`,
     ...presetLines,
     '',
+    ...(review ? recordSections(language, review) : []),
     ...coverageSections(language, plan, scripts),
     // Without the record of decisions, only the rules of the plan are known.
     ...(review

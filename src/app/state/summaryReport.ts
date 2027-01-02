@@ -1,6 +1,12 @@
 // The sections of the summary report that say what was chosen and what each
 // script checks. Nothing here has looked at data.
-import type { CleaningPlan, SurveyVariable, TargetLanguage } from '../../core'
+import type {
+  CleaningPlan,
+  CleaningStep,
+  DuplicateCheckState,
+  SurveyVariable,
+  TargetLanguage,
+} from '../../core'
 import {
   translate,
   translateBlockedRuleReason,
@@ -16,7 +22,9 @@ import type { CleaningRule, RuleEngineContext } from '../../rules'
 import { checkReasonText, verificationText } from './coverageText'
 import type {
   DecisionReviewItem,
+  RecordDefinition,
   RemovedDecision,
+  ResolvedRule,
   RuleDecision,
 } from './workflowTypes'
 import type { OverrideNotInEffect } from './decisions'
@@ -27,6 +35,12 @@ export interface SummaryReview {
   items: DecisionReviewItem[]
   overridesNotInEffect: OverrideNotInEffect[]
   removed: RemovedDecision[]
+  record?: {
+    definition: RecordDefinition
+    keyNames: string[]
+    duplicateCheck: DuplicateCheckState
+  }
+  rules?: ResolvedRule[]
 }
 
 export interface SelectionLines {
@@ -37,6 +51,72 @@ export interface SelectionLines {
     offered: string[]
     selected: string[]
   }
+}
+
+/** The name of a step's type, which for identifiers is the blank check only. */
+export function stepTypeKey(step: CleaningStep): string {
+  return step.type === 'duplicate_id_check' &&
+    step.parameters.checkDuplicates === false
+    ? 'stepType.missing_id_check'
+    : `stepType.${step.type}`
+}
+
+/** The analyst's own words, shown as words in Markdown. */
+export const markdownText = (value: string) =>
+  value.replace(/[\r\n\u2028\u2029]+/g, ' ').replace(/[\\`*_[\]<>#|]/g, '\\$&')
+
+/** The record unit, the key and the analyst's own rules. */
+export function recordSections(
+  language: LanguageCode,
+  { record, rules = [] }: SummaryReview,
+): string[] {
+  const t = (key: string, values = {}) => translate(language, key, values)
+  const colon = t('punctuation.colon')
+
+  if (!record) {
+    return []
+  }
+
+  const { definition, keyNames, duplicateCheck } = record
+  const unit = !definition.unit
+    ? t('summary.notChosen')
+    : definition.unit === 'other' && definition.unitName.trim()
+      ? markdownText(definition.unitName.trim())
+      : t(`record.unit.${definition.unit}`)
+  const key =
+    definition.lostKey.length > 0
+      ? t('summary.keyLost', {
+          variables: markdownText(definition.lostKey.join(', ')),
+        })
+      : keyNames.length > 0
+        ? keyNames.map((name) => `\`${cell(name)}\``).join(' + ')
+        : t('summary.notChosen')
+
+  return [
+    `## ${t('summary.record')}`,
+    `${t('summary.unit')}${colon} ${unit}`,
+    `${t('summary.key')}${colon} ${key}`,
+    t(`record.duplicates.${duplicateCheck}`),
+    '',
+    `## ${t('summary.ownRules')}`,
+    ...(rules.length > 0
+      ? rules.flatMap(({ rule, problem }) => [
+          `- ${markdownText(rule.name)} (${t(rule.selected ? 'ruleForm.selected' : 'ruleForm.deselected')})`,
+          `  - ${t('summary.ruleCondition')}${colon} \`${cell(rule.condition).replaceAll('`', "'")}\``,
+          `  - ${t('summary.ruleReason')}${colon} ${markdownText(rule.reason)}`,
+          ...(problem
+            ? [
+                `  - ${t('ruleForm.notApplicable')} ${markdownText(
+                  t(`ruleForm.problem.${problem.code}`, {
+                    variable: problem.variable ?? '',
+                  }),
+                )}`,
+              ]
+            : []),
+        ])
+      : [t('summary.ownRulesNone')]),
+    '',
+  ]
 }
 
 // Text from the dictionary or the analyst must not break a table or a list.
@@ -113,6 +193,12 @@ export function selectionSections(
   )
   const group = (title: string, lines: string[]) =>
     lines.length > 0 ? [`### ${t(title)}`, ...lines] : []
+  const duplicates = review.record?.definition.duplicates
+
+  if (duplicates) {
+    inEffect.push(`- ${t(`summary.duplicateDecision.${duplicates}`)}`)
+  }
+
   const decisions = [
     ...group('summary.decisionsInEffect', inEffect),
     ...group('notInEffect.title', notInEffect),
@@ -205,6 +291,9 @@ export function coverageSections(
         `### ${name}`,
         verificationText(language, target),
         '',
+        ...(coverage.duplicatesNotChecked
+          ? [t(`coverage.duplicates.${coverage.duplicatesNotChecked}`), '']
+          : []),
         ...table(
           [t('coverage.status'), t('coverage.checks')],
           [

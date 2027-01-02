@@ -113,7 +113,9 @@ test('@offline the app opens and works with no network and no server', async ({
         .getByRole('button', { name: t(`workflow.${id}`) })
         .click()
     const shown = (name: string) =>
-      expect(page.getByText(name, { exact: true }).first()).toBeVisible()
+      expect(
+        page.locator('td').getByText(name, { exact: true }).first(),
+      ).toBeVisible()
     const upload = async (name: string, buffer: Buffer, variable: string) => {
       await step('metadata')
       const path = info.outputPath(name)

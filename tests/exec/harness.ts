@@ -11,6 +11,13 @@ import {
   importCsvDictionaryText,
   renderScriptsForPlan,
 } from '../../src/app/state/appState'
+import {
+  createDecisionState,
+  importVariables,
+  saveConsistencyRule,
+  setKeyVariable,
+} from '../../src/app/state/decisions'
+import { recordChecks } from '../../src/app/state/recordChecks'
 import type { CleaningPlan } from '../../src/core'
 import type { MethodologyPresetId } from '../../src/rules'
 import { PYTHON, RSCRIPT, UTF8_ENV } from './tools'
@@ -46,10 +53,17 @@ export type RunResult =
     }
   | { ok: false; error: string }
 
+/** The record key and comparison rules, by variable name, as the analyst gives them. */
+export interface RecordInput {
+  key?: string[]
+  rules?: Array<{ name: string; condition: string; reason: string }>
+}
+
 /** The same calls the wizard makes, with the preset's default rule selection. */
 export function buildPlan(
   dictionaryCsv: string,
   preset: MethodologyPresetId = 'basic_validation',
+  record: RecordInput = {},
 ): CleaningPlan {
   const project = {
     ...createInitialProjectMetadata(),
@@ -58,12 +72,35 @@ export function buildPlan(
   }
   const { variables } = importCsvDictionaryText(dictionaryCsv, 'synthetic')
   const context = buildRuleEngineContext(project)
+  let state = importVariables(createDecisionState(), variables)
+
+  for (const name of record.key ?? []) {
+    const entry = state.variables.find((item) => item.variable.name === name)
+
+    if (!entry) {
+      throw new Error(`No variable ${name} for the key.`)
+    }
+
+    state = setKeyVariable(state, entry.id, true)
+  }
+
+  for (const rule of record.rules ?? []) {
+    const saved = saveConsistencyRule(state, rule)
+
+    if (saved.problems.length > 0) {
+      throw new Error(JSON.stringify(saved.problems))
+    }
+
+    state = saved.state
+  }
 
   return createCleaningPlanFromSelectedRules(
     project,
     variables,
     createDefaultSelectedRuleIds(variables, context),
     context,
+    undefined,
+    recordChecks(state),
   )
 }
 

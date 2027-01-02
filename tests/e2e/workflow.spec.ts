@@ -310,7 +310,9 @@ test('CSV paste and Excel upload workflows still import variables', async ({
   await expect(
     page.getByRole('heading', { name: 'Variable review' }),
   ).toBeVisible()
-  await expect(page.getByText('age', { exact: true })).toBeVisible()
+  await expect(
+    page.locator('td').getByText('age', { exact: true }),
+  ).toBeVisible()
 
   await openMetadataStep(page)
   const workbookPath = testInfo.outputPath('manual-smoke-dictionary.xlsx')
@@ -321,7 +323,9 @@ test('CSV paste and Excel upload workflows still import variables', async ({
   await expect(
     page.getByRole('heading', { name: 'Variable review' }),
   ).toBeVisible()
-  await expect(page.getByText('sex', { exact: true })).toBeVisible()
+  await expect(
+    page.locator('td').getByText('sex', { exact: true }),
+  ).toBeVisible()
 })
 
 test('DDI XML upload workflow reaches syntax preview', async ({ page }) => {
@@ -340,7 +344,9 @@ test('DDI XML upload workflow reaches syntax preview', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Variable review' }),
   ).toBeVisible()
-  await expect(page.getByText('age', { exact: true })).toBeVisible()
+  await expect(
+    page.locator('td').getByText('age', { exact: true }),
+  ).toBeVisible()
   await page.getByLabel('Type for sex').selectOption('nominal')
   await page.getByLabel('Role for household_id').selectOption('identifier')
 
@@ -428,13 +434,17 @@ test('French language selection persists and preserves demo workflow state', asy
     })
     .click()
   await expect(page.getByText('Revue des variables')).toBeVisible()
-  await expect(page.getByText('household_id', { exact: true })).toBeVisible()
+  await expect(
+    page.locator('td').getByText('household_id', { exact: true }),
+  ).toBeVisible()
 
   await page.getByLabel("Langue de l'interface").selectOption('en')
   await expect(
     page.getByRole('heading', { name: 'Variable review' }),
   ).toBeVisible()
-  await expect(page.getByText('household_id', { exact: true })).toBeVisible()
+  await expect(
+    page.locator('td').getByText('household_id', { exact: true }),
+  ).toBeVisible()
 
   await page.getByLabel('Interface language').selectOption('fr')
   await page.getByRole('button', { name: 'Continuer' }).click()
@@ -537,7 +547,7 @@ test('keeps a rule decision after an edit elsewhere and a preset change', async 
     .locator('.rule-group', {
       has: page.getByRole('heading', { name: 'household_id', exact: true }),
     })
-    .getByRole('checkbox', { name: /duplicate/i })
+    .getByRole('checkbox', { name: /identifier check/i })
   await duplicateRule.uncheck()
 
   await page.getByRole('button', { name: 'Back' }).click()

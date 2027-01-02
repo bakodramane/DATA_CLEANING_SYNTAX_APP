@@ -896,3 +896,33 @@ th {
   padding: 0;
   list-style: none;
 }
+
+.record-key,
+.comparison-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.record-key-list,
+.comparison-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.record-key-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 420px;
+}
+
+.comparison-list code,
+.comparison-list strong,
+.comparison-list small {
+  overflow-wrap: anywhere;
+}

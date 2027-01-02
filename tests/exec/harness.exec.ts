@@ -17,14 +17,15 @@ const rows = [
 
 describe('execution harness', () => {
   it('returns the flags of each record in R and in Python', async () => {
-    const results = await runScenario({ plan: buildPlan(dictionary), rows })
+    const plan = buildPlan(dictionary, 'basic_validation', { key: ['unit_id'] })
+    const results = await runScenario({ plan, rows })
 
     for (const result of [results.r, results.python]) {
       expect(result).toMatchObject({
         ok: true,
         flags: {
           flag_age_range: [0, 1, 1, 0],
-          flag_unit_id_dupid: [0, 1, 1, 0],
+          flag_record_key_duplicate: [0, 1, 1, 0],
         },
         counts: { flag_age_range: { one: 2, zero: 2, missing: 0 } },
       })

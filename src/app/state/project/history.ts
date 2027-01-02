@@ -23,6 +23,17 @@ export const HISTORY_CODES = [
   'project_opened',
   'project_saved',
   'plan_converted',
+  'record_unit_changed',
+  'record_key_changed',
+  'record_key_confirmed',
+  'duplicate_check_selected',
+  'duplicate_check_deselected',
+  'duplicate_check_cleared',
+  'consistency_rule_added',
+  'consistency_rule_edited',
+  'consistency_rule_removed',
+  'consistency_rule_selected',
+  'consistency_rule_deselected',
 ] as const
 
 export interface HistoryEntry {
@@ -67,6 +78,7 @@ export function recordHistory(
   const same =
     last?.code === entry.code &&
     (entry.code === 'preset_changed' ||
+      entry.code === 'record_unit_changed' ||
       JSON.stringify(last.params) === JSON.stringify(entry.params))
 
   return appendHistory(

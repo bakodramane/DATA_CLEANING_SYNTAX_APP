@@ -20,7 +20,11 @@ import {
   type OutputNames,
   type VariableNameKind,
 } from '../outputNames'
-import { rendererComment, type LanguageCode } from '../../i18n'
+import {
+  rendererComment,
+  type LanguageCode,
+  sanitizeCommentText,
+} from '../../i18n'
 import type {
   RenderedScript,
   RenderOptions,
@@ -638,6 +642,14 @@ function renderConsistencyCheck(
   const partialMessage =
     'R consistency checks are rendered only when the Cleaning Plan supplies a simple flag condition.'
 
+  if (typeof step.parameters.ruleName === 'string') {
+    lines.push(
+      `# ${rendererComment(context.commentLanguage, 'comment.ruleName', {
+        name: sanitizeCommentText(step.parameters.ruleName),
+      })}`,
+    )
+  }
+
   context.warnings.push(`Step "${step.id}": ${partialMessage}`)
   lines.push(renderWarningComment(partialMessage, context.commentLanguage))
 
@@ -703,6 +715,21 @@ function renderDuplicateIdCheck(
   }
 
   const variableNames = variables.map((variable) => variable.name)
+
+  if (step.parameters.checkDuplicates === false) {
+    const missing = context.names.forStep('missing_id', step)
+    context.coverage.executable(step, undefined, missing)
+    lines.push(
+      `# ${rendererComment(context.commentLanguage, 'comment.identifierOnly')}`,
+      ...flagLines(
+        context,
+        missing,
+        joinTests('r', 'or', variableNames.map(context.tests.missing)),
+      ),
+    )
+    return lines.join('\n')
+  }
+
   const keyName = context.names.forStep('duplicate_r_key', step)
   const flag = context.names.forStep('duplicate', step)
   const missingId = context.names.forStep('missing_id', step)

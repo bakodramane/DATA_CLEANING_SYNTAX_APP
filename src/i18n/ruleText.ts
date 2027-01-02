@@ -63,6 +63,19 @@ export function translateStepRationale(
   language: LanguageCode,
   step: CleaningStep,
 ): string {
+  // The analyst's own reason stays as written.
+  if (step.parameters.source === 'analyst') {
+    return step.rationale
+  }
+
+  if (step.parameters.recordKey === true) {
+    return translateWithFallback(
+      language,
+      'recordKey.rationale',
+      step.rationale,
+    )
+  }
+
   const ruleIds = stepRuleIds(step)
   const { combinedRationales } = step.parameters
   const parts =

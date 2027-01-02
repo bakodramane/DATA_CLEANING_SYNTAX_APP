@@ -1,6 +1,7 @@
 import type { CleaningPlan, CleaningStep, ValidationResult } from '../../core'
 import { translateStepRationale } from '../../i18n'
 import { useI18n } from '../../i18n/useI18n'
+import { stepTypeKey } from '../state/summaryReport'
 import { HelpText } from './HelpText'
 import { WarningList } from './WarningList'
 
@@ -81,7 +82,7 @@ export function CleaningPlanPreviewStep({
                     <td>
                       <code>{step.id}</code>
                     </td>
-                    <td>{t(`stepType.${step.type}`)}</td>
+                    <td>{t(stepTypeKey(step))}</td>
                     <td>{step.variables.join(', ')}</td>
                     <td>{t(`action.${step.defaultAction}`)}</td>
                     <td>{translatedStepRationale(step, language)}</td>

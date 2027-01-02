@@ -37,6 +37,11 @@ export function CoverageSummary({ target, coverage }: CoverageSummaryProps) {
         ))}
       </dl>
       {counts.total === 0 ? <p>{t('coverage.noChecks')}</p> : null}
+      {coverage.duplicatesNotChecked ? (
+        <p className="inline-warning">
+          {t(`coverage.duplicates.${coverage.duplicatesNotChecked}`)}
+        </p>
+      ) : null}
       {coverage.unusableNames.length > 0 ? (
         <p className="blocked-export">
           {t('coverage.unusable', {

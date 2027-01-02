@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { emptyManualVariableForm } from '../../src/app/state/manualEntry'
 import {
@@ -62,7 +63,7 @@ describe('a stored copy', () => {
     [
       'a newer version',
       record({
-        file: savedText().replace('"schemaVersion": 1', '"schemaVersion": 2'),
+        file: savedText().replace('"schemaVersion": 2', '"schemaVersion": 3'),
       }),
       'newer_version',
     ],
@@ -127,4 +128,31 @@ it('says why storage failed', () => {
     'blocked',
   )
   expect(storageProblem(new Error('x'))).toBe('failed')
+})
+
+describe('a stored copy from this and earlier versions', () => {
+  it('keeps a half-written comparison rule, and reads a copy without one', () => {
+    const comparison = {
+      values: { name: 'a', condition: 'age >', reason: '' },
+    }
+    const read = readAutosave(record({ comparison }), options)
+
+    expect(read.ok && read.record.comparison).toEqual(comparison)
+    expect(
+      readAutosave(record({ comparison: { values: 1 } as never }), options).ok,
+    ).toBe(false)
+  })
+
+  it('reads a copy that holds a version 1 project', () => {
+    const file = readFileSync(
+      'tests/fixtures/project-v1.cleaning-project.json',
+      'utf8',
+    )
+    const read = readAutosave(record({ file }), options)
+
+    expect(read.ok && read.project.decisions.record.key).toEqual([])
+    expect(read.ok && read.notices.map(({ code }) => code)).toContain(
+      'record_key_needed',
+    )
+  })
 })

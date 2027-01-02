@@ -27,6 +27,9 @@ export const VALIDATION_ISSUE_CODES = [
   'undeclared_missing_codes',
   'invalid_outlier_method_for_type',
   'structural_missing_imputation',
+  'unknown_key_variable',
+  'key_variable_weight',
+  'key_variable_missing_codes',
 ] as const
 
 export type ValidationIssueCode = (typeof VALIDATION_ISSUE_CODES)[number]
@@ -131,6 +134,7 @@ export function validateCleaningPlan(plan: CleaningPlan): ValidationResult {
     ...validateCleaningSteps(plan),
     ...validateConditions(plan),
     ...validateMissingDeclarations(plan),
+    ...validateRecordKey(plan),
     ...validateUsableNames(plan.variables),
   ]
 
@@ -300,6 +304,49 @@ function validateDesignImputation(
         path: `${path}.variables`,
       } satisfies ValidationIssue,
     ]
+  })
+}
+
+// Any role may be part of a key; two kinds are worth a second look.
+function validateRecordKey(plan: CleaningPlan): ValidationIssue[] {
+  const variables = indexVariables(plan.variables)
+
+  return (plan.record?.key ?? []).flatMap((name, index): ValidationIssue[] => {
+    const path = `record.key[${index}]`
+    const variable = variables.get(normalizeVariableName(name))
+
+    if (!variable) {
+      return [
+        {
+          code: 'unknown_key_variable',
+          severity: 'error',
+          message: `The record key names variable "${name}", but it is not present in the plan.`,
+          path,
+        },
+      ]
+    }
+
+    const issues: ValidationIssue[] = []
+
+    if (variable.role === 'weight' || variable.type === 'weight') {
+      issues.push({
+        code: 'key_variable_weight',
+        severity: 'warning',
+        message: `The record key includes the weight "${variable.name}". A weight rarely identifies a record.`,
+        path,
+      })
+    }
+
+    if (variable.declaredMissingCodes?.length) {
+      issues.push({
+        code: 'key_variable_missing_codes',
+        severity: 'warning',
+        message: `The record key includes "${variable.name}", which has declared missing codes. A record with such a code has no complete key.`,
+        path,
+      })
+    }
+
+    return issues
   })
 }
 

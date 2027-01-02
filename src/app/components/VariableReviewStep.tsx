@@ -9,6 +9,7 @@ import {
   summarizeValueLabels,
 } from '../state/appState'
 import { HelpText } from './HelpText'
+import type { ReactNode } from 'react'
 
 interface VariableReviewStepProps {
   variables: SurveyVariable[]
@@ -16,11 +17,14 @@ interface VariableReviewStepProps {
     variableName: string,
     patch: Partial<Pick<SurveyVariable, 'type' | 'role'>>,
   ) => void
+  /** The record unit and key, which need the variables. */
+  record: ReactNode
 }
 
 export function VariableReviewStep({
   variables,
   onCorrectVariable,
+  record,
 }: VariableReviewStepProps) {
   const { t } = useI18n()
 
@@ -31,6 +35,8 @@ export function VariableReviewStep({
         <h2>{t('variables.title')}</h2>
         <HelpText>{t('variables.help')}</HelpText>
       </div>
+
+      {variables.length > 0 ? record : null}
 
       {variables.length === 0 ? (
         <p className="empty-state">{t('variables.empty')}</p>

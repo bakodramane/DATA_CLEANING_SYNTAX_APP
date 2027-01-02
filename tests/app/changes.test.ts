@@ -127,6 +127,8 @@ describe('work at risk', () => {
     state = correctVariableInState(state, 'age', { type: 'continuous' })
 
     expect(workAtRisk(state)).toEqual({
+      recordKey: 0,
+      comparisonRules: 0,
       decisions: 1,
       manualVariables: 1,
       corrections: 1,

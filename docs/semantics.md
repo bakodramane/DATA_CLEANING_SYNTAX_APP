@@ -150,6 +150,11 @@ skip patterns but no structural rules.
 
 ### 3.4 Consistency check
 
+An analyst's comparison rule is one such step (`step_rule_r<n>`). The app accepts only a condition
+that its parser and checker can run, and the rule only flags. A renamed variable is renamed in the
+condition from its parsed form. A rule whose variable was removed, or changed to a type it cannot
+compare, is kept, listed as not applicable with the reason, and gets no executable line.
+
 Condition `sales > 0 and production <= 0` (breach when true).
 
 | Case                                    | Now     | Before         |
@@ -164,10 +169,22 @@ For compound conditions (U1), the flag is 1 when the known parts already make th
 missing. A variable that is only tested with `missing` or `not missing` is never needed. Before,
 the Python line did not run (F2) and Stata used `&&` (F5).
 
-### 3.5 Duplicate identifier check
+### 3.5 Duplicate and missing identifiers
 
-Each check makes a duplicate flag and a missing-identifier flag (always 1 or 0, 1 when any key
-part is missing).
+Duplicate records are checked once, on the **record key** the analyst chooses (one variable or
+several, any role), never on each identifier by itself: in a person-level file a repeated
+`household_id` is expected. The check (`step_record_key_duplicates`) makes
+`flag_record_key_duplicate` and `flag_record_key_missing` (always 1 or 0, 1 when any key part is
+missing). Each identifier also keeps its own missing-identifier flag, with or without a key.
+
+No duplicate check is made, and the Variables step, script headers, coverage and summary say why,
+when: no key is chosen; a variable of the key was removed (or a dictionary imported again) and the
+analyst has not confirmed the key; the analyst turned the check off; or the preset omits duplicate
+checks and the analyst did not turn it on. A shortened key is never used, since it gives false
+duplicates. A plan exported earlier with per-identifier duplicate steps renders as before.
+
+A declared code in a key counts as missing only when its declaration step is in the plan
+(section 2). The key check flags:
 
 | Case                                     | Duplicate, now | Missing identifier, now | Before (R / Python / PSPP / Stata)   |
 | ---------------------------------------- | -------------- | ----------------------- | ------------------------------------ |

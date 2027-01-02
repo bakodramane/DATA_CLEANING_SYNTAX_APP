@@ -5,3 +5,5 @@ node_modules
 playwright-report
 test-results
 tests/fixtures/cleaning-plan-v0.9.0.json
+tests/fixtures/cleaning-plan-wp4.json
+tests/fixtures/project-v1.cleaning-project.json

@@ -7,6 +7,7 @@ import {
   createCleaningPlanFromSelectedRules,
 } from '../appState'
 import { deriveRuleSelection, plainVariables } from '../decisions'
+import { recordChecks } from '../recordChecks'
 import type {
   DecisionState,
   PlanIdentity,
@@ -30,9 +31,17 @@ export function contentFingerprint({
   decisions,
 }: ProjectContent): string {
   // The next ID number changes no output.
-  const { variables, overrides, removed } = decisions
+  const { variables, overrides, removed, record, consistencyRules } = decisions
 
-  return fingerprint({ language, project, variables, overrides, removed })
+  return fingerprint({
+    language,
+    project,
+    variables,
+    overrides,
+    removed,
+    record,
+    consistencyRules,
+  })
 }
 
 /** The same object when the content is unchanged. */
@@ -61,6 +70,7 @@ export function derivePlan(
           selection.selectedByName,
           context,
           identity,
+          recordChecks(decisions),
         )
       : undefined
 

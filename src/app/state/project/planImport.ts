@@ -2,6 +2,8 @@
 // into a project as far as it can be, and everything else is listed.
 import {
   canonicalJson,
+  conditionVariables,
+  parseCondition,
   stepRuleIds,
   TARGET_LANGUAGES,
   type CleaningPlan,
@@ -19,7 +21,14 @@ import {
   getDefaultSelectedRuleIdsForPreset,
   getPresetRuleOptions,
 } from '../appState'
+import {
+  emptyRecord,
+  KEY_STEP_ID,
+  presetChecksDuplicates,
+  RULE_STEP_PREFIX,
+} from '../recordChecks'
 import type {
+  ConsistencyRule,
   DecisionState,
   ProjectMetadata,
   RuleDecision,
@@ -146,11 +155,116 @@ function inferDecisions(
     return { id, variable }
   })
 
+  return restoreRecordChecks(
+    plan,
+    {
+      variables,
+      overrides,
+      removed: [],
+      nextVariableNumber: variables.length + 1,
+      record: emptyRecord(),
+      consistencyRules: [],
+      nextRuleNumber: 1,
+    },
+    project,
+    notices,
+  )
+}
+
+// The record unit, key and analyst rules, which only newer plans hold.
+function restoreRecordChecks(
+  plan: CleaningPlan,
+  state: DecisionState,
+  project: ProjectMetadata,
+  notices: Notice[],
+): DecisionState {
+  const ids = new Map(
+    state.variables.map(({ id, variable }) => [variable.name, id]),
+  )
+  const recorded = plan.record
+  let nextVariableNumber = state.nextVariableNumber
+  const record = emptyRecord()
+
+  if (recorded) {
+    const { unit, unitName, key = [], duplicateCheck } = recorded
+
+    if (unit) {
+      record.unit = unit
+    }
+
+    record.unitName = unitName ?? ''
+    record.key = [...new Set(key.flatMap((name) => ids.get(name) ?? []))]
+    record.lostKey = key.filter((name) => !ids.has(name))
+
+    if (duplicateCheck === 'deselected') {
+      record.duplicates = 'deselected'
+    } else if (
+      duplicateCheck === 'included' &&
+      !presetChecksDuplicates(project.methodologyPreset)
+    ) {
+      record.duplicates = 'selected'
+    }
+
+    notices.push({ code: 'plan_deselected_rules_unknown' })
+  }
+
+  if (!recorded?.key) {
+    notices.push({ code: 'plan_record_unknown' })
+  }
+
+  const rules = new Map<string, ConsistencyRule>()
+
+  plan.steps.forEach((step) => {
+    const { source, analystRuleId, ruleName, condition, unavailable } =
+      step.parameters
+
+    if (
+      source !== 'analyst' ||
+      typeof analystRuleId !== 'string' ||
+      !/^r[1-9][0-9]{0,8}$/.test(analystRuleId) ||
+      step.id !== `${RULE_STEP_PREFIX}${analystRuleId}` ||
+      typeof ruleName !== 'string' ||
+      typeof condition !== 'string'
+    ) {
+      return
+    }
+
+    const parsed = parseCondition(condition)
+    const refs = (parsed ? conditionVariables(parsed) : []).flatMap((name) => {
+      const id = ids.get(name)
+
+      return id ? [{ id, name }] : []
+    })
+
+    // A rule that could not be applied stays so, under an ID no variable has.
+    if (unavailable) {
+      const name = String((unavailable as { variable?: unknown }).variable)
+      refs.push({ id: `v${nextVariableNumber++}`, name })
+    }
+
+    rules.set(analystRuleId, {
+      id: analystRuleId,
+      name: ruleName,
+      condition,
+      reason: step.rationale,
+      selected: true,
+      refs,
+    })
+  })
+
+  const consistencyRules = [...rules.values()]
+
   return {
-    variables,
-    overrides,
-    removed: [],
-    nextVariableNumber: variables.length + 1,
+    ...state,
+    nextVariableNumber,
+    record,
+    consistencyRules,
+    nextRuleNumber:
+      1 +
+      consistencyRules.reduce(
+        (highest, { id }) => Math.max(highest, Number(id.slice(1))),
+        0,
+      ),
   }
 }
 
@@ -191,6 +305,21 @@ function compareSteps(plan: CleaningPlan, project: SavedProject): Notice[] {
   const matched = new Set<CleaningStep>()
   const notices = plan.steps.flatMap((step): Notice[] => {
     const ruleIds = stepRuleIds(step)
+
+    // The key check and the analyst's rules are made by no rule of the library.
+    if (step.id === KEY_STEP_ID || step.id.startsWith(RULE_STEP_PREFIX)) {
+      const again = steps.find(({ id }) => id === step.id)
+
+      if (!again) {
+        return [{ code: 'plan_step_not_restored', params: { stepId: step.id } }]
+      }
+
+      matched.add(again)
+      return saysTheSame(step, again)
+        ? []
+        : [{ code: 'plan_step_differs', params: { stepId: step.id } }]
+    }
+
     const found = ruleIds.map((ruleId) => byRule.get(key(ruleId, step)))
     const same = found.filter((item) => item !== undefined)
 

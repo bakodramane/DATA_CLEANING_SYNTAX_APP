@@ -131,14 +131,22 @@ it('does not recode a Stata text variable, which mvdecode rejects', () => {
 })
 
 it('keeps Stata temporary names within the 31 characters of a local', () => {
-  const stata = renderScriptsForPlan(
-    plan(
-      'identification_number_household_a,A,identifier,identifier,,,,,',
-      'identification_number_household_b,B,identifier,identifier,,,,,',
-    ),
-    ['stata14'],
-    'en',
-  ).stata14!.content
+  const withKey = buildPlan(
+    [
+      'variable_name,variable_label,data_type,role',
+      'identification_number_household_a,A,identifier,identifier',
+      'identification_number_household_b,B,identifier,identifier',
+    ].join('\n'),
+    'basic_validation',
+    {
+      key: [
+        'identification_number_household_a',
+        'identification_number_household_b',
+      ],
+    },
+  )
+  const stata = renderScriptsForPlan(withKey, ['stata14'], 'en').stata14!
+    .content
   const names = [...stata.matchAll(/^tempvar (.+)$/gm)].flatMap((match) =>
     match[1].split(' '),
   )

@@ -1,7 +1,8 @@
 // The project file: the analyst's inputs, and nothing derived from them. It is
 // read as untrusted input, and reading never throws.
 import planSchema from '../../../../docs/schemas/cleaning-plan-v1.schema.json'
-import projectSchema from '../../../../docs/schemas/project-v1.schema.json'
+import projectV1Schema from '../../../../docs/schemas/project-v1.schema.json'
+import projectSchema from '../../../../docs/schemas/project-v2.schema.json'
 import type { CleaningPlan } from '../../../core'
 import type { LanguageCode } from '../../../i18n'
 import type { DictionaryImportWarning } from '../../../importers'
@@ -19,6 +20,7 @@ import {
   type Migrations,
   type ProjectDocument,
 } from './migrations'
+import { IDENTIFIER_RULE_ID } from '../recordChecks'
 import { convertPlan } from './planImport'
 import { findSchemaProblem, type Schema } from './schema'
 
@@ -64,6 +66,9 @@ interface ProjectFile {
   overrides: DecisionState['overrides']
   removedDecisions: DecisionState['removed']
   nextVariableNumber: number
+  record: DecisionState['record']
+  consistencyRules: DecisionState['consistencyRules']
+  nextRuleNumber: number
   importWarnings: DictionaryImportWarning[]
   history: ReviewHistory
 }
@@ -91,6 +96,9 @@ export function saveProject(saved: SavedProject, build?: string): SaveResult {
     overrides: decisions.overrides,
     removedDecisions: decisions.removed,
     nextVariableNumber: decisions.nextVariableNumber,
+    record: decisions.record,
+    consistencyRules: decisions.consistencyRules,
+    nextRuleNumber: decisions.nextRuleNumber,
     importWarnings: saved.importWarnings,
     history: saved.history,
   }
@@ -160,6 +168,17 @@ function openProjectDocument(
     })
   }
 
+  // An older file is checked against its own schema first, so that a migration
+  // never writes over something the file holds.
+  const oldProblem =
+    version === 1
+      ? findSchemaProblem(document, projectV1Schema as Schema)
+      : null
+
+  if (oldProblem) {
+    return refused(structure(oldProblem))
+  }
+
   const current = migrateProject(
     document,
     version,
@@ -197,6 +216,9 @@ function openProjectDocument(
       overrides: file.overrides,
       removed: file.removedDecisions,
       nextVariableNumber: file.nextVariableNumber,
+      record: file.record,
+      consistencyRules: file.consistencyRules,
+      nextRuleNumber: file.nextRuleNumber,
     },
     importWarnings: file.importWarnings,
     history: file.history,
@@ -221,6 +243,10 @@ function openProjectDocument(
         current: RULE_LIBRARY_VERSION,
       },
     })
+  }
+
+  if (version === 1) {
+    notices.push(...recordKeyNotices(project.decisions))
   }
 
   notices.push(...unknownRuleNotices(project.decisions))
@@ -323,7 +349,28 @@ function findInconsistency(file: ProjectFile): Refusal | undefined {
     }
   }
 
-  const known = [...ids, ...file.removedDecisions.map((d) => d.variableId)]
+  const ruleIds = new Set<string>()
+
+  for (const { id } of file.consistencyRules) {
+    if (ruleIds.has(id)) {
+      return { code: 'duplicate_id', params: { id } }
+    }
+
+    ruleIds.add(id)
+  }
+
+  if (
+    file.record.key.some((id) => !ids.has(id)) ||
+    [...ruleIds].some((id) => Number(id.slice(1)) >= file.nextRuleNumber)
+  ) {
+    return { code: 'inconsistent_ids' }
+  }
+
+  const known = [
+    ...ids,
+    ...file.removedDecisions.map((d) => d.variableId),
+    ...file.consistencyRules.flatMap((rule) => rule.refs.map(({ id }) => id)),
+  ]
   const stray = Object.keys(file.overrides).find((id) => !ids.has(id))
 
   // A later variable must never take over the ID of an earlier one.
@@ -335,6 +382,25 @@ function findInconsistency(file: ProjectFile): Refusal | undefined {
   }
 
   return undefined
+}
+
+// What an older project loses: duplicate checks now need the unit and key.
+function recordKeyNotices({ variables, overrides }: DecisionState): Notice[] {
+  if (variables.length === 0) {
+    return []
+  }
+
+  return [
+    { code: 'record_key_needed' },
+    ...variables
+      .filter(({ id }) => overrides[id]?.[IDENTIFIER_RULE_ID] === 'deselected')
+      .map(
+        ({ variable }): Notice => ({
+          code: 'duplicate_deselected_kept',
+          params: { variable: variable.name },
+        }),
+      ),
+  ]
 }
 
 // Kept, never dropped, and always listed.

@@ -51,6 +51,7 @@ describe('opening a plan exported by v0.9.0', () => {
     expect(result.source).toBe('plan')
     expect(codes(result.notices)).toEqual([
       ...UNRECOVERABLE,
+      'plan_record_unknown',
       'app_build_differs',
     ])
     expect(result.project).toMatchObject({
@@ -168,6 +169,9 @@ describe('opening a plan exported by this version', () => {
     expect(codes(result.notices)).toEqual([
       ...UNRECOVERABLE,
       'plan_decision_inferred',
+      // The project had chosen no key.
+      'plan_deselected_rules_unknown',
+      'plan_record_unknown',
     ])
     expect(outputs(result.project).plan!.steps).toEqual(
       outputs(original).plan!.steps,

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { describe, expect, it } from 'vitest'
 import planSchema from '../../docs/schemas/cleaning-plan-v1.schema.json'
-import projectSchema from '../../docs/schemas/project-v1.schema.json'
+import projectSchema from '../../docs/schemas/project-v2.schema.json'
 import {
   importCsvDictionaryText,
   importDdiXmlDictionaryText,
@@ -35,6 +35,7 @@ import {
   translateNotice,
   translateRefusal,
 } from '../../src/app/state/project/messages'
+import { PROJECT_MIGRATIONS } from '../../src/app/state/project/migrations'
 import {
   openProject,
   saveProject,
@@ -103,6 +104,9 @@ describe('saving and opening a project', () => {
         'importWarnings',
         'language',
         'nextVariableNumber',
+        'record',
+        'consistencyRules',
+        'nextRuleNumber',
         'overrides',
         'project',
         'projectId',
@@ -383,7 +387,7 @@ describe('refusals', () => {
   })
 
   it.each<[string, string, (d: Json) => void]>([
-    ['newer_version', 'newer schema', (d) => (d.schemaVersion = 2)],
+    ['newer_version', 'newer schema', (d) => (d.schemaVersion = 3)],
     ['unsupported_version', 'older schema', (d) => (d.schemaVersion = 0)],
     ['invalid_structure', 'no version', (d) => delete d.schemaVersion],
     ['invalid_structure', 'unknown field', (d) => (d.plan = {})],
@@ -487,6 +491,7 @@ describe('migration', () => {
     const result = openProject(old, {
       ...options,
       migrations: {
+        ...PROJECT_MIGRATIONS,
         0: ({ locale, ...rest }) => ({ ...rest, language: locale }),
       },
     })
@@ -501,7 +506,10 @@ describe('migration', () => {
       },
       (d: Json) => d,
     ].map((step) => {
-      const result = openProject(old, { ...options, migrations: { 0: step } })
+      const result = openProject(old, {
+        ...options,
+        migrations: { ...PROJECT_MIGRATIONS, 0: step },
+      })
       return result.ok ? 'opened' : result.reasons[0].code
     })
 

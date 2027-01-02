@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { BUILD_ID } from './state/buildId'
 import {
   createAutosave,
+  type Autosave,
   keptCsv,
   prunableKeys,
   readAutosave,
@@ -33,6 +34,7 @@ export interface Work {
   step: WorkflowStepId
   csvText: string
   manual: ManualDraft
+  comparison?: Autosave['comparison']
   /** Nothing that would be missed, pasted text aside. */
   empty: boolean
 }
@@ -62,7 +64,12 @@ function preferred(): boolean {
 }
 
 const workSignature = (work: Work, csvText = work.csvText) =>
-  JSON.stringify([work.contentFingerprint, csvText, work.manual])
+  JSON.stringify([
+    work.contentFingerprint,
+    csvText,
+    work.manual,
+    work.comparison,
+  ])
 
 const fullSignature = (work: Work) =>
   JSON.stringify([workSignature(work), work.step, work.saved])
@@ -136,6 +143,7 @@ export function useAutosave(work: Work) {
           step: now.step,
           csvText,
           manual: now.manual,
+          comparison: now.comparison,
           file: file.content,
         })
       }

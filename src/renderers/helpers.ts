@@ -323,6 +323,14 @@ export function renderScriptStatus(
       unavailable: counts.unavailable,
       language: name[target],
     }),
+    ...(coverage.duplicatesNotChecked
+      ? [
+          rendererComment(
+            language,
+            `status.duplicates.${coverage.duplicatesNotChecked}`,
+          ),
+        ]
+      : []),
     ...(build ? [rendererComment(language, 'status.build', { build })] : []),
   ]
     .map(comment)

@@ -156,7 +156,7 @@ export const fr: TranslationDictionary = {
     'Les regles de validation, d examen des valeurs atypiques et d imputation ne sont pas selectionnees par defaut.',
   'preset.basic_validation.name': 'Validation de base uniquement',
   'preset.basic_validation.description':
-    'Selectionne les libelles, declarations de valeurs manquantes, controles d intervalle ou de domaine, controles des identifiants en double et avertissements de protection.',
+    'Sélectionne les libellés, déclarations de valeurs manquantes, contrôles d’intervalle ou de domaine, contrôle des identifiants vides, contrôle des doublons sur une clé d’identification choisie et avertissements de protection.',
   'preset.basic_validation.useCase':
     'A utiliser pour une premiere validation des metadonnees lorsque les decisions de traitement sont hors perimetre.',
   'preset.basic_validation.caution':
@@ -290,7 +290,8 @@ export const fr: TranslationDictionary = {
   'stepType.audit_log': 'journal d audit',
   'stepType.consistency_check': 'controle de coherence',
   'stepType.domain_check': 'controle de domaine',
-  'stepType.duplicate_id_check': 'controle des identifiants en double',
+  'stepType.duplicate_id_check': 'contrôle des identifiants en double',
+  'stepType.missing_id_check': 'contrôle des identifiants manquants',
   'stepType.imputation': 'imputation',
   'stepType.import_declaration': 'declaration d importation',
   'stepType.missing_value_declaration': 'declaration des valeurs manquantes',
@@ -313,7 +314,7 @@ export const fr: TranslationDictionary = {
     'protection des valeurs manquantes structurelles',
   'ruleFamily.skip_pattern_checks': 'controles de filtre',
   'ruleFamily.duplicate_identifier_checks':
-    'controles des identifiants en double',
+    'contrôles des identifiants et de la clé d’identification',
   'ruleFamily.consistency_checks': 'controles de coherence',
   'ruleFamily.outlier_detection': 'marquage des valeurs atypiques',
   'ruleFamily.outlier_treatment': 'traitement des valeurs atypiques',
@@ -399,11 +400,11 @@ export const fr: TranslationDictionary = {
   'rule.skip_pattern_check.rationale':
     'Les dependances de filtre definissent quand une question est applicable et doivent etre controlees avant de traiter les valeurs manquantes.',
   'rule.duplicate_identifier_check.label':
-    'Controle des identifiants en double',
+    'Contrôle des identifiants manquants',
   'rule.duplicate_identifier_check.description':
-    'Verifier si les valeurs d identifiant sont dupliquees.',
+    'Signale les identifiants vides. Les doublons d’enregistrements ne sont contrôlés que sur une clé d’identification choisie.',
   'rule.duplicate_identifier_check.rationale':
-    'Les identifiants sont des cles d audit et de liaison; les doublons peuvent compromettre le couplage des enregistrements et doivent etre marques.',
+    'Les identifiants sont des clés d’audit et d’appariement ; un identifiant vide rompt l’appariement et doit être signalé. Les doublons ne sont contrôlés que sur une clé d’identification choisie.',
   'rule.design_variable_protection_warning.label':
     'Avertissement de protection des variables de plan de sondage',
   'rule.design_variable_protection_warning.description':
@@ -791,6 +792,14 @@ export const fr: TranslationDictionary = {
     'L’étape {stepId} du plan n’a pas été restaurée.',
   'project.notice.plan_step_differs':
     'L’étape {stepId} a été restaurée, mais ses paramètres diffèrent de ceux du plan.',
+  'project.notice.record_key_needed':
+    'Les doublons ne sont plus contrôlés sur chaque identifiant. Choisissez l’unité d’enregistrement et la clé d’identification à l’étape Variables. Aucune clé n’a été devinée.',
+  'project.notice.duplicate_deselected_kept':
+    'Votre décision de ne pas appliquer la règle des identifiants à {variable} est conservée : ses valeurs vides ne sont pas signalées. Elle ne commande pas le contrôle des doublons sur la clé d’identification.',
+  'project.notice.plan_record_unknown':
+    'Ce plan ne contient aucune clé d’identification. Le contrôle des doublons exige l’unité d’enregistrement et la clé : choisissez-les à l’étape Variables. Aucune clé n’a été devinée.',
+  'project.notice.plan_deselected_rules_unknown':
+    'Les règles de comparaison non sélectionnées ne figurent pas dans un plan et ne sont pas restaurées.',
   'project.notice.plan_step_added':
     'L’étape {stepId} figure dans le nouveau plan et non dans le plan ouvert.',
   'projectFile.title': 'Projet',
@@ -905,4 +914,142 @@ export const fr: TranslationDictionary = {
   'history.project_saved': 'Projet enregistré.',
   'history.plan_converted': 'Projet créé à partir d’un Plan d’apurement.',
   'summary.unknownRule': 'règle absente de cette version de l’application',
+  'record.title': 'Unité d’enregistrement et clé d’identification',
+  'record.help':
+    'Indiquez ce qu’est un enregistrement (une ligne) de vos données et quelles variables l’identifient. Les doublons d’enregistrements sont contrôlés sur cette clé seulement.',
+  'record.unit': 'Un enregistrement est',
+  'record.unit.none': 'Non choisi',
+  'record.unit.household': 'Un ménage',
+  'record.unit.person': 'Une personne',
+  'record.unit.plot': 'Une parcelle',
+  'record.unit.other': 'Autre chose',
+  'record.unitName': 'Nom de l’unité d’enregistrement',
+  'record.addKey': 'Ajouter une variable à la clé',
+  'record.addKey.choose': 'Choisir une variable',
+  'record.key': 'Clé d’identification',
+  'record.key.none': 'Aucune clé choisie.',
+  'record.removeKey': 'Retirer {variable} de la clé',
+  'record.lost':
+    'Retirées de la clé parce que la variable n’existe plus : {variables}. Une clé raccourcie donnerait de faux doublons : aucun contrôle des doublons n’est fait. Ajoutez de nouveau les variables de la clé, puis confirmez.',
+  'record.confirm': 'La clé affichée est complète',
+  'record.confirmNone': 'Continuer sans clé',
+  'record.checkDuplicates':
+    'Contrôler les doublons d’enregistrements sur cette clé',
+  'record.duplicates.included':
+    'Les doublons d’enregistrements sont contrôlés sur la clé affichée.',
+  'record.duplicates.no_key':
+    'Les doublons d’enregistrements ne sont pas contrôlés : aucune clé d’identification n’est choisie.',
+  'record.duplicates.key_incomplete':
+    'Les doublons d’enregistrements ne sont pas contrôlés : la clé n’est pas complète tant que vous ne l’avez pas confirmée.',
+  'record.duplicates.deselected':
+    'Les doublons d’enregistrements ne sont pas contrôlés : vous avez désactivé ce contrôle.',
+  'record.duplicates.not_in_preset':
+    'Les doublons d’enregistrements ne sont pas contrôlés : le préréglage méthodologique n’inclut pas les contrôles de doublons.',
+  'record.deselectedIdentifiers':
+    'Vous avez désactivé la règle des identifiants pour {variables}. Cette décision est conservée pour leurs valeurs vides ; elle ne commande pas le contrôle des doublons sur la clé.',
+  'record.warning.weight':
+    '{variable} est une pondération. Une pondération identifie rarement un enregistrement.',
+  'record.warning.missingCodes':
+    '{variable} a des codes manquants déclarés. Si la déclaration des codes est sélectionnée, un enregistrement portant un tel code n’a pas de clé complète ; sinon le code compte comme une valeur.',
+  'ruleForm.title': 'Vos règles de comparaison',
+  'ruleForm.help':
+    'Écrivez la condition d’une anomalie. Un enregistrement est signalé quand elle est vraie. Une règle ne fait que signaler : elle ne modifie ni ne supprime aucune valeur.',
+  'ruleForm.none': 'Aucune règle de comparaison pour le moment.',
+  'ruleForm.name': 'Nom de la règle',
+  'ruleForm.condition': 'Un enregistrement est une anomalie quand',
+  'ruleForm.reason': 'Motif de la règle',
+  'ruleForm.examples':
+    'Utilisez les noms de variables, ==, !=, <, <=, >, >=, and, or, not, missing( ). Exemples :',
+  'ruleForm.runnable':
+    'Cette condition peut être exécutée. Un enregistrement n’est pas évalué quand une valeur nécessaire à la condition manque.',
+  'ruleForm.add': 'Ajouter la règle',
+  'ruleForm.update': 'Enregistrer les modifications de la règle',
+  'ruleForm.cancel': 'Abandonner la modification',
+  'ruleForm.editRule': 'Modifier la règle {name}',
+  'ruleForm.removeRule': 'Supprimer la règle {name}',
+  'ruleForm.selected': 'Sélectionnée',
+  'ruleForm.deselected': 'Non sélectionnée : elle n’est pas dans les scripts.',
+  'ruleForm.notApplicable':
+    'Non applicable : aucun enregistrement n’est contrôlé.',
+  'ruleForm.notAccepted': 'Refusée comme contrôle.',
+  'ruleForm.name_required': 'Donnez un nom à la règle.',
+  'ruleForm.reason_required': 'Indiquez le motif de la règle.',
+  'ruleForm.problem.unparsed':
+    'Ce texte ne peut pas être exécuté comme contrôle. Écrivez des comparaisons de variables, de nombres ou de textes entre guillemets, reliées par and, or, not. L’arithmétique et les phrases ne sont pas comprises.',
+  'ruleForm.problem.unknown_variable':
+    'Aucune variable ne s’appelle « {variable} ». Les majuscules comptent.',
+  'ruleForm.problem.type_mismatch':
+    '« {variable} » ne peut pas être comparée ainsi. Comparez des nombres à des nombres et du texte à du texte entre guillemets ; seule l’égalité s’applique au texte ; les dates ne sont pas comparées.',
+  'ruleForm.problem.declared_missing_code':
+    'Ceci teste un code manquant déclaré de « {variable} ». Les valeurs manquantes ne sont pas évaluées ; utilisez missing({variable}) pour les tester.',
+  'ruleForm.problem.unsafe_text':
+    'Le texte entre guillemets comparé à « {variable} » contient des caractères qui ne peuvent pas être écrits sans risque dans un script.',
+  'ruleForm.problem.variable_removed':
+    'La variable « {variable} » a été supprimée après l’enregistrement de la règle. Modifiez la règle et enregistrez-la de nouveau.',
+  'ruleForm.problem.name_not_writable':
+    'Le nouveau nom de « {variable} » ne peut pas être écrit dans une condition. Renommez la variable ou modifiez la règle.',
+  'coverage.reason.variable_removed':
+    'La variable « {variable} » a été supprimée après l’enregistrement de la règle.',
+  'coverage.reason.name_not_writable':
+    'Le nouveau nom de « {variable} » ne peut pas être écrit dans une condition.',
+  'coverage.duplicates.no_key':
+    'Les doublons d’enregistrements ne sont pas contrôlés : aucune clé d’identification n’est choisie.',
+  'coverage.duplicates.key_incomplete':
+    'Les doublons d’enregistrements ne sont pas contrôlés : une variable de la clé a été supprimée et la clé n’est pas confirmée.',
+  'coverage.duplicates.deselected':
+    'Les doublons d’enregistrements ne sont pas contrôlés : vous avez désactivé ce contrôle.',
+  'coverage.duplicates.not_in_preset':
+    'Les doublons d’enregistrements ne sont pas contrôlés : le préréglage méthodologique n’inclut pas les contrôles de doublons.',
+  'coverage.duplicates.no_step':
+    'Les doublons d’enregistrements ne sont pas contrôlés : le plan n’a aucun contrôle des doublons.',
+  'recordKey.rationale':
+    'Chaque enregistrement doit être unique sur la clé d’identification. Les enregistrements qui partagent une clé sont signalés ; aucun n’est supprimé.',
+  'summary.record': 'Unité d’enregistrement et clé d’identification',
+  'summary.unit': 'Unité d’enregistrement',
+  'summary.key': 'Clé d’identification',
+  'summary.notChosen': 'Non choisi',
+  'summary.keyLost': 'Incomplète : {variables} supprimée(s), sans confirmation',
+  'summary.duplicateDecision.selected':
+    'Contrôle des doublons sur la clé (décision : sélectionné)',
+  'summary.duplicateDecision.deselected':
+    'Contrôle des doublons sur la clé (décision : non sélectionné)',
+  'summary.ownRules': 'Vos règles de comparaison',
+  'summary.ownRulesNone': 'Aucune règle de comparaison n’a été saisie.',
+  'summary.ruleCondition': 'Anomalie quand',
+  'summary.ruleReason': 'Motif',
+  'preview.duplicates.included':
+    'Le contrôle des doublons sur la clé d’identification sera fait.',
+  'preview.duplicates.not_in_preset':
+    'Le contrôle des doublons sur la clé d’identification ne sera pas fait : ce préréglage ne l’inclut pas.',
+  'preview.comparisonRules':
+    'Vos règles de comparaison ne sont pas modifiées par le préréglage : {count}.',
+  'replace.recordKey': 'La clé d’identification, à choisir de nouveau',
+  'replace.comparisonRules':
+    'Règles de comparaison que vous avez écrites : {count}',
+  'change.lostKey': 'Variables de la clé supprimées',
+  'change.lostKeyHelp':
+    '{variables}. Les doublons ne sont pas contrôlés tant que vous n’avez pas confirmé la clé à l’étape Variables.',
+  'change.rules': 'Vos règles de comparaison qui ne s’appliquent plus',
+  'change.count.lostKey.one': '{count} variable de la clé supprimée',
+  'change.count.lostKey.many': '{count} variables de la clé supprimées',
+  'change.count.rules.one': '{count} règle de comparaison ne s’applique plus',
+  'change.count.rules.many':
+    '{count} règles de comparaison ne s’appliquent plus',
+  'history.record_unit_changed': 'Unité d’enregistrement modifiée.',
+  'history.record_key_changed': 'Clé d’identification modifiée : {key}.',
+  'history.record_key_confirmed': 'Clé d’identification confirmée : {key}.',
+  'history.duplicate_check_selected':
+    'Contrôle des doublons sur la clé sélectionné.',
+  'history.duplicate_check_deselected':
+    'Contrôle des doublons sur la clé désélectionné.',
+  'history.duplicate_check_cleared':
+    'Contrôle des doublons sur la clé revenu au préréglage.',
+  'history.consistency_rule_added': 'Règle de comparaison ajoutée : {rule}.',
+  'history.consistency_rule_edited': 'Règle de comparaison modifiée : {rule}.',
+  'history.consistency_rule_removed':
+    'Règle de comparaison supprimée : {rule}.',
+  'history.consistency_rule_selected':
+    'Règle de comparaison sélectionnée : {rule}.',
+  'history.consistency_rule_deselected':
+    'Règle de comparaison désélectionnée : {rule}.',
 }

@@ -320,17 +320,18 @@
     "id": "duplicate_identifier_check",
     "family": "duplicate_identifier_checks",
     "scope": "variable",
-    "label": "Duplicate identifier check",
-    "description": "Check whether identifier values are duplicated.",
+    "label": "Missing identifier check",
+    "description": "Flag blank identifiers. Duplicate records are checked only on a chosen record key.",
     "applicableRoles": ["identifier"],
     "defaultAction": "flag",
     "requiresReview": true,
     "isAutomatic": true,
     "generatedStepType": "duplicate_id_check",
     "parameters": {
-      "checkMissingIds": true
+      "checkMissingIds": true,
+      "checkDuplicates": false
     },
-    "rationale": "Identifiers are audit and linkage keys; duplicates can break record linkage and should be flagged.",
+    "rationale": "Identifiers are audit and linkage keys; a blank one breaks record linkage and should be flagged. Duplicate records are checked only on a chosen record key.",
     "citationKeys": ["IHSN_DDI", "DE_WAAL_2011"],
     "severity": "error",
     "recommendation": "recommended",

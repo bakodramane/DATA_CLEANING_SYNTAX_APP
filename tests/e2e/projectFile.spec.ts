@@ -168,8 +168,8 @@ test('a refused file leaves the work as it was', async ({ page }, info) => {
     ],
     [
       'newer',
-      JSON.stringify({ ...project, schemaVersion: 2 }),
-      t('en', 'project.refusal.newer_version', { saved: 2, known: 1 }),
+      JSON.stringify({ ...project, schemaVersion: 3 }),
+      t('en', 'project.refusal.newer_version', { saved: 3, known: 2 }),
     ],
   ]
 

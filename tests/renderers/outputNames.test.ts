@@ -79,10 +79,21 @@ describe('output names', () => {
         'a_very_long_variable_name_for_income_two,Two,continuous,analysis,,,0,9,',
       ),
       'analysis_ready_imputation',
+      {
+        key: [
+          'identification_number_household_a',
+          'identification_number_household_b',
+        ],
+      },
     )
     const flags = expectSoundNames(plan)
 
-    expect([...flags].filter((n) => n.includes('_dupid'))).toHaveLength(2)
+    // One duplicate check, on the key; each identifier keeps its blank check.
+    expect([...flags].filter((n) => n.includes('_dup'))).toEqual([
+      'flag_record_key_duplicate',
+    ])
+    expect([...flags].filter((n) => n.includes('_misid'))).toHaveLength(2)
+    expect(flags).toContain('flag_record_key_missing')
   })
 
   it('keeps two hand-made consistency checks apart', () => {

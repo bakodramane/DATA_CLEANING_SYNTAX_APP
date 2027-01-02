@@ -60,6 +60,8 @@ export function ChangeNotice({ notice, onDismiss }: ChangeNoticeProps) {
           ['notInEffect', notice.notInEffect.length],
           ['removed', notice.removed.length],
           ['notes', notice.notes.length],
+          ['lostKey', notice.lostKey.length],
+          ['rules', notice.rules.length],
           ['gained', notice.gainedCount],
         ] as const
       )
@@ -74,7 +76,9 @@ export function ChangeNotice({ notice, onDismiss }: ChangeNoticeProps) {
     notice.lost.length +
       notice.notInEffect.length +
       notice.removed.length +
-      notice.notes.length >
+      notice.notes.length +
+      notice.lostKey.length +
+      notice.rules.length >
       0
 
   return (
@@ -151,6 +155,32 @@ export function ChangeNotice({ notice, onDismiss }: ChangeNoticeProps) {
                         <code>{entry.variableName}</code>:{' '}
                         {translateRuleLabel(language, entry.rule)} (
                         {t(`value.${entry.decision}`)})
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+              {notice.lostKey.length > 0 ? (
+                <>
+                  <h4>{t('change.lostKey')}</h4>
+                  <p>
+                    {t('change.lostKeyHelp', {
+                      variables: notice.lostKey.join(', '),
+                    })}
+                  </p>
+                </>
+              ) : null}
+              {notice.rules.length > 0 ? (
+                <>
+                  <h4>{t('change.rules')}</h4>
+                  <ul>
+                    {notice.rules.map(({ rule, problem }) => (
+                      <li key={rule.id}>
+                        {rule.name}
+                        {t('punctuation.colon')}{' '}
+                        {t(`ruleForm.problem.${problem!.code}`, {
+                          variable: problem!.variable ?? '',
+                        })}
                       </li>
                     ))}
                   </ul>

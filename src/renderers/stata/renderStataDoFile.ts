@@ -582,6 +582,16 @@ function renderStructuralMissingCheck(
   const partialMessage =
     'Stata structural-missing checks are rendered as review flags only; values are not recoded or imputed.'
 
+  if (typeof step.parameters.ruleName === 'string') {
+    lines.push(
+      stataComment(
+        rendererComment(context.commentLanguage, 'comment.ruleName', {
+          name: sanitizeCommentText(step.parameters.ruleName),
+        }),
+      ),
+    )
+  }
+
   context.warnings.push(`Step "${step.id}": ${partialMessage}`)
   lines.push(
     stataComment(rendererWarning(context.commentLanguage, partialMessage)),
@@ -782,6 +792,27 @@ function renderDuplicateIdCheck(
   }
 
   const byVariables = variables.map((variable) => variable.name).join(' ')
+
+  if (step.parameters.checkDuplicates === false) {
+    const missing = context.names.forStep('missing_id', step)
+    context.coverage.executable(step, undefined, missing)
+    lines.push(
+      stataComment(
+        rendererComment(context.commentLanguage, 'comment.identifierOnly'),
+      ),
+      ...flagLines(
+        missing,
+        `Flag: blank identifier in ${byVariables}`,
+        joinTests(
+          'stata14',
+          'or',
+          variables.map((variable) => context.tests.missing(variable.name)),
+        ),
+      ),
+    )
+    return lines.join('\n')
+  }
+
   const flag = context.names.forStep('duplicate', step)
 
   const missingId = context.names.forStep('missing_id', step)

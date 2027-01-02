@@ -38,7 +38,9 @@ const row = (page: Page, name: string) =>
   })
 
 const duplicate = (page: Page) =>
-  group(page, 'household_id').getByRole('checkbox', { name: /duplicate/i })
+  group(page, 'household_id').getByRole('checkbox', {
+    name: /identifier check/i,
+  })
 const tukey = (page: Page) =>
   group(page, 'age').getByRole('checkbox', { name: /Tukey/ })
 
@@ -76,7 +78,7 @@ test('a decision stays through an edit, an addition and a removal', async ({
 
   await page
     .getByRole('button', {
-      name: /^Return to preset default: .*duplicate.* for household_id$/i,
+      name: /^Return to preset default: .*identifier check.* for household_id$/i,
     })
     .click()
   await expect(duplicate(page)).toBeChecked()

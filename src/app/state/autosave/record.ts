@@ -1,6 +1,7 @@
 // A copy of the work kept in the browser: the project file, and what is needed
 // to resume. Read back as untrusted input.
 import { importCsvDictionaryText } from '../appState'
+import type { ComparisonDraft } from '../comparisonDraft'
 import {
   emptyManualVariableForm,
   type ManualVariableFormValues,
@@ -49,6 +50,8 @@ export interface Autosave {
   step: WorkflowStepId
   csvText: string
   manual: ManualDraft
+  /** A half-written comparison rule. */
+  comparison?: ComparisonDraft
   /** The content of a project file. */
   file: string
 }
@@ -110,6 +113,7 @@ function isAutosave(raw: unknown): raw is Autosave {
         isCount(raw.saved.revision) &&
         typeof raw.saved.contentFingerprint === 'string')) &&
     WORKFLOW_STEPS.includes(raw.step as WorkflowStepId) &&
+    (raw.comparison === undefined || isComparisonDraft(raw.comparison)) &&
     typeof raw.csvText === 'string' &&
     typeof raw.file === 'string' &&
     (editingName === undefined || typeof editingName === 'string') &&
@@ -117,6 +121,19 @@ function isAutosave(raw: unknown): raw is Autosave {
     Object.keys(emptyManualVariableForm).every(
       (field) => typeof values[field] === 'string',
     )
+  )
+}
+
+function isComparisonDraft(raw: unknown): boolean {
+  if (!isObject(raw) || !isObject(raw.values)) {
+    return false
+  }
+
+  const { name, condition, reason } = raw.values
+
+  return (
+    [name, condition, reason].every((value) => typeof value === 'string') &&
+    (raw.editingId === undefined || typeof raw.editingId === 'string')
   )
 }
 

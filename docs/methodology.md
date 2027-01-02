@@ -61,7 +61,7 @@ and never override a protection.
   validation, outlier, and imputation rules unselected by default.
 - **Basic validation only** selects labels, missing-value declarations, range
   checks, domain checks, structural-missingness protection, skip-pattern
-  checks, duplicate identifier checks, and design-variable warnings. It leaves
+  checks, identifier checks, and design-variable warnings. It leaves
   outlier and imputation rules unselected.
 - **Validation + outlier review** adds transparent outlier flags for eligible
   numeric variables. It does not select deletion, capping, winsorisation, or
@@ -166,10 +166,12 @@ space-only text. Case tables are in `docs/semantics.md`.
 ## Duplicate Identifier Checks
 
 Identifiers support record linkage, deduplication, and audit trails. Duplicate
-or missing identifiers can break downstream processing. Each duplicate check
-writes a duplicate flag and a separate missing-identifier flag. A record with
-any key part blank has a missing duplicate flag, and never makes a complete
-record a duplicate. Imputation-style treatment of identifiers is blocked.
+records are checked on the record key the analyst chooses, which may combine
+several variables, and never guessed or applied to one identifier of a composite
+key. The check writes a duplicate flag and a separate missing-key flag; a record
+with any key part blank has a missing duplicate flag, and never makes a complete
+record a duplicate. Each identifier also has its own blank check. With no key,
+no duplicate check is made and the outputs say so. Imputation-style treatment of identifiers is blocked.
 
 ## Outlier Flagging
 

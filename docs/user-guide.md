@@ -164,6 +164,14 @@ If no variables are visible, return to Metadata input and import a dictionary,
 load the demo, or add variables manually. The app shows this as an empty state
 instead of silently advancing.
 
+### Record Unit And Identifier Key
+
+On the Variables step, say what one record is (a household, a person, a plot or another unit you
+name) and add the variables that identify it, for example `household_id` and then `person_id`.
+Duplicate records are checked on this key only. Without a key there is no duplicate check, and the
+app and every script say so. If a key variable is removed, or a dictionary is imported again, choose
+the key again or confirm the one shown.
+
 ### 11. Correct Variable Types And Roles
 
 Adjust the detected type or role when needed. Corrections immediately update
@@ -173,7 +181,7 @@ recommended rules and the generated Cleaning Plan.
 
 Recommended rules are metadata-driven checks or documentation steps. They may
 include variable labels, value labels, range checks, domain checks, missingness
-diagnosis, duplicate identifier checks, or outlier flags.
+diagnosis, blank-identifier checks, or outlier flags.
 Rules are recommendations for review. Selecting a rule adds the proposed check
 or documentation step to the Cleaning Plan; the app still does not clean data or
 run syntax automatically.
@@ -190,7 +198,7 @@ You can still select or deselect individual rules after choosing a preset.
   traceability, audit notes, and the summary report.
 - **Basic validation only**: use for first-pass metadata validation. It selects
   missing-value declarations, range and domain checks, structural-missingness
-  protection, skip-pattern checks, duplicate identifier checks, and
+  protection, skip-pattern checks, identifier checks (section above), and
   design-variable warnings. It leaves outlier and imputation rules unselected.
 - **Validation + outlier review**: use when reviewers need flags for unusual
   numeric values. It adds outlier flagging but still does not delete, cap,
@@ -231,6 +239,15 @@ decision. **Return to preset default** removes your decision.
 
 Autosave keeps a copy in this browser; to keep your work or move it, [save the
 project](#17-save-and-reopen-a-project).
+
+### Your Comparison Rules
+
+On the Rule Review step you can write a rule that compares variables: a name, the condition of a
+breach and a reason. For example `harvested_area_ha > planted_area_ha`. The app says while you type
+whether the condition can be run, and why not. Use variable names, `==`, `!=`, `<`, `<=`, `>`,
+`>=`, `and`, `or`, `not` and `missing( )`; arithmetic is not understood. A rule only flags records.
+It applies under every preset unless you deselect it. A new dictionary import discards the rules,
+after asking.
 
 ### 13. Understand Blocked Rules
 

@@ -154,7 +154,7 @@ export const en: TranslationDictionary = {
     'Validation, outlier review, and imputation rules are left unselected by default.',
   'preset.basic_validation.name': 'Basic validation only',
   'preset.basic_validation.description':
-    'Selects labels, missing-value declarations, range/domain checks, duplicate identifier checks, and protection warnings.',
+    'Selects labels, missing-value declarations, range/domain checks, blank-identifier checks, the duplicate check on a chosen record key, and protection warnings.',
   'preset.basic_validation.useCase':
     'Use for first-pass metadata validation when treatment decisions are out of scope.',
   'preset.basic_validation.caution':
@@ -288,6 +288,7 @@ export const en: TranslationDictionary = {
   'stepType.consistency_check': 'consistency check',
   'stepType.domain_check': 'domain check',
   'stepType.duplicate_id_check': 'duplicate identifier check',
+  'stepType.missing_id_check': 'missing identifier check',
   'stepType.imputation': 'imputation',
   'stepType.import_declaration': 'import declaration',
   'stepType.missing_value_declaration': 'missing-value declaration',
@@ -308,7 +309,7 @@ export const en: TranslationDictionary = {
   'ruleFamily.structural_missingness_protection':
     'structural-missingness protection',
   'ruleFamily.skip_pattern_checks': 'skip-pattern checks',
-  'ruleFamily.duplicate_identifier_checks': 'duplicate identifier checks',
+  'ruleFamily.duplicate_identifier_checks': 'identifier and record-key checks',
   'ruleFamily.consistency_checks': 'consistency checks',
   'ruleFamily.outlier_detection': 'outlier flagging',
   'ruleFamily.outlier_treatment': 'outlier treatment',
@@ -544,6 +545,14 @@ export const en: TranslationDictionary = {
     'Step {stepId} of the plan was not restored.',
   'project.notice.plan_step_differs':
     'Step {stepId} was restored, but its settings differ from those in the plan.',
+  'project.notice.record_key_needed':
+    'Duplicate records are no longer checked on each identifier. Choose the record unit and the identifier key on the Variables step. No key was guessed.',
+  'project.notice.duplicate_deselected_kept':
+    'Your decision not to use the identifier rule on {variable} is kept: its blank values are not flagged. It does not control the duplicate check on the record key.',
+  'project.notice.plan_record_unknown':
+    'This plan holds no identifier key. Duplicate checks need the record unit and key: choose them on the Variables step. No key was guessed.',
+  'project.notice.plan_deselected_rules_unknown':
+    'Comparison rules that were not selected are not in a plan and are not restored.',
   'project.notice.plan_step_added':
     'Step {stepId} is in the new plan and not in the one opened.',
   'projectFile.title': 'Project',
@@ -655,4 +664,135 @@ export const en: TranslationDictionary = {
   'history.project_saved': 'Project saved.',
   'history.plan_converted': 'Project made from a Cleaning Plan.',
   'summary.unknownRule': 'rule not in this version of the app',
+  'record.title': 'Record unit and identifier key',
+  'record.help':
+    'Say what one record (one row) of your data is, and which variables identify it. Duplicate records are checked on this key only.',
+  'record.unit': 'One record is',
+  'record.unit.none': 'Not chosen',
+  'record.unit.household': 'A household',
+  'record.unit.person': 'A person',
+  'record.unit.plot': 'A plot',
+  'record.unit.other': 'Something else',
+  'record.unitName': 'Name of the record unit',
+  'record.addKey': 'Add a variable to the key',
+  'record.addKey.choose': 'Choose a variable',
+  'record.key': 'Identifier key',
+  'record.key.none': 'No key chosen.',
+  'record.removeKey': 'Remove {variable} from the key',
+  'record.lost':
+    'Removed from the key because the variable is gone: {variables}. A shortened key would give false duplicates, so no duplicate check is made. Add the variables of the key again, then confirm.',
+  'record.confirm': 'The key shown is complete',
+  'record.confirmNone': 'Continue without a key',
+  'record.checkDuplicates': 'Check for duplicate records on this key',
+  'record.duplicates.included':
+    'Duplicate records are checked on the key shown.',
+  'record.duplicates.no_key':
+    'Duplicate records are not checked: no record key is chosen.',
+  'record.duplicates.key_incomplete':
+    'Duplicate records are not checked: the key is not complete until you confirm it.',
+  'record.duplicates.deselected':
+    'Duplicate records are not checked: you turned this check off.',
+  'record.duplicates.not_in_preset':
+    'Duplicate records are not checked: the methodology preset does not include duplicate checks.',
+  'record.deselectedIdentifiers':
+    'You turned the identifier rule off for {variables}. That decision is kept for their blank values; it does not control the duplicate check on the key.',
+  'record.warning.weight':
+    '{variable} is a weight. A weight rarely identifies a record.',
+  'record.warning.missingCodes':
+    '{variable} has declared missing codes. With the code declaration selected, a record with such a code has no complete key; without it the code counts as a value.',
+  'ruleForm.title': 'Your comparison rules',
+  'ruleForm.help':
+    'Write the condition of a breach. A record is flagged when it is true. A rule only flags: it never changes or removes a value.',
+  'ruleForm.none': 'No comparison rule yet.',
+  'ruleForm.name': 'Rule name',
+  'ruleForm.condition': 'A record is a breach when',
+  'ruleForm.reason': 'Reason for the rule',
+  'ruleForm.examples':
+    'Use variable names, ==, !=, <, <=, >, >=, and, or, not, missing( ). Examples:',
+  'ruleForm.runnable':
+    'This condition can be run. A record is not assessed when a value the condition needs is missing.',
+  'ruleForm.add': 'Add rule',
+  'ruleForm.update': 'Save changes to the rule',
+  'ruleForm.cancel': 'Cancel editing',
+  'ruleForm.editRule': 'Edit the rule {name}',
+  'ruleForm.removeRule': 'Remove the rule {name}',
+  'ruleForm.selected': 'Selected',
+  'ruleForm.deselected': 'Not selected: it is not in the scripts.',
+  'ruleForm.notApplicable': 'Not applicable, so no record is checked.',
+  'ruleForm.notAccepted': 'Not accepted as a check.',
+  'ruleForm.name_required': 'Give the rule a name.',
+  'ruleForm.reason_required': 'Give the reason for the rule.',
+  'ruleForm.problem.unparsed':
+    'This text cannot be run as a check. Write comparisons of variables, numbers or quoted text, joined by and, or, not. Arithmetic and words are not understood.',
+  'ruleForm.problem.unknown_variable':
+    'There is no variable named "{variable}". Names are case sensitive.',
+  'ruleForm.problem.type_mismatch':
+    '"{variable}" cannot be compared in this way. Compare numbers with numbers and text with quoted text; only equality applies to text; dates are not compared.',
+  'ruleForm.problem.declared_missing_code':
+    'This tests a declared missing code of "{variable}". Missing values are not assessed; use missing({variable}) to test for them.',
+  'ruleForm.problem.unsafe_text':
+    'The quoted text compared with "{variable}" has characters that cannot be written safely in a script.',
+  'ruleForm.problem.variable_removed':
+    'The variable "{variable}" was removed after the rule was saved. Edit the rule and save it again.',
+  'ruleForm.problem.name_not_writable':
+    'The new name of "{variable}" cannot be written in a condition. Rename the variable, or edit the rule.',
+  'coverage.reason.variable_removed':
+    'The variable "{variable}" was removed after the rule was saved.',
+  'coverage.reason.name_not_writable':
+    'The new name of "{variable}" cannot be written in a condition.',
+  'coverage.duplicates.no_key':
+    'Duplicate records are not checked: no record key is chosen.',
+  'coverage.duplicates.key_incomplete':
+    'Duplicate records are not checked: a variable of the record key was removed and the key is not confirmed.',
+  'coverage.duplicates.deselected':
+    'Duplicate records are not checked: you turned this check off.',
+  'coverage.duplicates.not_in_preset':
+    'Duplicate records are not checked: the methodology preset does not include duplicate checks.',
+  'coverage.duplicates.no_step':
+    'Duplicate records are not checked: the plan has no duplicate check.',
+  'recordKey.rationale':
+    'Each record must be unique on the record key. Records that share a key are flagged; none is removed.',
+  'summary.record': 'Record unit and identifier key',
+  'summary.unit': 'Record unit',
+  'summary.key': 'Identifier key',
+  'summary.notChosen': 'Not chosen',
+  'summary.keyLost': 'Incomplete: {variables} removed and not confirmed',
+  'summary.duplicateDecision.selected':
+    'Duplicate check on the key (decision: selected)',
+  'summary.duplicateDecision.deselected':
+    'Duplicate check on the key (decision: not selected)',
+  'summary.ownRules': 'Your comparison rules',
+  'summary.ownRulesNone': 'No comparison rule was entered.',
+  'summary.ruleCondition': 'Breach when',
+  'summary.ruleReason': 'Reason',
+  'preview.duplicates.included':
+    'The duplicate check on the record key will be run.',
+  'preview.duplicates.not_in_preset':
+    'The duplicate check on the record key will not be run: this preset does not include it.',
+  'preview.comparisonRules':
+    'Your comparison rules are not changed by the preset: {count}.',
+  'replace.recordKey':
+    'The identifier key, which you will need to choose again',
+  'replace.comparisonRules': 'Comparison rules you wrote: {count}',
+  'change.lostKey': 'Key variables removed',
+  'change.lostKeyHelp':
+    '{variables}. Duplicate records are not checked until you confirm the key on the Variables step.',
+  'change.rules': 'Your comparison rules that no longer apply',
+  'change.count.lostKey.one': '{count} key variable removed',
+  'change.count.lostKey.many': '{count} key variables removed',
+  'change.count.rules.one': '{count} comparison rule no longer applies',
+  'change.count.rules.many': '{count} comparison rules no longer apply',
+  'history.record_unit_changed': 'Record unit changed.',
+  'history.record_key_changed': 'Identifier key changed: {key}.',
+  'history.record_key_confirmed': 'Identifier key confirmed: {key}.',
+  'history.duplicate_check_selected': 'Duplicate check on the key selected.',
+  'history.duplicate_check_deselected':
+    'Duplicate check on the key deselected.',
+  'history.duplicate_check_cleared':
+    'Duplicate check on the key returned to the preset.',
+  'history.consistency_rule_added': 'Comparison rule added: {rule}.',
+  'history.consistency_rule_edited': 'Comparison rule edited: {rule}.',
+  'history.consistency_rule_removed': 'Comparison rule removed: {rule}.',
+  'history.consistency_rule_selected': 'Comparison rule selected: {rule}.',
+  'history.consistency_rule_deselected': 'Comparison rule deselected: {rule}.',
 }

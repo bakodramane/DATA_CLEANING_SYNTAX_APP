@@ -323,14 +323,35 @@ function requestStep(
       )
       break
     case 'duplicate_id_check': {
+      if (step.parameters.checkDuplicates === false) {
+        forStep(
+          'missing_id',
+          stepFlagName(step, 'missing_id'),
+          'flag_',
+          variables.join('_').toLowerCase(),
+          '_misid',
+        )
+        break
+      }
+
+      // The key check keeps its flag names when the key changes.
+      const recordKey = step.parameters.recordKey === true
       const full = stepFlagName(step, 'duplicate_id')
       const keys = variables.join('_').toLowerCase()
-      forStep('duplicate', full, 'flag_', keys, '_dupid')
+      forStep(
+        'duplicate',
+        recordKey ? 'flag_record_key_duplicate' : full,
+        'flag_',
+        keys,
+        '_dupid',
+      )
       forStep('duplicate_first', `${full}_first`, 'flag_', keys, '_first')
       forStep('duplicate_last', `${full}_last`, 'flag_', keys, '_last')
       forStep(
         'missing_id',
-        stepFlagName(step, 'missing_id'),
+        recordKey
+          ? 'flag_record_key_missing'
+          : stepFlagName(step, 'missing_id'),
         'flag_',
         keys,
         '_misid',

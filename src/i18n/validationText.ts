@@ -47,6 +47,18 @@ conditionReasons.push(
   ],
 )
 
+conditionReasons.push(
+  [
+    /^variable "([^"]*)" was removed after the rule was saved$/,
+    (v) =>
+      `la variable "${v}" a été supprimée après l'enregistrement de la règle`,
+  ],
+  [
+    /^the new name of "([^"]*)" cannot be written in a condition$/,
+    (v) => `le nouveau nom de "${v}" ne peut pas être écrit dans une condition`,
+  ],
+)
+
 const imputationRuns: Record<string, string> = {
   'SPSS MULTIPLE IMPUTATION with METHOD=AUTO':
     'MULTIPLE IMPUTATION de SPSS avec METHOD=AUTO',
@@ -131,6 +143,20 @@ const messages: Array<[RegExp, (...parts: string[]) => string | undefined]> = [
 
       return undefined
     },
+  ],
+  [
+    /^The record key names variable "([^"]*)", but it is not present in the plan\.$/,
+    (v) => `La clé d’identification nomme la variable "${v}", absente du plan.`,
+  ],
+  [
+    /^The record key includes the weight "([^"]*)"\. A weight rarely identifies a record\.$/,
+    (v) =>
+      `La clé d’identification contient la pondération "${v}". Une pondération identifie rarement un enregistrement.`,
+  ],
+  [
+    /^The record key includes "([^"]*)", which has declared missing codes\. A record with such a code has no complete key\.$/,
+    (v) =>
+      `La clé d’identification contient "${v}", qui a des codes manquants déclarés. Un enregistrement portant un tel code n’a pas de clé complète.`,
   ],
   [
     /^Cleaning step "([^"]*)" reads variable "([^"]*)" before its missing codes are declared\.$/,

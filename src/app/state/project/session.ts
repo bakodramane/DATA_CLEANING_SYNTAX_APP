@@ -12,12 +12,14 @@ export function hasWorkAtRisk(
     return contentFingerprint(content) !== saved
   }
 
-  const { variables, removed } = content.decisions
+  const { variables, removed, consistencyRules, record } = content.decisions
 
   // A change of interface language alone is not work.
   return (
     variables.length > 0 ||
     removed.length > 0 ||
+    consistencyRules.length > 0 ||
+    record.unit !== undefined ||
     canonicalJson(content.project) !==
       canonicalJson(createInitialProjectMetadata())
   )

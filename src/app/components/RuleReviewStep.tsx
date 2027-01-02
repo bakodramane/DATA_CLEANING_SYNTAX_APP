@@ -18,11 +18,13 @@ import {
 } from '../../i18n'
 import { useI18n } from '../../i18n/useI18n'
 import { HelpText } from './HelpText'
+import type { ReactNode } from 'react'
 
 interface RuleReviewStepProps {
   items: DecisionReviewItem[]
   notInEffect: OverrideNotInEffect[]
   removedDecisions: RemovedDecision[]
+  comparisonRules: ReactNode
   methodologyPreset: MethodologyPresetId
   onSelectMethodologyPreset: (methodologyPreset: MethodologyPresetId) => void
   onToggleRule: (variableId: string, ruleId: string, selected: boolean) => void
@@ -33,6 +35,7 @@ export function RuleReviewStep({
   items,
   notInEffect,
   removedDecisions,
+  comparisonRules,
   methodologyPreset,
   onSelectMethodologyPreset,
   onToggleRule,
@@ -94,6 +97,8 @@ export function RuleReviewStep({
       </fieldset>
 
       <DecisionsNotInEffect blocked={notInEffect} removed={removedDecisions} />
+
+      {items.length > 0 ? comparisonRules : null}
 
       {items.length === 0 ? (
         <p className="empty-state">{t('rules.empty')}</p>

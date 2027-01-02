@@ -32,8 +32,9 @@ The presets are:
 - Documentation/reporting only: labels, metadata traceability, audit notes, and
   summary reporting.
 - Basic validation only: labels, missing-value declarations, range/domain
-  checks, structural-missingness protection, skip-pattern checks, duplicate
-  identifier checks, and design-variable warnings.
+  checks, structural-missingness protection, skip-pattern checks,
+  blank-identifier checks, the duplicate check on a chosen record key, and
+  design-variable warnings.
 - Validation + outlier review: basic validation plus outlier flags for eligible
   numeric variables.
 - Analysis-ready with imputation suggestions: adds missingness diagnosis and

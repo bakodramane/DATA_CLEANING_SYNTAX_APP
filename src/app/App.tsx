@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type Dispatch,
+  type ReactNode,
   type SetStateAction,
 } from 'react'
 import './App.css'
@@ -11,6 +12,18 @@ import type { Translator } from '../i18n'
 import type { MethodologyPresetId } from '../rules'
 import { useI18n } from '../i18n/useI18n'
 import { ChangeNotice } from './components/ChangeNotice'
+import {
+  ComparisonRules,
+  type ComparisonActions,
+} from './components/ComparisonRules'
+import {
+  emptyComparisonDraft,
+  isEmptyComparisonDraft,
+} from './state/comparisonDraft'
+import {
+  RecordKeySection,
+  type RecordActions,
+} from './components/RecordKeySection'
 import { CleaningPlanPreviewStep } from './components/CleaningPlanPreviewStep'
 import { ExportStep } from './components/ExportStep'
 import { Layout } from './components/Layout'
@@ -47,17 +60,31 @@ import {
 } from './state/changes'
 import {
   compareSelections,
+  confirmKey,
   correctVariableInState,
   countDecisions,
   createDecisionState,
   deriveRuleSelection,
   discardDecisions,
   importVariables,
+  keyNames,
   plainVariables,
+  removeConsistencyRule,
   removeVariableFromState,
+  saveConsistencyRule,
   saveVariableInState,
+  selectConsistencyRule,
+  setDuplicateDecision,
+  setKeyVariable,
+  setRecordUnit,
   setRuleDecision,
 } from './state/decisions'
+import {
+  duplicateCheckState,
+  IDENTIFIER_RULE_ID,
+  recordChecks,
+  resolveRules,
+} from './state/recordChecks'
 import type {
   ManualVariableFormValues,
   ManualVariableSaveResult,
@@ -138,10 +165,23 @@ function App() {
             selection.selectedByName,
             context,
             identity,
+            recordChecks(decisions),
           )
         : undefined,
-    [context, identity, project, selection, variables],
+    [context, decisions, identity, project, selection, variables],
   )
+  const record = useMemo(
+    () => ({
+      definition: decisions.record,
+      keyNames: keyNames(decisions),
+      duplicateCheck: duplicateCheckState(
+        recordChecks(decisions),
+        project.methodologyPreset,
+      ),
+    }),
+    [decisions, project.methodologyPreset],
+  )
+  const comparisonRules = useMemo(() => resolveRules(decisions), [decisions])
   const validation = useMemo(
     () => validatePlanForPreview(cleaningPlan),
     [cleaningPlan],
@@ -167,12 +207,20 @@ function App() {
         validation,
         renderedScripts,
         language,
-        { ...selection, context, removed: decisions.removed },
+        {
+          ...selection,
+          context,
+          removed: decisions.removed,
+          record,
+          rules: comparisonRules,
+        },
         BUILD_ID,
       ),
     [
       cleaningPlan,
+      comparisonRules,
       context,
+      record,
       decisions.removed,
       language,
       project,
@@ -235,7 +283,8 @@ function App() {
   const [manualDraft, setManualDraft] = useState(emptyDraft)
   // The pasted text as it was last imported.
   const [importedCsv, setImportedCsv] = useState('')
-  const noDraft = isEmptyDraft(manualDraft)
+  const [ruleDraft, setRuleDraft] = useState(emptyComparisonDraft)
+  const noDraft = isEmptyDraft(manualDraft) && isEmptyComparisonDraft(ruleDraft)
   const autosave = useAutosave({
     project: session.project,
     contentFingerprint: session.contentFingerprint,
@@ -243,6 +292,7 @@ function App() {
     step: activeStep,
     csvText: importState.csvText,
     manual: manualDraft,
+    comparison: isEmptyComparisonDraft(ruleDraft) ? undefined : ruleDraft,
     empty:
       !hasWorkAtRisk({ language, project, decisions }, undefined) && noDraft,
   })
@@ -462,6 +512,79 @@ function App() {
     setDecisions(next)
   }
 
+  // The key and the rules are content like any other decision.
+  const changeRecord = (next: DecisionState, event: SessionEvent) => {
+    session.record({ decisions: next }, event)
+    setNotice(undefined)
+    setDecisions(next)
+  }
+
+  const keyEvent = (
+    next: DecisionState,
+    code: 'record_key_changed' | 'record_key_confirmed',
+  ): SessionEvent => ({
+    code,
+    params: { key: keyNames(next).join(', ') || '-' },
+  })
+
+  const recordActions: RecordActions = {
+    setUnit: (unit, unitName) =>
+      changeRecord(setRecordUnit(decisions, unit, unitName), {
+        code: 'record_unit_changed',
+      }),
+    setKeyVariable: (variableId, included) => {
+      const next = setKeyVariable(decisions, variableId, included)
+      changeRecord(next, keyEvent(next, 'record_key_changed'))
+    },
+    confirmKey: () => {
+      const next = confirmKey(decisions)
+      changeRecord(next, keyEvent(next, 'record_key_confirmed'))
+    },
+    setDuplicateDecision: (decision) =>
+      changeRecord(setDuplicateDecision(decisions, decision), {
+        code: decision
+          ? `duplicate_check_${decision}`
+          : 'duplicate_check_cleared',
+      }),
+  }
+
+  const ruleName = (ruleId: string) =>
+    decisions.consistencyRules.find(({ id }) => id === ruleId)?.name ?? ruleId
+
+  const comparisonActions: ComparisonActions = {
+    setDraft: setRuleDraft,
+    save: (values, editingId) => {
+      const { state, problems } = saveConsistencyRule(
+        decisions,
+        values,
+        editingId,
+      )
+
+      if (problems.length === 0) {
+        changeRecord(state, {
+          code: editingId
+            ? 'consistency_rule_edited'
+            : 'consistency_rule_added',
+          params: { rule: values.name.trim() },
+        })
+      }
+
+      return problems
+    },
+    remove: (ruleId) =>
+      changeRecord(removeConsistencyRule(decisions, ruleId), {
+        code: 'consistency_rule_removed',
+        params: { rule: ruleName(ruleId) },
+      }),
+    select: (ruleId, selected) =>
+      changeRecord(selectConsistencyRule(decisions, ruleId, selected), {
+        code: selected
+          ? 'consistency_rule_selected'
+          : 'consistency_rule_deselected',
+        params: { rule: ruleName(ruleId) },
+      }),
+  }
+
   const selectMethodologyPreset = (methodologyPreset: MethodologyPresetId) => {
     if (variables.length === 0) {
       applyPreset(methodologyPreset)
@@ -492,6 +615,7 @@ function App() {
     setSaveOutcome(undefined)
     setImportState(({ csvText }) => ({ csvText }))
     setManualDraft(emptyDraft())
+    setRuleDraft(emptyComparisonDraft())
     setHeadingRequest((count) => count + 1)
   }
 
@@ -509,6 +633,7 @@ function App() {
     setLanguage(restored.language)
     setImportState({ csvText: record.csvText })
     setManualDraft(record.manual)
+    setRuleDraft(record.comparison ?? emptyComparisonDraft())
     setOpenNotices(notices)
     setActiveStep(record.step)
   }
@@ -631,7 +756,31 @@ function App() {
     setActiveStep(nextStep(activeStep))
   }
 
+  const recordSection = (
+    <RecordKeySection
+      {...recordActions}
+      record={decisions.record}
+      variables={decisions.variables}
+      duplicateCheck={record.duplicateCheck}
+      deselectedIdentifiers={decisions.variables
+        .filter(
+          ({ id }) =>
+            decisions.overrides[id]?.[IDENTIFIER_RULE_ID] === 'deselected',
+        )
+        .map(({ variable }) => variable.name)}
+    />
+  )
+  const comparisonSection = (
+    <ComparisonRules
+      {...comparisonActions}
+      draft={ruleDraft}
+      rules={comparisonRules}
+      variables={variables}
+    />
+  )
   const stepArgs: RenderStepArgs = {
+    recordSection,
+    comparisonSection,
     project,
     setProject,
     importState,
@@ -729,6 +878,7 @@ function App() {
           preset={previewPreset}
           comparison={preview}
           decisionCount={countDecisions(decisions)}
+          ruleCount={decisions.consistencyRules.length}
           onApply={() => applyPreset(previewPreset)}
           onDiscard={() => applyPreset(previewPreset, true)}
           onCancel={() => setPreviewPreset(undefined)}
@@ -785,6 +935,8 @@ function App() {
 }
 
 interface RenderStepArgs {
+  recordSection: ReactNode
+  comparisonSection: ReactNode
   project: ProjectMetadata
   setProject: (project: ProjectMetadata) => void
   importState: ImportState
@@ -871,6 +1023,7 @@ function StepContent({
         <VariableReviewStep
           variables={args.variables}
           onCorrectVariable={args.correctVariable}
+          record={args.recordSection}
         />
       )
     case 'rules':
@@ -883,6 +1036,7 @@ function StepContent({
           onClearDecision={args.clearDecision}
           notInEffect={args.notInEffect}
           removedDecisions={args.removedDecisions}
+          comparisonRules={args.comparisonSection}
         />
       )
     case 'plan':

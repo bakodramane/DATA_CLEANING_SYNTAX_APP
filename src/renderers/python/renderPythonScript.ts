@@ -18,7 +18,12 @@ import {
   type OutputNames,
   type VariableNameKind,
 } from '../outputNames'
-import { rendererComment, rendererWarning, type LanguageCode } from '../../i18n'
+import {
+  rendererComment,
+  rendererWarning,
+  type LanguageCode,
+  sanitizeCommentText,
+} from '../../i18n'
 import {
   allowedDomainValues,
   canImputeVariable,
@@ -474,6 +479,16 @@ function renderStructuralMissingCheck(
   const partialMessage =
     'Python structural-missing checks are rendered as review flags only; values are not recoded or imputed.'
 
+  if (typeof step.parameters.ruleName === 'string') {
+    lines.push(
+      pythonComment(
+        rendererComment(context.commentLanguage, 'comment.ruleName', {
+          name: sanitizeCommentText(step.parameters.ruleName),
+        }),
+      ),
+    )
+  }
+
   context.warnings.push(`Step "${step.id}": ${partialMessage}`)
   lines.push(
     pythonComment(rendererWarning(context.commentLanguage, partialMessage)),
@@ -689,6 +704,23 @@ function renderDuplicateIdCheck(
   }
 
   const variableNames = variables.map((variable) => variable.name)
+
+  if (step.parameters.checkDuplicates === false) {
+    const missing = context.names.forStep('missing_id', step)
+    context.coverage.executable(step, undefined, missing)
+    lines.push(
+      pythonComment(
+        rendererComment(context.commentLanguage, 'comment.identifierOnly'),
+      ),
+      ...flagLines(
+        context,
+        missing,
+        joinTests('python', 'or', variableNames.map(context.tests.missing)),
+      ),
+    )
+    return lines.join('\n')
+  }
+
   const flag = context.names.forStep('duplicate', step)
   const key = context.names.forStep('duplicate_python_key', step)
 

@@ -12,7 +12,7 @@ JSON, named `<survey name>.cleaning-project.json`, marked
 
 | Field                            | Content                                                         |
 | -------------------------------- | --------------------------------------------------------------- |
-| `schemaVersion`                  | Version of this format, now 1.                                  |
+| `schemaVersion`                  | Version of this format, now 2.                                  |
 | `appBuild`, `ruleLibraryVersion` | What saved the file.                                            |
 | `projectId`, `createdAt`         | Random UUID and creation time, both fixed.                      |
 | `revision`                       | See below.                                                      |
@@ -21,6 +21,9 @@ JSON, named `<survey name>.cleaning-project.json`, marked
 | `variables`                      | Variables with internal IDs, sources, imported type and role.   |
 | `overrides`, `removedDecisions`  | Analyst decisions, including those of removed variables.        |
 | `nextVariableNumber`             | So that an ID is never given twice.                             |
+| `record`                         | Record unit, key (variable IDs), lost key names, check choice.  |
+| `consistencyRules`               | Comparison rules: name, condition, reason, selected, variables. |
+| `nextRuleNumber`                 | So that a rule ID is never given twice.                         |
 | `importWarnings`                 | Warnings of the last import.                                    |
 | `history`                        | Review history.                                                 |
 
@@ -37,7 +40,8 @@ event on the same item, and a run of preset changes, keeps only the last entry.
 ## Revision
 
 The revision is 1 for a new project and rises by 1 with each change of content: interface language,
-project details, notes, preset, targets, variables, overrides or removed decisions. Navigation,
+project details, notes, preset, targets, variables, overrides, removed decisions, record unit, key
+or comparison rules. Navigation,
 saving, import warnings and history do not change it. It counts changes, not savings, so typing a
 name raises it several times, and undoing a change raises it again.
 
@@ -85,7 +89,11 @@ alternative is to apply the preset defaults and only list the differences.
 Not recorded in a plan, and listed on opening: target languages (all four are selected), the comment
 language (the current one is used), country or organisation, survey year, whether a selection was
 the analyst's and why a rule was left out, import warnings, types and roles as first imported,
-removed variables and the review history.
+removed variables, comparison rules that were not selected, and the review history.
+
+The record unit, key, duplicate-check choice and selected comparison rules are recovered from a plan
+that records them (`record`, and steps with `parameters.source: "analyst"`). A plan made before
+does not: a notice asks for the unit and key, and none is guessed.
 
 Each step of the plan that the new project does not give again is listed as not restored, and each
 whose settings differ, such as a limit edited by hand, as differing. Settings changed by hand in a
@@ -102,7 +110,7 @@ only a few megabytes, less than a large dictionary, so it keeps only the languag
 autosave is on. Anyone using the same account on the device can read the copy. Private windows
 discard it when closed, and a browser may remove it when short of space.
 
-**What.** The project file content, the step on screen, a half-filled manual variable, and pasted
+**What.** The project file content, the step on screen, a half-filled manual variable, a half-written comparison rule, and pasted
 text that is not yet imported **only when it reads as a dictionary**: other text could be rows of
 data, which are never stored. No observation data are stored. The screen says whether the copy was
 kept and when, or why not (storage full, blocked, failed); the app works without it. Leaving the
@@ -143,7 +151,8 @@ Browser tests run on the development server and on both production builds.
 
 ## Schemas and migration
 
-- [`schemas/project-v1.schema.json`](schemas/project-v1.schema.json)
+- [`schemas/project-v2.schema.json`](schemas/project-v2.schema.json), written now
+- [`schemas/project-v1.schema.json`](schemas/project-v1.schema.json), read and migrated
 - [`schemas/cleaning-plan-v1.schema.json`](schemas/cleaning-plan-v1.schema.json)
 
 Both are JSON Schema draft 2020-12 and are built into the app, which fetches nothing. The app checks
@@ -152,3 +161,9 @@ depth, keys, dates, IDs) are outside the schema.
 
 A new format takes the next `schemaVersion`, a new schema file, and a step in
 `PROJECT_MIGRATIONS` from the version before. Steps run in turn, then the result is validated.
+
+Version 2 adds `record`, `consistencyRules` and `nextRuleNumber`. A version 1 file is first checked
+against its own schema, so that the migration cannot write over a field it holds, then opens with an
+empty record, no rules, its variables and decisions unchanged, and a notice that duplicate checks
+need the unit and key. A decision to leave the identifier rule off stays and is listed. The plan
+schema stays version 1: `record` is an added, optional field. Older apps refuse version 2 files.

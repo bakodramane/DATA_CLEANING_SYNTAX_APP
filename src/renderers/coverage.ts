@@ -10,6 +10,7 @@ import {
   type CleaningStep,
   type CleaningStepType,
   type ConditionProblem,
+  type DuplicateCheckState,
   type TargetLanguage,
 } from '../core'
 
@@ -64,6 +65,11 @@ export interface ScriptCoverage {
   otherSteps: OtherStepCoverage[]
   /** Variables the software cannot hold: the script stops until renamed. */
   unusableNames: string[]
+  /**
+   * Why no duplicate records are looked for, so that this never reads as none
+   * found. Absent for plans made before 0.10, which record no key.
+   */
+  duplicatesNotChecked?: Exclude<DuplicateCheckState, 'included'> | 'no_step'
 }
 
 const PER_VARIABLE: CleaningStepType[] = [
@@ -77,6 +83,25 @@ const FIRST_VARIABLE: CleaningStepType[] = [
   'skip_pattern_check',
 ]
 const PER_STEP: CleaningStepType[] = ['consistency_check', 'duplicate_id_check']
+
+function duplicatesNotChecked({
+  record,
+  steps,
+}: CleaningPlan): ScriptCoverage['duplicatesNotChecked'] {
+  const checked = steps.some(
+    (step) =>
+      step.type === 'duplicate_id_check' &&
+      step.parameters.checkDuplicates !== false,
+  )
+
+  if (!record || checked) {
+    return undefined
+  }
+
+  return record.duplicateCheck === 'included'
+    ? 'no_step'
+    : record.duplicateCheck
+}
 
 const isCheck = ({ type }: CleaningStep) =>
   [...PER_VARIABLE, ...FIRST_VARIABLE, ...PER_STEP].includes(type)
@@ -257,6 +282,7 @@ export function createCoverage(
         ]
       }),
       unusableNames,
+      duplicatesNotChecked: duplicatesNotChecked(plan),
     }),
   }
 }

@@ -1,0 +1,412 @@
+{
+  "format": "data-cleaning-syntax-project",
+  "schemaVersion": 1,
+  "appBuild": "0.9.0 (abcdef0, 2027-01-02)",
+  "ruleLibraryVersion": "b6d5c9bb6249fc6f",
+  "projectId": "3f1c2a90-5b7d-4c21-9a6e-0d5b8f4e2c11",
+  "revision": 7,
+  "createdAt": "2027-01-02T09:00:00.000Z",
+  "language": "fr",
+  "project": {
+    "surveyName": "Enquête synthétique",
+    "countryOrOrganisation": "Nulle part, Institut",
+    "surveyYear": "2027",
+    "notes": "Première ligne\nDeuxième ligne",
+    "methodologyPreset": "analysis_ready_imputation",
+    "targetLanguages": ["spss18", "stata14", "r", "python"]
+  },
+  "variables": [
+    {
+      "id": "v1",
+      "variable": {
+        "name": "household_id",
+        "label": "Identifiant du ménage",
+        "type": "identifier",
+        "role": "identifier",
+        "storageType": "identifier",
+        "valueLabels": [],
+        "declaredMissingCodes": [],
+        "sourceMetadata": {
+          "sourceName": "synthetic.csv",
+          "sourceType": "csv",
+          "columnName": "household_id",
+          "originalType": "identifier",
+          "rowNumber": 2,
+          "originalColumns": [
+            ["variable_name", "household_id"],
+            ["variable_label", "Identifiant du ménage"],
+            ["data_type", "identifier"],
+            ["role", "identifier"],
+            ["value_labels", ""],
+            ["missing_codes", ""],
+            ["valid_min", ""],
+            ["valid_max", ""],
+            ["skip_pattern", ""],
+            ["zone", "A"]
+          ],
+          "unmappedColumns": [["zone", "A"]],
+          "notes": [
+            "Detected type: identifier (high) - The variable name looks like an identifier.",
+            "Detected role: identifier (high) - The dictionary declared a supported variable role."
+          ]
+        }
+      },
+      "imported": {
+        "type": "identifier",
+        "role": "identifier"
+      }
+    },
+    {
+      "id": "v2",
+      "variable": {
+        "name": "employed",
+        "label": "Employé",
+        "type": "binary",
+        "role": "analysis",
+        "storageType": "nominal",
+        "valueLabels": [
+          {
+            "value": 1,
+            "label": "Oui"
+          },
+          {
+            "value": 2,
+            "label": "Non"
+          }
+        ],
+        "declaredMissingCodes": [
+          {
+            "value": 9,
+            "label": "9",
+            "category": "other"
+          }
+        ],
+        "sourceMetadata": {
+          "sourceName": "synthetic.csv",
+          "sourceType": "csv",
+          "columnName": "employed",
+          "originalType": "nominal",
+          "rowNumber": 3,
+          "originalColumns": [
+            ["variable_name", "employed"],
+            ["variable_label", "Employé"],
+            ["data_type", "nominal"],
+            ["role", "analysis"],
+            ["value_labels", "1=Oui; 2=Non"],
+            ["missing_codes", "9"],
+            ["valid_min", ""],
+            ["valid_max", ""],
+            ["skip_pattern", ""],
+            ["zone", "B"]
+          ],
+          "unmappedColumns": [["zone", "B"]],
+          "notes": [
+            "Detected type: binary (high) - Exactly two labelled values were provided.",
+            "Detected role: analysis (high) - The dictionary declared a supported variable role.",
+            "User correction: type=binary; role=analysis"
+          ]
+        }
+      },
+      "imported": {
+        "type": "nominal",
+        "role": "analysis"
+      }
+    },
+    {
+      "id": "v3",
+      "variable": {
+        "name": "hours_worked",
+        "label": "Heures travaillées",
+        "type": "count",
+        "role": "analysis",
+        "storageType": "count",
+        "valueLabels": [],
+        "validRange": {
+          "min": 0,
+          "max": 80,
+          "inclusiveMin": true,
+          "inclusiveMax": true
+        },
+        "declaredMissingCodes": [],
+        "skipPatternDependencies": [
+          {
+            "sourceVariable": "",
+            "condition": "employed == 1",
+            "description": "employed == 1"
+          }
+        ],
+        "sourceMetadata": {
+          "sourceName": "synthetic.csv",
+          "sourceType": "csv",
+          "columnName": "hours_worked",
+          "originalType": "count",
+          "rowNumber": 4,
+          "originalColumns": [
+            ["variable_name", "hours_worked"],
+            ["variable_label", "Heures travaillées"],
+            ["data_type", "count"],
+            ["role", "analysis"],
+            ["value_labels", ""],
+            ["missing_codes", ""],
+            ["valid_min", "0"],
+            ["valid_max", "80"],
+            ["skip_pattern", "employed == 1"],
+            ["zone", "C"]
+          ],
+          "unmappedColumns": [["zone", "C"]],
+          "notes": [
+            "Detected type: continuous (low) - A numeric range was provided, but no stronger type metadata was available.",
+            "Detected role: analysis (high) - The dictionary declared a supported variable role."
+          ]
+        }
+      },
+      "imported": {
+        "type": "count",
+        "role": "analysis"
+      }
+    },
+    {
+      "id": "v4",
+      "variable": {
+        "name": "final_weight",
+        "label": "Poids",
+        "type": "weight",
+        "role": "weight",
+        "storageType": "weight",
+        "valueLabels": [],
+        "validRange": {
+          "min": 0,
+          "inclusiveMin": true,
+          "inclusiveMax": true
+        },
+        "declaredMissingCodes": [],
+        "sourceMetadata": {
+          "sourceName": "synthetic.csv",
+          "sourceType": "csv",
+          "columnName": "final_weight",
+          "originalType": "weight",
+          "rowNumber": 5,
+          "originalColumns": [
+            ["variable_name", "final_weight"],
+            ["variable_label", "Poids"],
+            ["data_type", "weight"],
+            ["role", "weight"],
+            ["value_labels", ""],
+            ["missing_codes", ""],
+            ["valid_min", "0"],
+            ["valid_max", ""],
+            ["skip_pattern", ""],
+            ["zone", "D"]
+          ],
+          "unmappedColumns": [["zone", "D"]],
+          "notes": [
+            "Detected type: weight (high) - The variable name looks like a survey weight.",
+            "Detected role: weight (high) - The dictionary declared a supported variable role."
+          ]
+        }
+      },
+      "imported": {
+        "type": "weight",
+        "role": "weight"
+      }
+    },
+    {
+      "id": "v5",
+      "variable": {
+        "name": "region",
+        "label": "Région",
+        "type": "nominal",
+        "role": "stratum",
+        "storageType": "nominal",
+        "valueLabels": [
+          {
+            "value": 1,
+            "label": "Nord"
+          },
+          {
+            "value": 2,
+            "label": "Sud"
+          }
+        ],
+        "declaredMissingCodes": [],
+        "sourceMetadata": {
+          "sourceName": "synthetic.csv",
+          "sourceType": "csv",
+          "columnName": "region",
+          "originalType": "nominal",
+          "rowNumber": 6,
+          "originalColumns": [
+            ["variable_name", "region"],
+            ["variable_label", "Région"],
+            ["data_type", "nominal"],
+            ["role", "stratum"],
+            ["value_labels", "1=Nord; 2=Sud"],
+            ["missing_codes", ""],
+            ["valid_min", ""],
+            ["valid_max", ""],
+            ["skip_pattern", ""],
+            ["zone", "E"]
+          ],
+          "unmappedColumns": [["zone", "E"]],
+          "notes": [
+            "Detected type: geographic_code (high) - The variable name looks like a geographic or sampling-domain code.",
+            "Detected role: stratum (high) - The dictionary declared a supported variable role."
+          ]
+        }
+      },
+      "imported": {
+        "type": "nominal",
+        "role": "stratum"
+      }
+    },
+    {
+      "id": "v6",
+      "variable": {
+        "name": "cluster",
+        "label": "Grappe",
+        "type": "nominal",
+        "role": "psu",
+        "storageType": "nominal",
+        "valueLabels": [],
+        "declaredMissingCodes": [],
+        "sourceMetadata": {
+          "sourceName": "synthetic.csv",
+          "sourceType": "csv",
+          "columnName": "cluster",
+          "originalType": "nominal",
+          "rowNumber": 7,
+          "originalColumns": [
+            ["variable_name", "cluster"],
+            ["variable_label", "Grappe"],
+            ["data_type", "nominal"],
+            ["role", "psu"],
+            ["value_labels", ""],
+            ["missing_codes", ""],
+            ["valid_min", ""],
+            ["valid_max", ""],
+            ["skip_pattern", ""],
+            ["zone", "F"]
+          ],
+          "unmappedColumns": [["zone", "F"]],
+          "notes": [
+            "Detected type: identifier (high) - The variable name looks like a primary sampling unit identifier.",
+            "Detected role: psu (high) - The dictionary declared a supported variable role."
+          ]
+        }
+      },
+      "imported": {
+        "type": "nominal",
+        "role": "psu"
+      }
+    },
+    {
+      "id": "v7",
+      "variable": {
+        "name": "age",
+        "label": "Âge",
+        "type": "count",
+        "role": "analysis",
+        "storageType": "count",
+        "valueLabels": [],
+        "validRange": {
+          "min": 0,
+          "max": 120,
+          "inclusiveMin": true,
+          "inclusiveMax": true
+        },
+        "declaredMissingCodes": [],
+        "sourceMetadata": {
+          "sourceName": "synthetic.csv",
+          "sourceType": "csv",
+          "columnName": "age",
+          "originalType": "count",
+          "rowNumber": 8,
+          "originalColumns": [
+            ["variable_name", "age"],
+            ["variable_label", "Âge"],
+            ["data_type", "count"],
+            ["role", "analysis"],
+            ["value_labels", ""],
+            ["missing_codes", ""],
+            ["valid_min", "0"],
+            ["valid_max", "120"],
+            ["skip_pattern", ""],
+            ["zone", "G"]
+          ],
+          "unmappedColumns": [["zone", "G"]],
+          "notes": [
+            "Detected type: continuous (low) - A numeric range was provided, but no stronger type metadata was available.",
+            "Detected role: analysis (high) - The dictionary declared a supported variable role."
+          ]
+        }
+      },
+      "imported": {
+        "type": "count",
+        "role": "analysis"
+      }
+    },
+    {
+      "id": "v8",
+      "variable": {
+        "name": "visits",
+        "label": "Visites",
+        "type": "count",
+        "role": "analysis",
+        "valueLabels": [],
+        "validRange": {
+          "min": 0,
+          "inclusiveMin": true,
+          "inclusiveMax": true
+        },
+        "declaredMissingCodes": [],
+        "sourceMetadata": {
+          "sourceType": "manual",
+          "originalType": "count",
+          "notes": [
+            "Detected type: continuous (low) - A numeric range was provided, but no stronger type metadata was available.",
+            "Detected role: analysis (high) - The dictionary declared a supported variable role."
+          ]
+        }
+      }
+    }
+  ],
+  "overrides": {
+    "v1": {
+      "duplicate_identifier_check": "deselected"
+    },
+    "v7": {
+      "outlier_mad_flag": "selected"
+    }
+  },
+  "removedDecisions": [
+    {
+      "variableId": "v9",
+      "variableName": "gone",
+      "ruleId": "outlier_tukey_flag",
+      "decision": "selected"
+    }
+  ],
+  "nextVariableNumber": 10,
+  "importWarnings": [
+    {
+      "code": "unmapped_column",
+      "severity": "warning",
+      "message": "Column \"zone\" was not mapped.",
+      "columnName": "zone"
+    }
+  ],
+  "history": {
+    "entries": [
+      {
+        "at": "2027-01-02T09:01:00.000Z",
+        "revision": 2,
+        "code": "metadata_imported",
+        "params": {
+          "source": "synthetic.csv",
+          "count": 7
+        }
+      }
+    ],
+    "dropped": 0
+  }
+}

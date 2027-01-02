@@ -12,6 +12,10 @@ export type ConditionProblemCode =
   | 'unsupported_method'
   | 'unsafe_text'
   | 'several_conditions'
+  /** A variable an analyst's rule was saved with no longer exists. */
+  | 'variable_removed'
+  /** A renamed variable whose name cannot be written in a condition. */
+  | 'name_not_writable'
 
 export interface ConditionProblem {
   code: ConditionProblemCode

@@ -9,6 +9,8 @@ interface PresetPreviewDialogProps {
   preset: MethodologyPresetId
   comparison: SelectionComparison
   decisionCount: number
+  /** Comparison rules, which no preset changes. */
+  ruleCount: number
   onApply: () => void
   onDiscard: () => void
   onCancel: () => void
@@ -18,6 +20,7 @@ export function PresetPreviewDialog({
   preset,
   comparison,
   decisionCount,
+  ruleCount,
   onApply,
   onDiscard,
   onCancel,
@@ -88,6 +91,13 @@ export function PresetPreviewDialog({
       }
     >
       <p>{t('preview.help')}</p>
+      {comparison.duplicateCheck === 'included' ||
+      comparison.duplicateCheck === 'not_in_preset' ? (
+        <p>{t(`preview.duplicates.${comparison.duplicateCheck}`)}</p>
+      ) : null}
+      {ruleCount > 0 ? (
+        <p>{t('preview.comparisonRules', { count: ruleCount })}</p>
+      ) : null}
       {groups.map(({ key, items }) =>
         items.length > 0 ? (
           <details key={key}>

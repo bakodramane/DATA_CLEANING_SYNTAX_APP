@@ -1,7 +1,10 @@
 import {
+  renameInCondition,
   stepsRequiringAdaptation,
   type CleaningPlan,
   type ConditionProblem,
+  type DuplicateCheckState,
+  type RecordUnit,
   type SurveyVariable,
 } from '../../core'
 import {
@@ -25,10 +28,20 @@ import {
   type ManualVariableFormValues,
   type ManualVariableSaveResult,
 } from './manualEntry'
+import {
+  checkRuleCondition,
+  duplicateCheckState,
+  emptyRecord,
+  recordChecks,
+  resolveRules,
+} from './recordChecks'
 import type {
+  ConsistencyRule,
   DecisionReviewItem,
   DecisionState,
   ProjectVariable,
+  RecordDefinition,
+  ResolvedRule,
   RuleDecision,
   RuleOverrides,
   SelectedRuleIdsByVariable,
@@ -38,16 +51,38 @@ import type {
 // derived from them and the context, so no edit can discard a decision.
 
 export function createDecisionState(): DecisionState {
-  return { variables: [], overrides: {}, removed: [], nextVariableNumber: 1 }
+  return {
+    variables: [],
+    overrides: {},
+    removed: [],
+    nextVariableNumber: 1,
+    record: emptyRecord(),
+    consistencyRules: [],
+    nextRuleNumber: 1,
+  }
 }
 
-/** A new dictionary starts afresh, but IDs are still never reused. */
+/**
+ * A new dictionary starts afresh, but IDs are still never reused. The record
+ * unit stays; the key is not matched by name, and is reported as lost.
+ */
 export function importVariables(
   state: DecisionState,
   variables: SurveyVariable[],
 ): DecisionState {
+  const { unit, unitName } = state.record
   const next = assignIds(
-    { ...createDecisionState(), nextVariableNumber: state.nextVariableNumber },
+    {
+      ...createDecisionState(),
+      nextVariableNumber: state.nextVariableNumber,
+      nextRuleNumber: state.nextRuleNumber,
+      record: {
+        ...emptyRecord(),
+        ...(unit ? { unit } : {}),
+        unitName,
+        lostKey: [...state.record.lostKey, ...keyNames(state)],
+      },
+    },
     variables,
   )
 
@@ -114,13 +149,199 @@ export function removeVariableFromState(
       delete overrides[id]
     })
 
+  const kept = state.variables.filter(({ variable }) => remaining.has(variable))
+  const ids = new Set(kept.map(({ id }) => id))
+  const lost = state.variables
+    .filter(({ id }) => !ids.has(id) && state.record.key.includes(id))
+    .map(({ variable }) => variable.name)
+
   return {
     ...state,
-    variables: state.variables.filter(({ variable }) =>
-      remaining.has(variable),
-    ),
+    variables: kept,
     overrides,
     removed,
+    record:
+      lost.length > 0
+        ? {
+            ...state.record,
+            key: state.record.key.filter((id) => ids.has(id)),
+            lostKey: [...state.record.lostKey, ...lost],
+          }
+        : state.record,
+  }
+}
+
+export function keyNames({
+  record,
+  variables,
+}: Pick<DecisionState, 'record' | 'variables'>): string[] {
+  return record.key.flatMap(
+    (id) => variables.find((entry) => entry.id === id)?.variable.name ?? [],
+  )
+}
+
+function setRecord(
+  state: DecisionState,
+  patch: Partial<RecordDefinition>,
+): DecisionState {
+  const record = { ...state.record, ...patch }
+
+  // An absent choice is absent, not undefined, so that content compares.
+  if (!record.unit) {
+    delete record.unit
+  }
+
+  if (!record.duplicates) {
+    delete record.duplicates
+  }
+
+  return { ...state, record }
+}
+
+export function setRecordUnit(
+  state: DecisionState,
+  unit: RecordUnit | undefined,
+  unitName = state.record.unitName,
+): DecisionState {
+  return setRecord(state, { unit, unitName })
+}
+
+export function setKeyVariable(
+  state: DecisionState,
+  variableId: string,
+  included: boolean,
+): DecisionState {
+  const others = state.record.key.filter((id) => id !== variableId)
+  const known = state.variables.some(({ id }) => id === variableId)
+
+  return setRecord(state, {
+    key: included && known ? [...others, variableId] : others,
+  })
+}
+
+/** The analyst says the key as shown is complete. */
+export function confirmKey(state: DecisionState): DecisionState {
+  return setRecord(state, { lostKey: [] })
+}
+
+export function setDuplicateDecision(
+  state: DecisionState,
+  duplicates: RuleDecision | undefined,
+): DecisionState {
+  return setRecord(state, { duplicates })
+}
+
+export interface RuleDraft {
+  name: string
+  condition: string
+  reason: string
+}
+
+export type RuleSaveProblem =
+  | { code: 'name_required' | 'reason_required' }
+  | { code: 'condition'; problem: ConditionProblem }
+
+/** Adds a comparison rule, or replaces one. Only a runnable one is accepted. */
+export function saveConsistencyRule(
+  state: DecisionState,
+  draft: RuleDraft,
+  editingId?: string,
+): { state: DecisionState; problems: RuleSaveProblem[]; ruleId?: string } {
+  const name = draft.name.trim()
+  const condition = draft.condition.trim()
+  const reason = draft.reason.trim()
+  const check = checkRuleCondition(condition, plainVariables(state))
+  const problems: RuleSaveProblem[] = [
+    ...(name ? [] : [{ code: 'name_required' as const }]),
+    ...(check.ok
+      ? []
+      : [{ code: 'condition' as const, problem: check.problem }]),
+    ...(reason ? [] : [{ code: 'reason_required' as const }]),
+  ]
+
+  if (problems.length > 0 || !check.ok) {
+    return { state, problems }
+  }
+
+  const existing = state.consistencyRules.find(({ id }) => id === editingId)
+  const rule: ConsistencyRule = {
+    id: existing?.id ?? `r${state.nextRuleNumber}`,
+    name,
+    condition,
+    reason,
+    selected: existing?.selected ?? true,
+    refs: check.variables.map((variable) => ({
+      id: state.variables.find((entry) => entry.variable.name === variable)!.id,
+      name: variable,
+    })),
+  }
+
+  return {
+    state: {
+      ...state,
+      consistencyRules: existing
+        ? state.consistencyRules.map((item) =>
+            item.id === rule.id ? rule : item,
+          )
+        : [...state.consistencyRules, rule],
+      nextRuleNumber: state.nextRuleNumber + (existing ? 0 : 1),
+    },
+    problems: [],
+    ruleId: rule.id,
+  }
+}
+
+export function removeConsistencyRule(
+  state: DecisionState,
+  ruleId: string,
+): DecisionState {
+  return {
+    ...state,
+    consistencyRules: state.consistencyRules.filter(({ id }) => id !== ruleId),
+  }
+}
+
+export function selectConsistencyRule(
+  state: DecisionState,
+  ruleId: string,
+  selected: boolean,
+): DecisionState {
+  return {
+    ...state,
+    consistencyRules: state.consistencyRules.map((rule) =>
+      rule.id === ruleId ? { ...rule, selected } : rule,
+    ),
+  }
+}
+
+// A renamed variable is renamed in the conditions that read it, from their
+// parsed form. One that cannot be written leaves its rule as it was.
+function followRenames(state: DecisionState): DecisionState {
+  const current = new Map(
+    state.variables.map(({ id, variable }) => [id, variable.name]),
+  )
+
+  return {
+    ...state,
+    consistencyRules: state.consistencyRules.map((rule) =>
+      rule.refs.reduce<ConsistencyRule>((next, { id, name }) => {
+        const now = current.get(id)
+        const condition =
+          now !== undefined && now !== name
+            ? renameInCondition(next.condition, name, now)
+            : undefined
+
+        return condition === undefined
+          ? next
+          : {
+              ...next,
+              condition,
+              refs: next.refs.map((ref) =>
+                ref.id === id ? { id, name: now! } : ref,
+              ),
+            }
+      }, rule),
+    ),
   }
 }
 
@@ -152,13 +373,13 @@ export function setRuleDecision(
 }
 
 export function discardDecisions(state: DecisionState): DecisionState {
-  return { ...state, overrides: {} }
+  return setRecord({ ...state, overrides: {} }, { duplicates: undefined })
 }
 
-export function countDecisions({ overrides }: DecisionState): number {
+export function countDecisions({ overrides, record }: DecisionState): number {
   return Object.values(overrides).reduce(
     (total, own) => total + Object.keys(own).length,
-    0,
+    record.duplicates ? 1 : 0,
   )
 }
 
@@ -172,6 +393,8 @@ export interface SelectionInput {
   variables: ProjectVariable[]
   overrides: RuleOverrides
   context: RuleEngineContext
+  record?: RecordDefinition
+  consistencyRules?: ConsistencyRule[]
 }
 
 export interface OverrideNotInEffect {
@@ -290,6 +513,12 @@ export interface SelectionComparison {
   overridesRemoved: OverrideEntry[]
   /** Conditions of selected checks that newly require adaptation. */
   newReviewNotes: ReviewNote[]
+  /** Set when the change turns the key's duplicate check on or off. */
+  duplicateCheck?: DuplicateCheckState
+  /** Key variables that the change removed. */
+  lostKey: string[]
+  /** Comparison rules that the change made inapplicable. */
+  rulesBlocked: ResolvedRule[]
 }
 
 /** What an edit or a preset change does, without applying it. */
@@ -354,7 +583,32 @@ export function compareSelections(
   )
   const knownNotes = new Set(reviewNotes(before, beforeSelection).map(noteKey))
 
+  const blocked = (input: SelectionInput) =>
+    resolveRules({
+      consistencyRules: input.consistencyRules ?? [],
+      variables: input.variables,
+    }).filter(({ problem }) => problem)
+  const alreadyBlocked = new Set(blocked(before).map(({ rule }) => rule.id))
+  const duplicates = (input: SelectionInput) =>
+    duplicateCheckState(
+      recordChecks({
+        record: input.record ?? emptyRecord(),
+        consistencyRules: [],
+        variables: input.variables,
+      }),
+      input.context.methodologyPreset ?? 'basic_validation',
+    )
+  const duplicateAfter = duplicates(after)
+  const alreadyLost = before.record?.lostKey.length ?? 0
+
   return {
+    ...(duplicates(before) !== duplicateAfter
+      ? { duplicateCheck: duplicateAfter }
+      : {}),
+    lostKey: (after.record?.lostKey ?? []).slice(alreadyLost),
+    rulesBlocked: blocked(after).filter(
+      ({ rule }) => !alreadyBlocked.has(rule.id),
+    ),
     gained,
     lost,
     overridesKept: entries(
@@ -438,7 +692,7 @@ function assignIds(
 ): DecisionState {
   let next = state.nextVariableNumber
 
-  return {
+  return followRenames({
     ...state,
     variables: variables.map((variable, index) => ({
       ...state.variables[index],
@@ -446,5 +700,5 @@ function assignIds(
       variable,
     })),
     nextVariableNumber: next,
-  }
+  })
 }

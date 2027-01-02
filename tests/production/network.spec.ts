@@ -78,7 +78,12 @@ for (const language of ['en', 'fr'] as LanguageCode[]) {
         .getByRole('button', { name: t(`workflow.${id}`) })
         .click()
     const shown = (name: string) =>
-      expect(page.getByText(name, { exact: true }).first()).toBeVisible()
+      expect(
+        page
+          .locator('td, .manual-variable-row')
+          .getByText(name, { exact: true })
+          .first(),
+      ).toBeVisible()
 
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     const seen = await watch(context)
@@ -135,8 +140,22 @@ for (const language of ['en', 'fr'] as LanguageCode[]) {
     await button('manual.addVariable').click()
     await shown('visits')
 
+    // The record key and a comparison rule.
+    await step('variables')
+    await page
+      .getByLabel(t('record.addKey'))
+      .selectOption({ label: 'household_id' })
+    await expect(page.locator('[data-duplicate-check]')).toHaveText(
+      t('record.duplicates.included'),
+    )
+
     // A preset change through its dialog, and a decision on a rule.
     await step('rules')
+    await page.getByLabel(t('ruleForm.name')).fill('Visits')
+    await page.getByLabel(t('ruleForm.condition')).fill('visits > 30')
+    await page.getByLabel(t('ruleForm.reason')).fill('Unusually many visits')
+    await button('ruleForm.add').click()
+    await expect(page.locator('.comparison-list')).toContainText('visits > 30')
     const checkbox = page
       .locator('.rule-group input[type="checkbox"]:enabled:not(:checked)')
       .first()
@@ -159,6 +178,8 @@ for (const language of ['en', 'fr'] as LanguageCode[]) {
       await page.getByRole('tab', { name: target }).click()
       const script = await page.locator('.code-preview pre').innerText()
       expect(script).toContain(build)
+      expect(script).toContain('flag_record_key_duplicate')
+      expect(script).toContain('flag_step_rule_r1_consistency')
       await button('common.copy').click()
       await expect(button('common.copied')).toBeVisible()
       const copied = await page.evaluate(() => navigator.clipboard.readText())
