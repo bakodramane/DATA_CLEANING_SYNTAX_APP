@@ -247,8 +247,8 @@ steps, variables, assumptions, warnings, citations, and renderer capability
 information. It is the audit-friendly bridge between metadata and generated
 syntax.
 
-Validation errors and validation warnings are listed separately. An all-clear
-message appears when no validation issues are reported.
+Plan structure errors and plan warnings are listed separately. "No errors" means
+that scripts can be written from the plan. It says nothing about your data.
 
 ### 15. Preview Generated Syntax
 
@@ -272,6 +272,19 @@ before use; `verification/` in the repository holds a kit for that. In Stata,
 imputation comes last in the do-file, because `mi` keeps imputed copies in the
 data.
 
+**What a script checks.** This app runs no check; it only writes syntax. For
+each language, the Syntax and Export steps count the checks of the plan:
+
+- **with executable lines**: the script creates a flag for the check;
+- **requiring adaptation**: the script has only a review note, and you must write
+  the check yourself;
+- **unavailable in this language**: the app cannot write this check at all.
+
+A check is one flag for one variable, or one consistency or duplicate step.
+Imputation, diagnosis, labels, the audit log and similar steps are listed apart
+and never counted as checks. Open the lists under the counts to see the reasons.
+The same line states what has been run: for example, SPSS syntax only in PSPP.
+
 Some renderer features are intentionally partial. The syntax preview and
 downloads include warning comments when a step is a review template or needs
 analyst adaptation. See the [Renderer Support Matrix](renderer-support-matrix.md)
@@ -294,6 +307,11 @@ The export rows explain the purpose of each file:
 - Python script: script for Python.
 - Plain-language summary report: documentation for reviewer sign-off and
   handover.
+
+The summary report is titled "Cleaning plan · checks not run". It gives a table
+of the check counts for each selected language, with reasons, then three lists:
+what the preset selects by default, your decisions (including those not in
+effect and those of removed variables), and the final selection.
 
 The summary report follows the selected interface language for reviewer-facing
 headings, selected rule names, step type labels, rationales, and translated rule

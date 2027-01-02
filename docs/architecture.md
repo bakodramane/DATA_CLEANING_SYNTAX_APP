@@ -105,6 +105,12 @@ names, software commands, package names, function names, citation keys, and
 user-entered labels/value labels are not translated. Generated scripts are
 UTF-8 text outputs.
 
+Each renderer also records, where it writes them, which checks of the plan have
+executable lines, only a review note, or cannot be written in that language
+(`coverage.ts`). The counts in script headers, the interface and the summary
+come from this record, never from the capability table. `verification.ts` is the
+one record of which software the generated syntax has been run in.
+
 The exact renderer coverage by Cleaning Plan step type is documented in the
 [Renderer Support Matrix](renderer-support-matrix.md).
 

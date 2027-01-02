@@ -54,6 +54,11 @@ import {
   type RuleEngineContext,
 } from '../../rules'
 import { demoHouseholdDictionaryCsv } from './demoDictionary'
+import {
+  coverageSections,
+  selectionSections,
+  type SummaryReview,
+} from './summaryReport'
 import type {
   DownloadArtifact,
   ProjectMetadata,
@@ -307,6 +312,7 @@ export function createDownloadArtifacts(
   validation: ValidationResult | undefined,
   renderedScripts: RenderedScriptsByLanguage,
   language: LanguageCode = 'en',
+  review?: SummaryReview,
 ): DownloadArtifact[] {
   const artifacts: DownloadArtifact[] = []
   const projectSlug = slugify(project.surveyName || 'cleaning-plan')
@@ -334,6 +340,7 @@ export function createDownloadArtifacts(
       plan,
       validation,
       language,
+      review,
     ),
   })
 
@@ -362,7 +369,17 @@ export function createSummaryReport(
   plan: CleaningPlan | undefined,
   validation: ValidationResult | undefined,
   language: LanguageCode = 'en',
+  review?: SummaryReview,
 ): string {
+  const rules = loadDefaultRules()
+  const scripts =
+    plan && validation?.valid
+      ? project.targetLanguages.map((target) => ({
+          target,
+          name: languageLabels[target],
+          coverage: renderScript(plan, target, language).coverage,
+        }))
+      : undefined
   const stepLines =
     plan?.steps.map(
       (step, index) =>
@@ -389,7 +406,11 @@ export function createSummaryReport(
   )
 
   return [
-    `# ${project.surveyName || translate(language, 'summary.defaultTitle')}`,
+    `# ${translate(language, 'summary.title')}`,
+    '',
+    project.surveyName || translate(language, 'summary.defaultTitle'),
+    '',
+    translate(language, 'summary.notRun'),
     '',
     `## ${translate(language, 'summary.project')}`,
     `${translate(language, 'summary.country')}: ${project.countryOrOrganisation || translate(language, 'summary.notProvided')}`,
@@ -400,11 +421,31 @@ export function createSummaryReport(
     `## ${translate(language, 'summary.methodologyPreset')}`,
     ...presetLines,
     '',
-    `## ${translate(language, 'summary.selectedRules')}`,
-    ...(selectedRuleLines.length > 0
-      ? selectedRuleLines
-      : [translate(language, 'summary.noRules')]),
-    '',
+    ...coverageSections(language, plan, scripts),
+    // Without the record of decisions, only the rules of the plan are known.
+    ...(review
+      ? selectionSections(language, review, {
+          rules: new Map(rules.map((rule) => [rule.id, rule])),
+          planRules: getRecommendedPlanRules(rules, review.context),
+          presetDefaults: (variable) => {
+            const offered = getPresetRuleOptions(variable, review.context)
+
+            return {
+              offered: offered.map((rule) => rule.id),
+              selected: getDefaultSelectedRuleIdsForPreset(
+                offered,
+                review.context,
+              ),
+            }
+          },
+        })
+      : [
+          `## ${translate(language, 'summary.selectedRules')}`,
+          ...(selectedRuleLines.length > 0
+            ? selectedRuleLines
+            : [translate(language, 'summary.noRules')]),
+          '',
+        ]),
     `## ${translate(language, 'summary.cleaningSteps')}`,
     ...(stepLines.length > 0
       ? stepLines

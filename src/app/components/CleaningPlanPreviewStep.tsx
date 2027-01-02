@@ -42,7 +42,9 @@ export function CleaningPlanPreviewStep({
             </div>
             <div>
               <span className="metric-value">
-                {validation?.valid ? t('common.ready') : t('common.review')}
+                {validation?.valid
+                  ? t('plan.structureOk')
+                  : t('plan.structureErrors')}
               </span>
               <span className="metric-label">{t('plan.validationStatus')}</span>
             </div>

@@ -7,6 +7,7 @@ import type {
   RenderedScriptsByLanguage,
 } from '../state/workflowTypes'
 import { CodePreview } from './CodePreview'
+import { CoverageSummary } from './CoverageSummary'
 import { DownloadButton } from './DownloadButton'
 import { HelpText } from './HelpText'
 import { WarningList } from './WarningList'
@@ -63,6 +64,7 @@ export function SyntaxPreviewStep({
           <HelpText>{t('syntax.help')}</HelpText>
         </div>
         <p className="empty-state">{t('syntax.invalid')}</p>
+        <p className="blocked-export">{t('coverage.noScript')}</p>
       </div>
     )
   }
@@ -105,6 +107,10 @@ export function SyntaxPreviewStep({
               {t('common.extension')}: .{scriptExtensions[activeLanguage]}
             </span>
           </section>
+          <CoverageSummary
+            target={activeScript.language}
+            coverage={activeScript.coverage}
+          />
           <WarningList
             title={t('syntax.rendererWarnings')}
             emptyMessage={t('syntax.noRendererWarnings')}

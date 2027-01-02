@@ -183,14 +183,14 @@ export const en: TranslationDictionary = {
   'plan.summary': 'Cleaning Plan summary',
   'plan.variables': 'Variables',
   'plan.cleaningSteps': 'Cleaning steps',
-  'plan.validationStatus': 'Validation status',
+  'plan.validationStatus': 'Plan structure',
   'plan.validationMessages': 'Validation messages',
-  'plan.validationErrors': 'Validation errors',
-  'plan.validationWarnings': 'Validation warnings',
+  'plan.validationErrors': 'Plan structure errors',
+  'plan.validationWarnings': 'Plan warnings',
   'plan.noValidationErrors':
-    'No validation errors. The plan can be previewed and rendered.',
+    'No errors in the plan structure. Scripts can be written. No data has been checked.',
   'plan.noValidationWarnings':
-    'No validation warnings. Continue to Syntax preview and review the generated scripts.',
+    'No warnings about the plan structure. No data has been checked. Continue to Syntax preview and review the generated scripts.',
   'plan.step': 'Step',
   'plan.type': 'Type',
   'plan.action': 'Action',
@@ -207,7 +207,7 @@ export const en: TranslationDictionary = {
   'syntax.empty':
     'No syntax preview has been generated yet. Generate a valid Cleaning Plan and keep at least one target language selected.',
   'syntax.noRendererWarnings':
-    'No renderer warnings for this script. Review the full code before production use.',
+    'No renderer warnings for this script. The script has not been run; review the full code.',
 
   'export.title': 'Export and download',
   'export.help':
@@ -251,7 +251,8 @@ export const en: TranslationDictionary = {
   'summary.cleaningSteps': 'Cleaning Plan steps',
   'summary.noSteps': 'No cleaning steps generated yet.',
   'summary.warnings': 'Warnings',
-  'summary.noWarnings': 'No validation warnings were reported.',
+  'summary.noWarnings':
+    'No warnings about the structure of the plan. No data was checked.',
   'summary.citations': 'Citations',
   'summary.noCitations': 'None',
   'summary.review': 'Generated syntax must be reviewed before production use.',
@@ -401,4 +402,81 @@ export const en: TranslationDictionary = {
     'It does not apply to the role of {variable}.',
   'change.short.specialist_mode_required': 'It needs specialist review mode.',
   'change.short.advanced_mode_required': 'It needs advanced mode.',
+  'plan.structureOk': 'No errors',
+  'plan.structureErrors': 'Errors to fix',
+  'coverage.title': 'What the {language} script checks',
+  'coverage.notRun': 'This app has not run the script and has read no data.',
+  'coverage.total': 'Checks in the Cleaning Plan',
+  'coverage.status': 'Status',
+  'coverage.checks': 'Checks',
+  'coverage.executable': 'With executable lines',
+  'coverage.requires_adaptation': 'Requiring adaptation (review note only)',
+  'coverage.unavailable': 'Unavailable in this language',
+  'coverage.noChecks': 'The plan has no checks.',
+  'coverage.reasons': 'Checks without executable lines, with reasons ({count})',
+  'coverage.otherSteps': 'Other steps, not counted as checks ({count})',
+  'coverage.other.rendered': 'Commands written',
+  'coverage.other.example': 'Example to adapt',
+  'coverage.other.comment_only': 'Comment only',
+  'coverage.unusable':
+    'The script will stop until these variables are renamed: {names}.',
+  'coverage.noScript':
+    'No script can be generated while the plan has errors, so there are no check counts.',
+  'coverage.noLanguage':
+    'No target language is selected, so there is no script and no check count.',
+  'coverage.step': 'Step',
+  'coverage.reason': 'Reason',
+  'coverage.has': 'What the script has',
+  'coverage.reason.unparsed':
+    'The condition text is not a supported condition.',
+  'coverage.reason.unknown_variable':
+    '"{variable}" is not a variable of the plan.',
+  'coverage.reason.type_mismatch':
+    'The condition compares "{variable}" in a way that does not fit its type.',
+  'coverage.reason.declared_missing_code':
+    'The condition tests a declared missing code of "{variable}".',
+  'coverage.reason.unsafe_text':
+    'A quoted value compared with "{variable}" contains unsupported characters.',
+  'coverage.reason.several_conditions':
+    'The variable has several different conditions.',
+  'coverage.reason.no_condition': 'No condition is given.',
+  'coverage.reason.length_not_tested':
+    'The text length of "{variable}" is not tested.',
+  'coverage.reason.limits_not_numeric':
+    'The limits of "{variable}" can only be tested on numbers.',
+  'coverage.reason.unsupported_method': 'The outlier method is not supported.',
+  'coverage.reason.no_limits': 'No minimum or maximum is given.',
+  'coverage.reason.no_allowed_values': 'No allowed values are given.',
+  'coverage.reason.no_identifier': 'No identifier variable is given.',
+  'coverage.reason.outlier_type':
+    'Outliers are only checked on continuous or count variables.',
+  'coverage.reason.not_written':
+    'No executable line was written for this check.',
+  'verification.executed_by_tests':
+    'Verification: generated checks are executed by this project’s tests on {version} (run of {date}). Your script has not been run.',
+  'verification.pspp_only':
+    'Verification: run in {version} only ({date}), which is not IBM SPSS. Not run in IBM SPSS.',
+  'verification.checked_with_kit':
+    'Verification: the project’s verification kit was run in {version} ({date}). Your script has not been run.',
+  'verification.not_run':
+    'Verification: not run. No generated syntax has been run in this software.',
+  'summary.title': 'Cleaning plan · checks not run',
+  'summary.notRun':
+    'No data was read and no check has been run. This document lists what is proposed and chosen.',
+  'summary.presetDefaults': 'Preset defaults',
+  'summary.presetDefaultsHelp':
+    'What the preset selects before any analyst decision.',
+  'summary.analystDecisions': 'Analyst decisions',
+  'summary.noDecisions': 'No analyst decision was recorded.',
+  'summary.decisionsInEffect': 'Decisions in effect',
+  'summary.finalSelection': 'Final selection',
+  'summary.wholePlan': 'Whole plan',
+  'summary.default.selected': 'default: selected',
+  'summary.default.deselected': 'default: not selected',
+  'summary.decision.selected': 'decision: selected',
+  'summary.decision.deselected': 'decision: not selected',
+  'summary.mark.default': 'default',
+  'summary.mark.decision': 'decision',
+  'summary.noneSelected': 'No rule selected.',
+  'summary.coverage': 'Checks in each script (none has been run)',
 }

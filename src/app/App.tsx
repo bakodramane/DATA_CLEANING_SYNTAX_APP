@@ -118,8 +118,19 @@ function App() {
         validation,
         renderedScripts,
         language,
+        { ...selection, context, removed: decisions.removed },
       ),
-    [cleaningPlan, language, project, renderedScripts, validation, variables],
+    [
+      cleaningPlan,
+      context,
+      decisions.removed,
+      language,
+      project,
+      renderedScripts,
+      selection,
+      validation,
+      variables,
+    ],
   )
   const [notice, setNotice] = useState<EditNotice>()
   const [keptWork, setKeptWork] = useState<string[]>()
@@ -508,7 +519,12 @@ function StepContent({
       )
     case 'export':
       return (
-        <ExportStep downloads={args.downloads} validation={args.validation} />
+        <ExportStep
+          downloads={args.downloads}
+          validation={args.validation}
+          targetLanguages={args.project.targetLanguages}
+          renderedScripts={args.renderedScripts}
+        />
       )
     default:
       return null

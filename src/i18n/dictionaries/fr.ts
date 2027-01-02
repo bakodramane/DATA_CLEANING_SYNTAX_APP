@@ -186,14 +186,14 @@ export const fr: TranslationDictionary = {
   'plan.summary': "Résumé du Plan d'apurement",
   'plan.variables': 'Variables',
   'plan.cleaningSteps': "Étapes d'apurement",
-  'plan.validationStatus': 'Statut de validation',
+  'plan.validationStatus': 'Structure du plan',
   'plan.validationMessages': 'Messages de validation',
-  'plan.validationErrors': 'Erreurs de validation',
-  'plan.validationWarnings': 'Avertissements de validation',
+  'plan.validationErrors': 'Erreurs de structure du plan',
+  'plan.validationWarnings': 'Avertissements sur le plan',
   'plan.noValidationErrors':
-    'Aucune erreur de validation. Le plan peut etre previsualise et rendu.',
+    'Aucune erreur dans la structure du plan. Les scripts peuvent être écrits. Aucune donnée n’a été contrôlée.',
   'plan.noValidationWarnings':
-    'Aucun avertissement de validation. Continuez vers l apercu de la syntaxe et revisez les scripts generes.',
+    'Aucun avertissement sur la structure du plan. Aucune donnée n’a été contrôlée. Passez à l’aperçu de la syntaxe et relisez les scripts générés.',
   'plan.step': 'Étape',
   'plan.type': 'Type',
   'plan.action': 'Action',
@@ -210,7 +210,7 @@ export const fr: TranslationDictionary = {
   'syntax.empty':
     'Aucun apercu de syntaxe n a encore ete genere. Generez un Plan d apurement valide et gardez au moins un langage cible selectionne.',
   'syntax.noRendererWarnings':
-    'Aucun avertissement du moteur de rendu pour ce script. Revisez tout le code avant utilisation en production.',
+    'Aucun avertissement du moteur de rendu pour ce script. Le script n’a pas été exécuté ; relisez tout le code.',
 
   'export.title': 'Exportation et téléchargement',
   'export.help':
@@ -254,7 +254,8 @@ export const fr: TranslationDictionary = {
   'summary.cleaningSteps': "Étapes du Plan d'apurement",
   'summary.noSteps': "Aucune étape d'apurement n'a encore été générée.",
   'summary.warnings': 'Avertissements',
-  'summary.noWarnings': "Aucun avertissement de validation n'a été signalé.",
+  'summary.noWarnings':
+    'Aucun avertissement sur la structure du plan. Aucune donnée n’a été contrôlée.',
   'summary.citations': 'Références',
   'summary.noCitations': 'Aucune',
   'summary.review': 'À examiner avant utilisation en production.',
@@ -641,4 +642,86 @@ export const fr: TranslationDictionary = {
   'change.short.specialist_mode_required':
     'Elle exige le mode de revue spécialisée.',
   'change.short.advanced_mode_required': 'Elle exige le mode avancé.',
+  'plan.structureOk': 'Aucune erreur',
+  'plan.structureErrors': 'Erreurs à corriger',
+  'coverage.title': 'Ce que contrôle le script {language}',
+  'coverage.notRun':
+    'L’application n’a pas exécuté le script et n’a lu aucune donnée.',
+  'coverage.total': 'Contrôles du Plan d’apurement',
+  'coverage.status': 'Statut',
+  'coverage.checks': 'Contrôles',
+  'coverage.executable': 'Avec des lignes exécutables',
+  'coverage.requires_adaptation': 'À adapter (note de revue seulement)',
+  'coverage.unavailable': 'Indisponibles dans ce langage',
+  'coverage.noChecks': 'Le plan ne contient aucun contrôle.',
+  'coverage.reasons':
+    'Contrôles sans lignes exécutables, avec les motifs ({count})',
+  'coverage.otherSteps':
+    'Autres étapes, non comptées comme contrôles ({count})',
+  'coverage.other.rendered': 'Commandes écrites',
+  'coverage.other.example': 'Exemple à adapter',
+  'coverage.other.comment_only': 'Commentaire seulement',
+  'coverage.unusable':
+    'Le script s’arrêtera tant que ces variables ne seront pas renommées : {names}.',
+  'coverage.noScript':
+    'Aucun script ne peut être généré tant que le plan contient des erreurs : il n’y a donc aucun décompte de contrôles.',
+  'coverage.noLanguage':
+    'Aucun langage cible n’est sélectionné : il n’y a donc ni script ni décompte de contrôles.',
+  'coverage.step': 'Étape',
+  'coverage.reason': 'Motif',
+  'coverage.has': 'Ce que contient le script',
+  'coverage.reason.unparsed':
+    'Le texte de la condition n’est pas une condition prise en charge.',
+  'coverage.reason.unknown_variable':
+    '« {variable} » n’est pas une variable du plan.',
+  'coverage.reason.type_mismatch':
+    'La condition compare « {variable} » d’une manière incompatible avec son type.',
+  'coverage.reason.declared_missing_code':
+    'La condition teste un code manquant déclaré de « {variable} ».',
+  'coverage.reason.unsafe_text':
+    'Une valeur entre guillemets comparée à « {variable} » contient des caractères non pris en charge.',
+  'coverage.reason.several_conditions':
+    'La variable a plusieurs conditions différentes.',
+  'coverage.reason.no_condition': 'Aucune condition n’est donnée.',
+  'coverage.reason.length_not_tested':
+    'La longueur du texte de « {variable} » n’est pas testée.',
+  'coverage.reason.limits_not_numeric':
+    'Les limites de « {variable} » ne peuvent être testées que sur des nombres.',
+  'coverage.reason.unsupported_method':
+    'La méthode de valeurs atypiques n’est pas prise en charge.',
+  'coverage.reason.no_limits': 'Aucun minimum ni maximum n’est donné.',
+  'coverage.reason.no_allowed_values': 'Aucune valeur autorisée n’est donnée.',
+  'coverage.reason.no_identifier':
+    'Aucune variable d’identification n’est donnée.',
+  'coverage.reason.outlier_type':
+    'Les valeurs atypiques ne sont contrôlées que sur des variables continues ou de comptage.',
+  'coverage.reason.not_written':
+    'Aucune ligne exécutable n’a été écrite pour ce contrôle.',
+  'verification.executed_by_tests':
+    'Vérification : les contrôles générés sont exécutés par les tests de ce projet avec {version} (exécution du {date}). Votre script n’a pas été exécuté.',
+  'verification.pspp_only':
+    'Vérification : exécutés seulement avec {version} ({date}), qui n’est pas IBM SPSS. Non exécutés dans IBM SPSS.',
+  'verification.checked_with_kit':
+    'Vérification : le kit de vérification du projet a été exécuté avec {version} ({date}). Votre script n’a pas été exécuté.',
+  'verification.not_run':
+    'Vérification : non exécutée. Aucune syntaxe générée n’a été exécutée dans ce logiciel.',
+  'summary.title': 'Plan de nettoyage · contrôles non exécutés',
+  'summary.notRun':
+    'Aucune donnée n’a été lue et aucun contrôle n’a été exécuté. Ce document liste ce qui est proposé et choisi.',
+  'summary.presetDefaults': 'Valeurs par défaut du profil',
+  'summary.presetDefaultsHelp':
+    'Ce que le profil sélectionne avant toute décision de l’analyste.',
+  'summary.analystDecisions': 'Décisions de l’analyste',
+  'summary.noDecisions': 'Aucune décision de l’analyste n’a été enregistrée.',
+  'summary.decisionsInEffect': 'Décisions en vigueur',
+  'summary.finalSelection': 'Sélection finale',
+  'summary.wholePlan': 'Plan entier',
+  'summary.default.selected': 'par défaut : sélectionnée',
+  'summary.default.deselected': 'par défaut : non sélectionnée',
+  'summary.decision.selected': 'décision : sélectionnée',
+  'summary.decision.deselected': 'décision : non sélectionnée',
+  'summary.mark.default': 'par défaut',
+  'summary.mark.decision': 'décision',
+  'summary.noneSelected': 'Aucune règle sélectionnée.',
+  'summary.coverage': 'Contrôles de chaque script (aucun n’a été exécuté)',
 }

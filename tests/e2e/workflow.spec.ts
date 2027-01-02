@@ -634,3 +634,32 @@ test('keeps a rule decision after an edit elsewhere and a preset change', async 
     .click()
   await expect(duplicateRule).not.toBeChecked()
 })
+
+test('check counts are shown per language in the syntax and export steps', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const steps = page.locator('.stepper-button')
+  await steps.nth(1).click()
+  await page
+    .getByRole('button', { name: 'Load demo household survey dictionary' })
+    .click()
+  await steps.nth(5).click()
+  await page.getByRole('tab', { name: 'Stata v14' }).click()
+
+  const stata = page.getByRole('region', {
+    name: 'What the Stata v14 script checks',
+  })
+  await expect(stata).toContainText('has not run the script')
+  await expect(stata).toContainText('Verification: not run.')
+  await expect(stata).toContainText('Requiring adaptation (review note only)')
+  await expect(stata).not.toContainText('completed')
+
+  await steps.nth(6).click()
+  await expect(page.locator('.coverage')).toHaveCount(4)
+
+  await page.getByLabel('Interface language').selectOption('fr')
+  await expect(
+    page.getByRole('region', { name: 'Ce que contrôle le script SPSS v18' }),
+  ).toContainText('Non exécutés dans IBM SPSS.')
+})

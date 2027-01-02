@@ -30,8 +30,7 @@ export const VERIFICATION: Record<TargetLanguage, Verification> = {
   stata14: { status: 'not_run' },
   r: {
     status: 'executed_by_tests',
-    version:
-      'R 4.3.3, dplyr 1.1.4, haven 2.5.4, labelled 2.12.0, mice 3.16.0',
+    version: 'R 4.3.3, dplyr 1.1.4, haven 2.5.4, labelled 2.12.0, mice 3.16.0',
     date: '2027-01-01',
   },
   python: {

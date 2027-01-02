@@ -1,16 +1,27 @@
-import type { ValidationResult } from '../../core'
+import type { TargetLanguage, ValidationResult } from '../../core'
 import { useI18n } from '../../i18n/useI18n'
 import { languageLabels } from '../state/appState'
-import type { DownloadArtifact } from '../state/workflowTypes'
+import type {
+  DownloadArtifact,
+  RenderedScriptsByLanguage,
+} from '../state/workflowTypes'
+import { CoverageSummary } from './CoverageSummary'
 import { DownloadButton } from './DownloadButton'
 import { HelpText } from './HelpText'
 
 interface ExportStepProps {
   downloads: DownloadArtifact[]
   validation?: ValidationResult
+  targetLanguages: TargetLanguage[]
+  renderedScripts: RenderedScriptsByLanguage
 }
 
-export function ExportStep({ downloads, validation }: ExportStepProps) {
+export function ExportStep({
+  downloads,
+  validation,
+  targetLanguages,
+  renderedScripts,
+}: ExportStepProps) {
   const { t } = useI18n()
   const syntaxBlocked = validation !== undefined && !validation.valid
 
@@ -23,8 +34,25 @@ export function ExportStep({ downloads, validation }: ExportStepProps) {
       </div>
 
       {syntaxBlocked ? (
-        <p className="blocked-export">{t('export.blocked')}</p>
+        <p className="blocked-export">
+          {t('export.blocked')} {t('coverage.noScript')}
+        </p>
       ) : null}
+
+      {!syntaxBlocked && validation && targetLanguages.length === 0 ? (
+        <p className="empty-state">{t('coverage.noLanguage')}</p>
+      ) : null}
+      {targetLanguages.map((target) => {
+        const script = renderedScripts[target]
+
+        return script ? (
+          <CoverageSummary
+            key={target}
+            target={target}
+            coverage={script.coverage}
+          />
+        ) : null
+      })}
 
       {downloads.length === 0 ? (
         <p className="empty-state">{t('export.empty')}</p>

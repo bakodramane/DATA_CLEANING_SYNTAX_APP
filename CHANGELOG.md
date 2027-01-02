@@ -16,6 +16,14 @@ cases are listed in `docs/semantics.md`.
 
 ### Added
 
+- The syntax preview, export step and summary count, per language, the checks
+  with executable lines, those that need adaptation (review note only) and those
+  the language cannot do, with reasons. Labels, imputation, audit log and other
+  steps are listed apart. Script headers state the same counts and that the
+  script has not been run.
+- Each language is shown with what has been run, in which version and when.
+- The summary report is titled "Cleaning plan · checks not run" and shows preset
+  defaults, analyst decisions and the final selection separately.
 - Rule review shows whether each rule follows the preset or your decision, with
   a control to return to the preset default, and lists decisions that are not
   in effect.
@@ -28,6 +36,13 @@ cases are listed in `docs/semantics.md`.
 
 ### Changed
 
+- SPSS and Stata are no longer marked "supported": their syntax is "generated",
+  imputation is an "example" and the audit log is "comment only", in the rule
+  library, the exported plan and the support matrix. Plans exported earlier are
+  read unchanged.
+- Imputation rule names and descriptions say that they give examples, and which
+  languages do not run the named method.
+- The plan preview shows "No errors" for the plan structure instead of "Ready".
 - Flags are 1, 0 or missing in all four languages. Empty and space-only text is
   missing. Python flags are nullable `Int8`.
 - Duplicate checks also write a missing-identifier flag; a blank key part gives
