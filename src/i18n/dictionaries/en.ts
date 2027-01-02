@@ -627,6 +627,16 @@ export const en: TranslationDictionary = {
   'update.unsafe':
     'Autosave does not hold all of your work, and reloading would lose it. Save the project file first. Unfinished entries are not part of the file.',
   'update.anyway': 'Reload and lose what is not held',
+  'autosave.textNotKept':
+    'The pasted text is not kept: it does not read as a dictionary.',
+  'stored.limits':
+    'When the app is loaded, copies older than {days} days are removed, and so are copies of closed tabs beyond the newest {copies}.',
+  'stored.limitsAge':
+    'When the app is loaded, copies older than {days} days are removed. This browser cannot tell which tabs are open, so copies are not limited in number.',
+  'stored.removed.one':
+    '{count} old stored copy was removed when the app loaded.',
+  'stored.removed.many':
+    '{count} old stored copies were removed when the app loaded.',
   'history.dropped': '{count} older entries were dropped.',
   'history.revision': 'revision {revision}',
   'history.metadata_imported':

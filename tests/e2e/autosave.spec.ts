@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { translate } from '../../src/i18n'
 import type { LanguageCode } from '../../src/i18n/types'
+import { MAX_AGE_DAYS, MAX_COPIES } from '../../src/app/state/autosave/limits'
 
 const t = (language: LanguageCode, key: string, values = {}) =>
   translate(language, key, values)
@@ -363,3 +364,74 @@ test('two tabs keep their own copies', async ({ page, context }) => {
   await expect(dialog(page)).toContainText('Tab one again')
   await expect(dialog(page)).toContainText('Tab two')
 })
+
+for (const language of ['en', 'fr'] as LanguageCode[]) {
+  test(`pasted text that is not a dictionary is said not to be kept (${language})`, async ({
+    page,
+  }) => {
+    await page.goto('./')
+    await page.locator('.ui-language-selector select').selectOption(language)
+    await step(page, 'metadata', language)
+    await page
+      .getByLabel(t(language, 'metadata.pasteCsv'))
+      .fill('12,34,56\n1,2,3')
+    const note = t(language, 'autosave.textNotKept')
+
+    // Nothing else to keep: the status settles all the same.
+    await expect(status(page)).toContainText(note)
+    await expect(status(page)).toHaveAttribute('data-state', 'idle')
+    expect(await leavingAsks(page)).toBe(true)
+    expect(await stored(page)).toEqual([])
+
+    // With something else, that is kept, and when.
+    await step(page, 'project', language)
+    await surveyName(page, language).fill('Kept apart')
+    await kept(page)
+    await expect(status(page)).toContainText(note)
+    await expect(status(page)).toContainText(/\d{1,2}:\d{2}/)
+    expect(await leavingAsks(page)).toBe(true)
+    expect((await stored(page)).map((record) => record.csvText)).toEqual([''])
+  })
+}
+
+for (const locks of [true, false]) {
+  test(`old copies are removed within the stated limits, and this is said (${locks ? 'with' : 'without'} tab locks)`, async ({
+    page,
+  }) => {
+    if (!locks) {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'locks', { value: undefined })
+      })
+    }
+    const limits = t('en', locks ? 'stored.limits' : 'stored.limitsAge', {
+      copies: MAX_COPIES,
+      days: MAX_AGE_DAYS,
+    })
+
+    await page.goto('./')
+    await expect(page.locator('.autosave-bar')).toContainText(limits)
+    await surveyName(page).fill('Newest')
+    await kept(page)
+    const [record] = await stored(page)
+    const aged = (key: string, days: number) => ({
+      ...record,
+      key,
+      updatedAt: new Date(Date.now() - days * 86_400_000).toISOString(),
+    })
+    await putStored(page, [
+      ...[1, 2, 3, 4, 5].map((days) => aged(`d${days}`, days)),
+      aged('expired', MAX_AGE_DAYS + 1),
+    ])
+    await page.reload()
+
+    const removed = locks
+      ? t('en', 'stored.removed.many', { count: 2 })
+      : t('en', 'stored.removed.one', { count: 1 })
+    await expect(dialog(page)).toContainText(limits)
+    await expect(dialog(page)).toContainText(removed)
+    await expect(page.locator('.autosave-bar')).toContainText(removed)
+    await expect
+      .poll(async () => (await stored(page)).length)
+      .toBe(locks ? 5 : 6)
+  })
+}

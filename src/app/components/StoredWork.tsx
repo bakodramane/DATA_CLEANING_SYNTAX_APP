@@ -2,17 +2,45 @@
 import { useId, useState } from 'react'
 import { useI18n } from '../../i18n/useI18n'
 import { contentFingerprint } from '../state/project/content'
+import { MAX_AGE_DAYS, MAX_COPIES } from '../state/autosave/limits'
 import { translateRefusal } from '../state/project/messages'
 import type { AutosaveState, StoredCopy } from '../useAutosave'
 import { ModalDialog } from './ModalDialog'
 
+/** What is removed by itself, and what was on this load. */
+function Limits({ removed }: { removed: number }) {
+  const { t } = useI18n()
+
+  return (
+    <>
+      <p className="small-note">
+        {t(navigator.locks ? 'stored.limits' : 'stored.limitsAge', {
+          copies: MAX_COPIES,
+          days: MAX_AGE_DAYS,
+        })}
+      </p>
+      {removed > 0 ? (
+        <p>
+          {t(`stored.removed.${removed === 1 ? 'one' : 'many'}`, {
+            count: removed,
+          })}
+        </p>
+      ) : null}
+    </>
+  )
+}
+
 export function AutosaveBar({
   status,
+  textNotKept,
+  removed,
   enabled,
   onSetEnabled,
   onDelete,
 }: {
   status: AutosaveState
+  textNotKept: boolean
+  removed: number
   enabled: boolean
   onSetEnabled: (enabled: boolean) => void
   onDelete: () => void
@@ -44,6 +72,9 @@ export function AutosaveBar({
         }
       >
         {text}
+        {textNotKept && (status.state === 'idle' || status.state === 'kept')
+          ? ` ${t('autosave.textNotKept')}`
+          : ''}
       </p>
       <div className="action-row">
         <button
@@ -62,6 +93,7 @@ export function AutosaveBar({
         </button>
       </div>
       <p className="small-note">{t('stored.what')}</p>
+      <Limits removed={removed} />
       {confirming ? (
         <ModalDialog
           title={t('stored.title')}
@@ -90,6 +122,7 @@ export function AutosaveBar({
           }
         >
           <p>{t('stored.what')}</p>
+          <Limits removed={0} />
           <p>{t('stored.removes')}</p>
           <p>{t('stored.stays')}</p>
         </ModalDialog>
@@ -100,12 +133,14 @@ export function AutosaveBar({
 
 export function RecoveryDialog({
   copies,
+  removed,
   onRestore,
   onDownload,
   onDelete,
   onAfresh,
 }: {
   copies: StoredCopy[]
+  removed: number
   onRestore: (copy: StoredCopy) => void
   onDownload: (copy: StoredCopy) => void
   onDelete: (copy: StoredCopy) => void
@@ -136,6 +171,7 @@ export function RecoveryDialog({
       }
     >
       <p>{t('recovery.help')}</p>
+      <Limits removed={removed} />
       <ul className="recovery-list">
         {copies.map((copy, index) => {
           const { read } = copy

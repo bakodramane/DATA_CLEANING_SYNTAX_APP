@@ -96,6 +96,15 @@ describe('old copies', () => {
 
     expect(prunableKeys(records, new Set(['open']), now)).toEqual(['closed'])
   })
+
+  it('are not counted where open tabs cannot be told apart', () => {
+    const records = [
+      aged('old', 31),
+      ...[1, 2, 3, 4, 5, 6].map((days) => aged(`d${days}`, days)),
+    ]
+
+    expect(prunableKeys(records, undefined, now)).toEqual(['old'])
+  })
 })
 
 describe('pasted text', () => {

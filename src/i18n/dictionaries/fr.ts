@@ -877,6 +877,16 @@ export const fr: TranslationDictionary = {
   'update.unsafe':
     'L’enregistrement automatique ne conserve pas tout votre travail, et le rechargement le perdrait. Enregistrez d’abord le fichier de projet. Les saisies inachevées ne font pas partie du fichier.',
   'update.anyway': 'Recharger et perdre ce qui n’est pas conservé',
+  'autosave.textNotKept':
+    'Le texte collé n’est pas conservé : il ne se lit pas comme un dictionnaire.',
+  'stored.limits':
+    'Au chargement de l’application, les copies de plus de {days} jours sont supprimées, ainsi que les copies d’onglets fermés au-delà des {copies} plus récentes.',
+  'stored.limitsAge':
+    'Au chargement de l’application, les copies de plus de {days} jours sont supprimées. Ce navigateur ne peut pas savoir quels onglets sont ouverts : le nombre de copies n’est donc pas limité.',
+  'stored.removed.one':
+    '{count} ancienne copie conservée a été supprimée au chargement de l’application.',
+  'stored.removed.many':
+    '{count} anciennes copies conservées ont été supprimées au chargement de l’application.',
   'history.dropped': '{count} entrées plus anciennes ont été supprimées.',
   'history.revision': 'révision {revision}',
   'history.metadata_imported':

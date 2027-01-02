@@ -244,9 +244,7 @@ function App() {
     csvText: importState.csvText,
     manual: manualDraft,
     empty:
-      !hasWorkAtRisk({ language, project, decisions }, undefined) &&
-      !importState.csvText.trim() &&
-      noDraft,
+      !hasWorkAtRisk({ language, project, decisions }, undefined) && noDraft,
   })
   const notInFile =
     session.atRisk ||
@@ -697,6 +695,8 @@ function App() {
           />
           <AutosaveBar
             status={autosave.status}
+            textNotKept={autosave.textNotKept}
+            removed={autosave.removed}
             enabled={autosave.enabled}
             onSetEnabled={autosave.setEnabled}
             onDelete={() => void autosave.deleteAll()}
@@ -747,6 +747,7 @@ function App() {
       {autosave.copies.length > 0 ? (
         <RecoveryDialog
           copies={autosave.copies}
+          removed={autosave.removed}
           onRestore={(copy) => void restore(copy)}
           onDownload={downloadCopy}
           onDelete={(copy) => void autosave.remove(copy)}

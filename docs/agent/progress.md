@@ -10,21 +10,21 @@
 
 ## WP3. Honest outputs and stronger checks: accepted by the owner, 2 January 2027
 
-- Commits `7b0de62` to `920ae3f`. `npm run test:production` checks the CSP and offline use; a
-  renderer must record each check (`src/renderers/coverage.ts`).
+- `7b0de62`..`920ae3f`. A renderer records each check (`src/renderers/coverage.ts`).
 
 ## WP4. Save, reopen, recover: complete, awaiting owner acceptance (2 January 2027)
 
 - Branch `wp4-save-work`. Identity and project file: `c04c95b`, `f2f164a`, `095a465`. Screens:
-  `62f713b`, `124cd31`. Autosave, recovery, deletion, update prompt: the commit adding this entry.
-- Acceptance tests are mapped in `docs/project-file.md`. Decisions: autosave in IndexedDB, one copy per tab, 5 copies and 30 days; "Start afresh" deletes
-  nothing; after deletion autosave stays off until asked for, a new project or a reload; pasted text
-  is stored only when it reads as a dictionary; updates wait for the analyst (owner's request).
+  `62f713b`, `124cd31`. Autosave, recovery, deletion, update prompt: `8a4e8fa`, then fixes.
+- Acceptance tests are mapped in `docs/project-file.md`. Decisions: autosave in IndexedDB, one copy
+  per tab, 5 copies (not counted without Web Locks) and 30 days; "Start afresh" deletes nothing;
+  after deletion autosave stays off until asked for, a new project or a reload; pasted text is
+  stored only when it reads as a dictionary; updates wait for the analyst (owner's request).
 - NEEDS_STATISTICAL_REVIEW: a v0.9.0 plan's differences from the preset become analyst decisions,
   listed on opening. Alternative: apply preset defaults and only list the differences.
 - Not run: CI on GitHub (never); the update from published v0.9.0 (a stand-in was tested).
-- WP5 needs, from the plan and script headers: project ID (`id` is `project-<projectId>`),
-  `metadata.projectRevision` with `metadata.contentFingerprint`; match both revision and fingerprint.
+- WP5 needs project ID (plan `id` is `project-<projectId>`), `metadata.projectRevision` and
+  `metadata.contentFingerprint` (also in script headers); match both revision and fingerprint.
 
 ## Decisions confirmed by the owner, 1 January 2027 (`docs/semantics.md`, section 5)
 
@@ -54,5 +54,6 @@
 
 - No auxiliary variables are passed, so the four mice imputation rules are never offered.
 - Older French texts lack accents. Many renderer warnings show in English in the French interface.
-- Example plans in `src/core/fixtures` claim "supported" everywhere; the app does not use them.
-- Same-named variables are a validation error and share one selection. On the Variables step the type and role lists are too narrow to read at 1280 px.
+- Unused example plans in `src/core/fixtures` claim "supported" everywhere.
+- Same-named variables are a validation error and share one selection. The Variables step's type
+  and role lists are too narrow to read at 1280 px.

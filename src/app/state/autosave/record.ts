@@ -6,6 +6,7 @@ import {
   type ManualVariableFormValues,
 } from '../manualEntry'
 import { isRealDate } from '../project/input'
+import { MAX_AGE_DAYS, MAX_COPIES } from './limits'
 import type { Notice, Refusal } from '../project/messages'
 import {
   openProject,
@@ -13,9 +14,6 @@ import {
   type SavedProject,
 } from '../project/projectFile'
 import { WORKFLOW_STEPS, type WorkflowStepId } from '../workflowTypes'
-
-export const MAX_COPIES = 5
-export const MAX_AGE_DAYS = 30
 
 export interface ManualDraft {
   values: ManualVariableFormValues
@@ -128,10 +126,13 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-/** Copies of closed tabs that are too old, or beyond the newest few. */
+/**
+ * Copies of closed tabs that are too old, or beyond the newest few. Without
+ * knowing which tabs are open, by age only: an open tab's copy could be counted.
+ */
 export function prunableKeys(
   records: unknown[],
-  openKeys: ReadonlySet<string>,
+  openKeys: ReadonlySet<string> | undefined,
   now: number,
 ): string[] {
   return (
@@ -141,14 +142,14 @@ export function prunableKeys(
           isObject(record) &&
           typeof record.key === 'string' &&
           typeof record.updatedAt === 'string' &&
-          !openKeys.has(record.key),
+          !openKeys?.has(record.key),
       )
       // A date that cannot be read is left for the analyst to see.
       .filter(({ updatedAt }) => isRealDate(updatedAt))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .filter(
         ({ updatedAt }, index) =>
-          index >= MAX_COPIES ||
+          (openKeys !== undefined && index >= MAX_COPIES) ||
           now - Date.parse(updatedAt) > MAX_AGE_DAYS * 24 * 60 * 60 * 1000,
       )
       .map(({ key }) => key)

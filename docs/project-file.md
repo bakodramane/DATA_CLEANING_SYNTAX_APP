@@ -119,8 +119,10 @@ transaction that writes the new one. A copy that cannot be read (damaged, altere
 schema) is reported, and can be downloaded or deleted. Stored copies are read through the same
 checks as a file.
 
-**Bounds.** At most 5 copies of closed pages are kept, none older than 30 days; older ones are
-removed when the app is loaded.
+**Bounds.** When the app is loaded, copies older than 30 days are removed, and so are copies of
+closed pages beyond the newest 5. Where the browser has no locks, by age only, since an open tab's
+copy could be counted. The stored-data text and the recovery dialog state these limits, and say how
+many copies that load removed.
 
 **Deleting.** **Delete stored data**, on every step, removes all copies, those of other tabs
 included, after confirmation. Autosave then stays off in every open tab until it is turned on, a

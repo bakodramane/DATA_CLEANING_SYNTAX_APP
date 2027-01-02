@@ -1,6 +1,6 @@
 // Keeps a copy of the work in this browser, offers it back, and removes it.
 // This is not saving the project file: "unsaved changes" stays.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { BUILD_ID } from './state/buildId'
 import {
   createAutosave,
@@ -33,7 +33,7 @@ export interface Work {
   step: WorkflowStepId
   csvText: string
   manual: ManualDraft
-  /** Nothing that would be missed. */
+  /** Nothing that would be missed, pasted text aside. */
   empty: boolean
 }
 
@@ -73,6 +73,8 @@ export function useAutosave(work: Work) {
   const [paused, setPaused] = useState(false)
   const [ready, setReady] = useState(false)
   const [copies, setCopies] = useState<StoredCopy[]>([])
+  // Old copies removed when this page was loaded.
+  const [removed, setRemoved] = useState(0)
   const [outcome, setOutcome] = useState<{
     at?: string
     work?: string
@@ -117,7 +119,7 @@ export function useAutosave(work: Work) {
       let record: object | undefined
       const csvText = keptCsv(now.csvText)
 
-      if (!now.empty) {
+      if (!now.empty || csvText) {
         const file = saveProject(now.project, BUILD_ID)
 
         if (!file.ok) {
@@ -185,8 +187,9 @@ export function useAutosave(work: Work) {
         const { records, deletions } = await readStored()
         control.current.deletions = deletions
         const open = await openCopies()
-        const old = prunableKeys(records, open ?? new Set(), Date.now())
+        const old = prunableKeys(records, open, Date.now())
         await removeCopies(old)
+        setRemoved(old.length)
 
         setCopies(
           records
@@ -265,6 +268,10 @@ export function useAutosave(work: Work) {
     setPaused(false)
   }
 
+  // Pasted text that is not kept does not hold the status back.
+  const kept = useMemo(() => keptCsv(work.csvText), [work.csvText])
+  const nothing = work.empty && !kept
+  const textNotKept = work.csvText.trim() !== '' && !kept
   const status: AutosaveState = paused
     ? { state: 'deleted' }
     : !enabled
@@ -275,14 +282,16 @@ export function useAutosave(work: Work) {
             problem: outcome.problem,
             reason: outcome.reason,
           }
-        : outcome.full !== full
-          ? { state: work.empty ? 'idle' : 'pending' }
+        : outcome.full !== fullSignature({ ...work, csvText: kept })
+          ? { state: nothing ? 'idle' : 'pending' }
           : outcome.at
             ? { state: 'kept', at: outcome.at }
             : { state: 'idle' }
 
   return {
     status,
+    textNotKept,
+    removed,
     enabled: enabled && !paused,
     /** Whether the work on screen is in storage. */
     holds: outcome.work === workSignature(work),
