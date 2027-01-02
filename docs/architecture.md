@@ -146,6 +146,13 @@ rules (`src/app/state/decisions.ts`):
   counts the work that replacing the variables would lose. A preset change is
   previewed, and applied only on confirmation.
 
+The project file (`state/project`) holds inputs only; plans and scripts are derived.
+`useProjectSession` keeps identity, revision, history and what was last saved. `useAutosave`,
+`state/autosave/record.ts` (what a copy holds and how it is checked) and `state/autosave/store.ts`
+(IndexedDB, one copy per page, a deletion counter read inside each write) keep and recover work.
+`pwa/updateState.ts` holds a waiting update until the analyst accepts it. Nothing here is in
+`src/core`, which stays free of browser APIs. See [Project file](project-file.md).
+
 ### `src/i18n`
 
 Lightweight dictionary-based internationalisation for the user interface. The

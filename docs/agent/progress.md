@@ -10,26 +10,26 @@
 
 ## WP3. Honest outputs and stronger checks: accepted by the owner, 2 January 2027
 
-- Next: WP4, from `wp3-honest-outputs`. Counts: `7b0de62`, `dfb6fd5`, `775623f`,
-  `df86b69`. Build id, CSP, network: `9c42ed9`. Offline: `f9090b4`. CI: `558cc7e`. Docs and
-  acceptance test: `920ae3f`, then screenshots.
-- CI has not run on GitHub. Its execution job passed locally in an `ubuntu:24.04` container.
-- An open tab reloads on an update and loses unsaved work (rarely keeps the old version until its
-  next load). Documented, unchanged. Orchestrator recommends asking first, in WP4; owner undecided.
-- For WP4:
-  - `build/buildId.ts` gives the app version in exports (`metadata.appBuild`, optional).
-  - Script headers carry a generation time; plan `createdAt` changes on each rebuild (F11).
-  - The CSP blocks other origins, inline styles and `eval`. `npm run test:production` checks it.
-  - Keep the offline tests green. A renderer must record each check (`src/renderers/coverage.ts`).
+- Commits `7b0de62` to `920ae3f`. `npm run test:production` checks the CSP and offline use; a
+  renderer must record each check (`src/renderers/coverage.ts`).
+
+## WP4. Save, reopen, recover: complete, awaiting owner acceptance (2 January 2027)
+
+- Branch `wp4-save-work`. Identity and project file: `c04c95b`, `f2f164a`, `095a465`. Screens:
+  `62f713b`, `124cd31`. Autosave, recovery, deletion, update prompt: the commit adding this entry.
+- Acceptance tests are mapped in `docs/project-file.md`. Decisions: autosave in IndexedDB, one copy per tab, 5 copies and 30 days; "Start afresh" deletes
+  nothing; after deletion autosave stays off until asked for, a new project or a reload; pasted text
+  is stored only when it reads as a dictionary; updates wait for the analyst (owner's request).
+- NEEDS_STATISTICAL_REVIEW: a v0.9.0 plan's differences from the preset become analyst decisions,
+  listed on opening. Alternative: apply preset defaults and only list the differences.
+- Not run: CI on GitHub (never); the update from published v0.9.0 (a stand-in was tested).
+- WP5 needs, from the plan and script headers: project ID (`id` is `project-<projectId>`),
+  `metadata.projectRevision` with `metadata.contentFingerprint`; match both revision and fingerprint.
 
 ## Decisions confirmed by the owner, 1 January 2027 (`docs/semantics.md`, section 5)
 
-- Flags are 1 breach, 0 pass, missing when a record cannot be assessed (U1, U2); blank identifiers
-  are reported apart from duplicates (U4); empty or space-only text is missing (U10).
-- Missingness indicators are 0 or 1 (U3). Declared codes are unknown in conditions (U6, U8), are
-  not testable (U9), and give one missing flag (U7).
-- Outliers need at least 20 valid values and a spread above zero (U5).
-- One range flag per variable; heuristic minimum only if the dictionary gives none (U11).
+- Flags 1, 0 or missing; indicators 0 or 1; declared codes unknown and not testable; outliers need
+  20 valid values; one range flag per variable (U1 to U11).
 
 ## Open questions
 
@@ -39,8 +39,8 @@
 
 ## Current choices accepted with WP1 ("rec." marks the recommended alternative)
 
-- `createIndicators` stays false below the strict level (orchestrator advises changing it later).
-- Weight is a default imputation predictor (alt: remove). `in a..b` is inclusive (alt: integers).
+- `createIndicators` stays false below strict (advice: change later). Weight is a default
+  imputation predictor (alt: remove). `in a..b` is inclusive (alt: integers).
 - A range containing a declared code counts as testing it, U9 (alt: only at its ends). Several
   conditions on one variable give a note (alt: require all, or any).
 - SPSS recodes more than three codes that fit no range, losing the reason (alt: keep them).
@@ -52,8 +52,7 @@
 
 ## Unrelated findings (not scheduled)
 
-- The app passes no auxiliary variables, so the four mice imputation rules are never offered.
-- Older French texts lack accents and apostrophes. Many renderer warnings show in English in the
-  French interface.
+- No auxiliary variables are passed, so the four mice imputation rules are never offered.
+- Older French texts lack accents. Many renderer warnings show in English in the French interface.
 - Example plans in `src/core/fixtures` claim "supported" everywhere; the app does not use them.
 - Same-named variables are a validation error and share one selection. On the Variables step the type and role lists are too narrow to read at 1280 px.

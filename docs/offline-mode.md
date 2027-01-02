@@ -64,26 +64,40 @@ still reports the device as online.
 
 ## Updates
 
-The app checks for a new version when it is opened. When it finds one, it
-downloads it whole and then replaces the old one, so a page never mixes the two.
+The app checks for a new version when it is opened. When it finds one, it downloads it whole and
+then **waits**. A message says that a new version is ready, with **Update now** and **Later**. The
+app never reloads by itself, in any tab.
 
-**An open tab reloads by itself when a new version takes over, and work that has
-not been saved or downloaded is lost.** This includes a tab left open while the
-app is opened in another tab. The app does not yet save work in the browser. Save
-the project file and download your outputs before leaving a session.
+- **Update now** first writes the autosave copy, then switches version and reloads that tab, which
+  offers to restore the work. If autosave does not hold everything and a file does not either, the
+  app says so and offers to save the project file first.
+- **Later** keeps the old version. The message returns when the page is next loaded.
+- Other open tabs are not reloaded. They are told that the app was updated, keep working (they have
+  loaded every file they use) and offer **Reload now**.
 
-Occasionally the new version takes over without a reload; the tab then shows the
-old version until it is next loaded. The build identifier at the foot of the page
-says which version is shown.
+### Coming from version 0.9.0
+
+Version 0.9.0 installed a worker that updated by itself. The first version with this change does
+not: its worker waits. A tab of 0.9.0 is not reloaded and shows no message, because its code has
+none. It keeps 0.9.0 until **every** tab and window of the app is closed; the next opening uses the
+new version. Reloading one tab is not enough. The build identifier at the foot of the page says
+which version is shown. 0.9.0 keeps no copy of work, so work in such a tab must be downloaded
+before it is closed. This was tested with a build that registers its worker as 0.9.0 does, not with
+the published 0.9.0.
+
+## Work Stored In The Browser
+
+See [Autosave and recovery](project-file.md#autosave-and-recovery) for what is stored, where, for
+how long and how to delete it.
 
 ## Offline Tests
 
-`npm run test:offline` visits the production build once, then closes the page,
-stops the server and cuts the network. It checks that the app opens again, that
-every built file is held, and that import (CSV demo, XLSX, SAV), rules, syntax
-and downloads work in English and French. A control with the service worker
-blocked fails to open. A last test publishes a second build and checks that it
-replaces the first. They run in Chromium only.
+`npm run test:offline` visits the production build once, then closes the page, stops the server and
+cuts the network. It checks that the app opens again, that every built file is held, and that
+import (CSV demo, XLSX, SAV), rules, syntax and downloads work in English and French. A control with
+the service worker blocked fails to open. Two update tests publish a second build: one checks that
+it waits in two tabs, can be postponed or accepted, and replaces the first whole; the other that a
+tab of an auto-updating build is not reloaded. They run in Chromium only.
 
 ## Optional Online Updates
 

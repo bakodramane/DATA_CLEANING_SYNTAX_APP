@@ -91,6 +91,54 @@ Each step of the plan that the new project does not give again is listed as not 
 whose settings differ, such as a limit edited by hand, as differing. Settings changed by hand in a
 plan are not carried over.
 
+## Autosave and recovery
+
+Autosave keeps a copy of the work **in this browser, on this device**. It is on unless turned off,
+writes about half a second after a change and again when the page is hidden, and is not a project
+file: "unsaved changes" stays until a file is prepared.
+
+**Where.** IndexedDB database `data-cleaning-syntax-app` of the app's origin. `localStorage` holds
+only a few megabytes, less than a large dictionary, so it keeps only the language and whether
+autosave is on. Anyone using the same account on the device can read the copy. Private windows
+discard it when closed, and a browser may remove it when short of space.
+
+**What.** The project file content, the step on screen, a half-filled manual variable, and pasted
+text that is not yet imported **only when it reads as a dictionary**: other text could be rows of
+data, which are never stored. No observation data are stored. The screen says whether the copy was
+kept and when, or why not (storage full, blocked, failed); the app works without it. Leaving the
+page asks for confirmation only when neither a file nor autosave holds the work.
+
+**Tabs.** Each page writes its own copy, so tabs never overwrite each other. A page marks its copy
+as in use with a browser lock, and copies of open tabs are not offered elsewhere. Where a browser
+has no such locks, every copy is offered and none is removed on restoring.
+
+**Recovery.** On loading, copies of closed pages are listed with survey name, revision, time and
+saved state. Nothing is restored until the analyst chooses. **Start afresh** (or Escape) deletes
+nothing. **Restore** moves the copy to the new page, removing the old one only in the same
+transaction that writes the new one. A copy that cannot be read (damaged, altered, or from a newer
+schema) is reported, and can be downloaded or deleted. Stored copies are read through the same
+checks as a file.
+
+**Bounds.** At most 5 copies of closed pages are kept, none older than 30 days; older ones are
+removed when the app is loaded.
+
+**Deleting.** **Delete stored data**, on every step, removes all copies, those of other tabs
+included, after confirmation. Autosave then stays off in every open tab until it is turned on, a
+project is started or opened, or the page is loaded again, so that the deleted work is not written
+straight back. The language and autosave choices, the offline app files and downloaded files stay.
+**Turn autosave off** stops new copies and deletes none.
+
+## WP4 acceptance tests
+
+| Acceptance test                                                                                | Named tests                                                                                                                                                                             |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A project with imported and manual variables, overrides and French reopens offline unchanged.  | `tests/e2e/projectFile.spec.ts` "a saved project reopens elsewhere and gives the same outputs"                                                                                          |
+| An invalid file is refused and current work is untouched.                                      | `projectFile.spec.ts` "a refused file leaves the work as it was"; `tests/app/projectFile.test.ts` (refusal cases)                                                                       |
+| The same saved revision gives identical plan and scripts, apart from the generation-time line. | `projectFile.spec.ts` (as the first row); `tests/app/projectFile.test.ts` (round trip)                                                                                                  |
+| A refresh during review offers to restore the session.                                         | `tests/e2e/autosave.spec.ts` "a refresh during review offers to restore (English)" and "(offline, French)"; offline only on the production builds, the development server cannot reload |
+
+Browser tests run on the development server and on both production builds.
+
 ## Schemas and migration
 
 - [`schemas/project-v1.schema.json`](schemas/project-v1.schema.json)

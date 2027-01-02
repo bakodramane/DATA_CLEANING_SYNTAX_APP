@@ -229,8 +229,8 @@ decision. **Return to preset default** removes your decision.
   the app states how many and asks first. A file that cannot be read, or gives
   no variables, replaces nothing.
 
-Work is not saved in the browser: refreshing or closing the page loses it unless you
-have [saved the project](#17-save-and-reopen-a-project).
+Autosave keeps a copy in this browser; to keep your work or move it, [save the
+project](#17-save-and-reopen-a-project).
 
 ### 13. Understand Blocked Rules
 
@@ -361,6 +361,24 @@ and what to check. A plan holds less than a project file: see
 A file that cannot be read is refused with the reason, and the current work stays
 as it was.
 
+### 19. Autosave, Recovery And Stored Data
+
+While you work, the app keeps a copy **in this browser, on this device**. The line
+under the project buttons says when it was kept, or why it could not be. It is not
+a project file: save one to keep your work for certain.
+
+After a refresh or a new visit the app lists the stored copies and asks. Choose
+**Restore**, or **Start afresh**, which deletes nothing. Anyone using your account
+on this device can read the copies. Use **Delete stored data** on a shared
+computer, or **Turn autosave off** before you start. At most 5 copies of closed
+tabs are kept, for up to 30 days. Details:
+[Autosave and recovery](project-file.md#autosave-and-recovery).
+
+### 20. Updating The App
+
+When a new version is ready the app says so and waits. **Update now** keeps your
+work, reloads the tab and offers to restore it. **Later** changes nothing.
+
 ## Plain-Language Terms
 
 - **Variable type**: the kind of values a variable contains, such as continuous,
@@ -389,9 +407,7 @@ that first successful load, supported browsers can reopen the app offline. The
 demo dictionary, pasted/uploaded dictionaries, rule review, Cleaning Plan
 generation, syntax preview, and downloads all work locally.
 
-An open tab reloads by itself when a new version takes over, and work is not
-saved in the browser, so save the project and download your files before leaving
-a session. See
+A new version waits until you ask for it. See
 [Offline Mode](offline-mode.md#updates).
 
 Generated syntax must be reviewed before production use.

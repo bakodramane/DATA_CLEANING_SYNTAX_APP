@@ -34,6 +34,7 @@ import {
   importSpssSavMetadataBytes,
   importStataDtaMetadataBytes,
   renderScriptsForPlan,
+  slugify,
   validatePlanForPreview,
   workflowSteps,
 } from './state/appState'
@@ -76,6 +77,20 @@ import {
   type SaveOutcome,
   type SessionEvent,
 } from './useProjectSession'
+import {
+  AutosaveBar,
+  RecoveryDialog,
+  UpdatePrompt,
+} from './components/StoredWork'
+import { downloadFile } from './download'
+import { acceptUpdate, useUpdateState } from './pwa/updateState'
+import {
+  emptyDraft,
+  isEmptyDraft,
+  type ManualDraft,
+} from './state/autosave/record'
+import { hasWorkAtRisk } from './state/project/session'
+import { useAutosave, type StoredCopy } from './useAutosave'
 import type {
   DecisionState,
   ImportState,
@@ -217,6 +232,45 @@ function App() {
   const [projectNumber, setProjectNumber] = useState(0)
   const generation = useRef(0)
   const opening = useRef(0)
+  const [manualDraft, setManualDraft] = useState(emptyDraft)
+  // The pasted text as it was last imported.
+  const [importedCsv, setImportedCsv] = useState('')
+  const noDraft = isEmptyDraft(manualDraft)
+  const autosave = useAutosave({
+    project: session.project,
+    contentFingerprint: session.contentFingerprint,
+    saved: session.saved,
+    step: activeStep,
+    csvText: importState.csvText,
+    manual: manualDraft,
+    empty:
+      !hasWorkAtRisk({ language, project, decisions }, undefined) &&
+      !importState.csvText.trim() &&
+      noDraft,
+  })
+  const notInFile =
+    session.atRisk ||
+    !noDraft ||
+    (importState.csvText.trim() !== '' && importState.csvText !== importedCsv)
+  // Leaving asks only when neither a file nor autosave holds the work.
+  const unheld = useRef(false)
+  useEffect(() => {
+    unheld.current = notInFile && !autosave.holds
+  })
+  useEffect(() => {
+    const leaving = (event: BeforeUnloadEvent) => {
+      if (unheld.current) {
+        event.preventDefault()
+        event.returnValue = ''
+      }
+    }
+    window.addEventListener('beforeunload', leaving)
+
+    return () => window.removeEventListener('beforeunload', leaving)
+  }, [])
+  const update = useUpdateState()
+  const [updateLater, setUpdateLater] = useState<typeof update>('none')
+  const [updateUnsafe, setUpdateUnsafe] = useState(false)
   const completedSteps = completedWorkflowSteps(
     variables,
     cleaningPlan,
@@ -227,6 +281,10 @@ function App() {
   // A file import leaves the pasted text as it is now.
   const replaceVariables = (state: IncomingImport) => {
     const imported = state.result?.variables ?? []
+
+    if (state.csvText !== undefined) {
+      setImportedCsv(state.csvText)
+    }
 
     setImportState((current) => ({
       csvText: state.csvText ?? current.csvText,
@@ -435,11 +493,55 @@ function App() {
     setRefusal(undefined)
     setSaveOutcome(undefined)
     setImportState(({ csvText }) => ({ csvText }))
+    setManualDraft(emptyDraft())
     setHeadingRequest((count) => count + 1)
+  }
+
+  const restore = async (copy: StoredCopy) => {
+    if (!copy.read.ok) {
+      return
+    }
+
+    const { record, project: restored, notices } = copy.read
+    await autosave.take(copy)
+    clearWorkflow()
+    session.load(restored, 'restore', record.saved)
+    setProject(restored.project)
+    setDecisions(restored.decisions)
+    setLanguage(restored.language)
+    setImportState({ csvText: record.csvText })
+    setManualDraft(record.manual)
+    setOpenNotices(notices)
+    setActiveStep(record.step)
+  }
+
+  const downloadCopy = ({ raw }: StoredCopy) => {
+    const { file, surveyName } = (raw ?? {}) as {
+      file?: unknown
+      surveyName?: unknown
+    }
+
+    downloadFile(
+      `${slugify(String(surveyName ?? 'stored-copy'))}.cleaning-project.json`,
+      typeof file === 'string' ? file : JSON.stringify(raw, null, 2),
+      'application/json',
+    )
+  }
+
+  const updateNow = async () => {
+    const held = await autosave.flush()
+
+    if (notInFile && !held) {
+      setUpdateUnsafe(true)
+    } else {
+      acceptUpdate()
+    }
   }
 
   const replaceProject = (next: Replacement) => {
     clearWorkflow()
+    // Autosave stopped by a deletion starts again with another project.
+    void autosave.resume()
 
     if (next.kind === 'new') {
       const content = {
@@ -547,6 +649,8 @@ function App() {
     clearDecision: (variableId, ruleId) =>
       decide(variableId, ruleId, undefined),
     importWarnings,
+    manualDraft,
+    setManualDraft,
     variables,
     correctVariable,
     saveManualVariable: saveManualVariableInWorkflow,
@@ -570,6 +674,16 @@ function App() {
       onSelectStep={setActiveStep}
       projectArea={
         <>
+          {update !== 'none' && update !== updateLater ? (
+            <UpdatePrompt
+              elsewhere={update === 'elsewhere'}
+              unsafe={updateUnsafe && notInFile && !autosave.holds}
+              onAccept={() => void updateNow()}
+              onSaveProject={saveCurrent}
+              onAnyway={acceptUpdate}
+              onLater={() => setUpdateLater(update)}
+            />
+          ) : null}
           <ProjectBar
             revision={identity.revision}
             savedRevision={session.savedRevision}
@@ -580,6 +694,12 @@ function App() {
             onSave={saveCurrent}
             onOpen={openFile}
             onNew={() => offerReplacement({ kind: 'new' })}
+          />
+          <AutosaveBar
+            status={autosave.status}
+            enabled={autosave.enabled}
+            onSetEnabled={autosave.setEnabled}
+            onDelete={() => void autosave.deleteAll()}
           />
           {refusal ? (
             <RefusalMessage
@@ -624,6 +744,15 @@ function App() {
           onCancel={() => setIncoming(undefined)}
         />
       ) : null}
+      {autosave.copies.length > 0 ? (
+        <RecoveryDialog
+          copies={autosave.copies}
+          onRestore={(copy) => void restore(copy)}
+          onDownload={downloadCopy}
+          onDelete={(copy) => void autosave.remove(copy)}
+          onAfresh={autosave.dismiss}
+        />
+      ) : null}
       {replacement ? (
         <ReplaceProjectDialog
           outcome={saveOutcome}
@@ -664,6 +793,8 @@ interface RenderStepArgs {
   loadDemo: () => void
   importError: string
   importWarnings: DictionaryImportWarning[]
+  manualDraft: ManualDraft
+  setManualDraft: (draft: ManualDraft) => void
   keptWork?: string[]
   saveProject: () => void
   notInEffect: ReturnType<typeof deriveRuleSelection>['overridesNotInEffect']
@@ -710,6 +841,8 @@ function StepContent({
             csvText={args.importState.csvText}
             importResult={args.importState.result}
             importWarnings={args.importWarnings}
+            manualDraft={args.manualDraft}
+            onManualDraftChange={args.setManualDraft}
             variables={args.variables}
             onCsvTextChange={(csvText) =>
               args.setImportState((current) => ({ ...current, csvText }))

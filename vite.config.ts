@@ -16,7 +16,8 @@ export default defineConfig({
     contentSecurityPolicy(),
     withoutSchemaDialect(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new version waits until the analyst asks for it.
+      registerType: 'prompt',
       includeAssets: [
         'favicon.svg',
         'icons/app-icon.svg',

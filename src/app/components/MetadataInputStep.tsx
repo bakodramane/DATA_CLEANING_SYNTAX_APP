@@ -3,6 +3,7 @@ import type {
   DictionaryImportWarning,
 } from '../../importers'
 import type { SurveyVariable } from '../../core'
+import type { ManualDraft } from '../state/autosave/record'
 import { useI18n } from '../../i18n/useI18n'
 import type {
   ManualVariableFormValues,
@@ -18,6 +19,8 @@ interface MetadataInputStepProps {
   /** Kept with the project, so they are shown after reopening too. */
   importWarnings: DictionaryImportWarning[]
   variables: SurveyVariable[]
+  manualDraft: ManualDraft
+  onManualDraftChange: (draft: ManualDraft) => void
   onCsvTextChange: (value: string) => void
   onImportCsv: () => void
   onLoadDemo: () => void
@@ -34,6 +37,8 @@ export function MetadataInputStep({
   importResult,
   importWarnings,
   variables,
+  manualDraft,
+  onManualDraftChange,
   onCsvTextChange,
   onImportCsv,
   onLoadDemo,
@@ -161,6 +166,8 @@ export function MetadataInputStep({
       />
 
       <ManualVariableEntry
+        draft={manualDraft}
+        onDraftChange={onManualDraftChange}
         variables={variables}
         onSaveVariable={onSaveManualVariable}
         onRemoveVariable={onRemoveManualVariable}

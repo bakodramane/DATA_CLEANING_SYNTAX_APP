@@ -31,19 +31,27 @@ interface I18nProviderProps {
   children: ReactNode
 }
 
+function storedLanguage(): LanguageCode {
+  try {
+    return normaliseLanguage(window.localStorage.getItem(languageStorageKey))
+  } catch {
+    return defaultLanguage
+  }
+}
+
 export function I18nProvider({ children }: I18nProviderProps) {
-  const [language, setLanguageState] = useState<LanguageCode>(() =>
-    typeof window === 'undefined'
-      ? defaultLanguage
-      : normaliseLanguage(window.localStorage.getItem(languageStorageKey)),
-  )
+  const [language, setLanguageState] = useState<LanguageCode>(storedLanguage)
 
   const setLanguage = (nextLanguage: LanguageCode) => {
     setLanguageState(nextLanguage)
   }
 
   useEffect(() => {
-    window.localStorage.setItem(languageStorageKey, language)
+    try {
+      window.localStorage.setItem(languageStorageKey, language)
+    } catch {
+      // Storage is blocked: the choice lasts as long as the page.
+    }
   }, [language])
 
   const value = useMemo<I18nContextValue>(

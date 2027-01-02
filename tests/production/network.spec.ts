@@ -201,6 +201,21 @@ for (const language of ['en', 'fr'] as LanguageCode[]) {
     await openText('broken.json', '{')
     await expect(page.getByRole('alert')).toBeVisible()
 
+    // Autosave, recovery after a refresh, and deleting what is stored.
+    await page.getByRole('alert').getByRole('button').click()
+    await expect(page.locator('.autosave-status')).toHaveAttribute(
+      'data-state',
+      'kept',
+    )
+    await page.reload()
+    await button('recovery.restore').click()
+    await button('stored.delete').click()
+    await button('stored.confirm').click()
+    await expect(page.locator('.autosave-status')).toHaveAttribute(
+      'data-state',
+      'deleted',
+    )
+
     const origin = new URL(baseURL!).origin
     const foreign = seen.requests.filter(
       ({ url }) => !/^(blob|data):/.test(url) && new URL(url).origin !== origin,

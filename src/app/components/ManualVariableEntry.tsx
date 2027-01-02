@@ -1,9 +1,9 @@
 import { useState, type ChangeEvent } from 'react'
 import type { SurveyVariable } from '../../core'
 import { useI18n } from '../../i18n/useI18n'
+import { emptyDraft, type ManualDraft } from '../state/autosave/record'
 import {
   createManualVariableFormValues,
-  emptyManualVariableForm,
   isManualVariable,
   type ManualVariableFormValues,
   type ManualVariableSaveResult,
@@ -16,6 +16,9 @@ import { HelpText } from './HelpText'
 import { WarningList } from './WarningList'
 
 interface ManualVariableEntryProps {
+  /** Held above, so that a half-filled variable is kept. */
+  draft: ManualDraft
+  onDraftChange: (draft: ManualDraft) => void
   variables: SurveyVariable[]
   onSaveVariable: (
     formValues: ManualVariableFormValues,
@@ -25,15 +28,14 @@ interface ManualVariableEntryProps {
 }
 
 export function ManualVariableEntry({
+  draft,
+  onDraftChange,
   variables,
   onSaveVariable,
   onRemoveVariable,
 }: ManualVariableEntryProps) {
   const { t } = useI18n()
-  const [formValues, setFormValues] = useState<ManualVariableFormValues>({
-    ...emptyManualVariableForm,
-  })
-  const [editingName, setEditingName] = useState<string | undefined>()
+  const { values: formValues, editingName } = draft
   const [messages, setMessages] = useState<string[]>([])
   const manualVariables = variables.filter(isManualVariable)
 
@@ -44,10 +46,10 @@ export function ManualVariableEntry({
         HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
       >,
     ) => {
-      setFormValues((current) => ({
-        ...current,
-        [field]: event.target.value,
-      }))
+      onDraftChange({
+        editingName,
+        values: { ...formValues, [field]: event.target.value },
+      })
     }
 
   const saveVariable = () => {
@@ -56,20 +58,20 @@ export function ManualVariableEntry({
     setMessages(result.messages)
 
     if (result.messages.length === 0) {
-      setFormValues({ ...emptyManualVariableForm })
-      setEditingName(undefined)
+      onDraftChange(emptyDraft())
     }
   }
 
   const editVariable = (variable: SurveyVariable) => {
-    setFormValues(createManualVariableFormValues(variable))
-    setEditingName(variable.name)
+    onDraftChange({
+      values: createManualVariableFormValues(variable),
+      editingName: variable.name,
+    })
     setMessages([])
   }
 
   const cancelEdit = () => {
-    setFormValues({ ...emptyManualVariableForm })
-    setEditingName(undefined)
+    onDraftChange(emptyDraft())
     setMessages([])
   }
 

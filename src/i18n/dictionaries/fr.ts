@@ -829,6 +829,54 @@ export const fr: TranslationDictionary = {
   'projectFile.replaceSaved': 'Remplacer le projet en cours',
   'history.source.demo': 'dictionnaire de démonstration',
   'history.source.pasted': 'texte CSV collé',
+  'autosave.title': 'Enregistrement automatique',
+  'autosave.idle':
+    'L’enregistrement automatique est activé. Il n’y a rien à conserver pour le moment.',
+  'autosave.pending':
+    'Enregistrement automatique : conservation de votre dernière modification…',
+  'autosave.kept':
+    'Enregistrement automatique : conservé dans ce navigateur à {time}. Ce n’est pas un fichier de projet.',
+  'autosave.off':
+    'L’enregistrement automatique est désactivé. Les copies déjà conservées restent jusqu’à ce que vous les supprimiez.',
+  'autosave.deleted':
+    'Données conservées supprimées. L’enregistrement automatique reste désactivé jusqu’à ce que vous l’activiez, que vous commenciez ou ouvriez un autre projet, ou que vous rechargiez la page.',
+  'autosave.full':
+    'L’enregistrement automatique n’a pas pu conserver votre travail : le stockage du navigateur est plein. Enregistrez le fichier de projet.',
+  'autosave.blocked':
+    'L’enregistrement automatique n’a pas pu conserver votre travail : ce navigateur bloque le stockage ici (fenêtre privée ou données de site désactivées). Enregistrez le fichier de projet.',
+  'autosave.failed':
+    'L’enregistrement automatique n’a pas pu conserver votre travail : le stockage du navigateur a échoué. Enregistrez le fichier de projet.',
+  'autosave.refused':
+    'L’enregistrement automatique n’a pas pu conserver votre travail.',
+  'autosave.turnOff': 'Désactiver l’enregistrement automatique',
+  'autosave.turnOn': 'Activer l’enregistrement automatique',
+  'stored.delete': 'Supprimer les données conservées',
+  'stored.title': 'Supprimer les données conservées ?',
+  'stored.what':
+    'L’enregistrement automatique conserve votre projet dans ce navigateur, sur cet appareil : le dictionnaire, vos décisions et les saisies inachevées. Toute personne utilisant ce compte sur cet appareil peut les lire. Les fenêtres privées les effacent à leur fermeture. Le texte collé n’est conservé que s’il se lit comme un dictionnaire.',
+  'stored.removes':
+    'La suppression efface toutes les copies conservées, y compris celles des autres onglets. Le projet affiché reste jusqu’à ce que vous fermiez ou rechargiez la page.',
+  'stored.stays':
+    'Vos choix de langue et d’enregistrement automatique restent, ainsi que les fichiers de l’application utilisés hors ligne et les fichiers que vous avez téléchargés.',
+  'stored.confirm': 'Supprimer toutes les copies conservées',
+  'recovery.title': 'Restaurer votre travail ?',
+  'recovery.help':
+    'Ce navigateur conserve un travail d’une visite précédente. Rien n’est restauré sans votre choix. Repartir de zéro ne supprime rien.',
+  'recovery.restore': 'Restaurer',
+  'recovery.download': 'Télécharger une copie',
+  'recovery.delete': 'Supprimer cette copie',
+  'recovery.confirmDelete': 'Confirmer la suppression',
+  'recovery.afresh': 'Repartir de zéro',
+  'recovery.damaged': 'Une copie conservée n’a pas pu être lue.',
+  'update.ready': 'Une nouvelle version de l’application est prête.',
+  'update.elsewhere':
+    'L’application a été mise à jour dans un autre onglet. Cet onglet continue de fonctionner ; rechargez-le quand vous le souhaitez.',
+  'update.now': 'Mettre à jour maintenant',
+  'update.reload': 'Recharger maintenant',
+  'update.later': 'Plus tard',
+  'update.unsafe':
+    'L’enregistrement automatique ne conserve pas tout votre travail, et le rechargement le perdrait. Enregistrez d’abord le fichier de projet. Les saisies inachevées ne font pas partie du fichier.',
+  'update.anyway': 'Recharger et perdre ce qui n’est pas conservé',
   'history.dropped': '{count} entrées plus anciennes ont été supprimées.',
   'history.revision': 'révision {revision}',
   'history.metadata_imported':

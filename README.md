@@ -132,10 +132,12 @@ remote logging, and production builds carry a Content Security Policy that stops
 the page connecting to any other origin. See [Offline Mode](docs/offline-mode.md),
 including what such a policy cannot do.
 
-**Work is not saved in the browser.** Closing or refreshing the page loses it,
-and an open tab reloads by itself when a new version takes over. Use **Save
-project** and download your files before leaving. A saved project file, or an
-exported Cleaning Plan, can be opened again.
+**Your work is kept in this browser, on this device,** so that a refresh can
+restore it; anyone using the same account can read it, and **Delete stored data**
+removes it. This is not a backup: use **Save project** and download your files. A
+saved project file, or an exported Cleaning Plan, can be opened again. A new
+version of the app waits until you ask for it. See
+[Autosave and recovery](docs/project-file.md#autosave-and-recovery).
 
 Every step and every export shows a build identifier: version, short commit and
 commit date, for example `0.9.0 (abc1234, 2027-01-02)`. Quote it when you report
@@ -232,7 +234,8 @@ the latest public-demo validation result.
 - Generated syntax must be reviewed before production use.
 - The app generates syntax; it does not execute scripts or clean datasets.
 - SPSS and Stata output has not been run in SPSS or Stata.
-- Work is not saved in the browser; it is kept only in the files you save.
+- The browser copy of your work is for recovery only and can be removed by the
+  browser; keep project files.
 - Imputation syntax is an example to adapt, and is never counted as a check.
 - DDI XML import supports common DDI Codebook structures only. Users must
   review detected variable types, roles, value labels, missing codes, valid

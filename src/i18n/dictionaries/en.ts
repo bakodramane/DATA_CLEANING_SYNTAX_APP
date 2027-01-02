@@ -582,6 +582,51 @@ export const en: TranslationDictionary = {
   'projectFile.replaceSaved': 'Replace the current project',
   'history.source.demo': 'demo dictionary',
   'history.source.pasted': 'pasted CSV text',
+  'autosave.title': 'Autosave',
+  'autosave.idle': 'Autosave is on. There is nothing to keep yet.',
+  'autosave.pending': 'Autosave: keeping your latest change…',
+  'autosave.kept':
+    'Autosave: kept in this browser at {time}. This is not a project file.',
+  'autosave.off':
+    'Autosave is off. Copies already stored stay until you delete them.',
+  'autosave.deleted':
+    'Stored data deleted. Autosave is off until you turn it on, start or open another project, or load the page again.',
+  'autosave.full':
+    'Autosave could not keep your work: browser storage is full. Save the project file.',
+  'autosave.blocked':
+    'Autosave could not keep your work: this browser blocks storage here (private window or site data turned off). Save the project file.',
+  'autosave.failed':
+    'Autosave could not keep your work: browser storage failed. Save the project file.',
+  'autosave.refused': 'Autosave could not keep your work.',
+  'autosave.turnOff': 'Turn autosave off',
+  'autosave.turnOn': 'Turn autosave on',
+  'stored.delete': 'Delete stored data',
+  'stored.title': 'Delete stored data?',
+  'stored.what':
+    'Autosave keeps your project in this browser, on this device: the dictionary, your decisions and unfinished entries. Anyone using this account on this device can read it. Private windows discard it when closed. Pasted text is kept only when it reads as a dictionary.',
+  'stored.removes':
+    'Deleting removes every stored copy, including those of other tabs. The project on screen stays until you close or reload the page.',
+  'stored.stays':
+    'Your language and autosave choices stay, as do the app files used offline and files you have downloaded.',
+  'stored.confirm': 'Delete all stored copies',
+  'recovery.title': 'Restore your work?',
+  'recovery.help':
+    'This browser holds work from an earlier visit. Nothing is restored until you choose. Starting afresh deletes nothing.',
+  'recovery.restore': 'Restore',
+  'recovery.download': 'Download a copy',
+  'recovery.delete': 'Delete this copy',
+  'recovery.confirmDelete': 'Confirm deletion',
+  'recovery.afresh': 'Start afresh',
+  'recovery.damaged': 'A stored copy could not be read.',
+  'update.ready': 'A new version of the app is ready.',
+  'update.elsewhere':
+    'The app was updated in another tab. This tab keeps working; reload it when you are ready.',
+  'update.now': 'Update now',
+  'update.reload': 'Reload now',
+  'update.later': 'Later',
+  'update.unsafe':
+    'Autosave does not hold all of your work, and reloading would lose it. Save the project file first. Unfinished entries are not part of the file.',
+  'update.anyway': 'Reload and lose what is not held',
   'history.dropped': '{count} older entries were dropped.',
   'history.revision': 'revision {revision}',
   'history.metadata_imported':

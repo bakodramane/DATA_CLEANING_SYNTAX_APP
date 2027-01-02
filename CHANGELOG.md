@@ -23,6 +23,10 @@ cases are listed in `docs/semantics.md`.
   revision and unsaved changes shown, a question before unsaved work is
   replaced, notes on what an opened file could not restore, and a review history.
   Import warnings are kept with the project.
+- Autosave in the browser (IndexedDB), with an offer to restore after a refresh,
+  one copy per tab, at most 5 copies of closed tabs for 30 days, **Delete stored
+  data**, and a switch to turn autosave off. Leaving the page asks only when
+  neither a file nor autosave holds the work.
 - The plan records the project revision and a content fingerprint
   (`metadata.projectRevision`, `metadata.contentFingerprint`, added fields),
   shown in script headers.
@@ -57,9 +61,9 @@ cases are listed in `docs/semantics.md`.
 ### Changed
 
 - README, roadmap and guides state what has been run, what has not, and that
-  work is not saved in the browser.
-- An open tab reloading when a new version takes over, which loses unsaved work,
-  is now documented. The behaviour is unchanged.
+  what is kept in the browser.
+- A new version of the app now waits: **Update now** or **Later**. No tab reloads
+  by itself. A tab of 0.9.0 keeps 0.9.0 until every tab of the app is closed.
 
 - SPSS and Stata are no longer marked "supported": their syntax is "generated",
   imputation is an "example" and the audit log is "comment only", in the rule

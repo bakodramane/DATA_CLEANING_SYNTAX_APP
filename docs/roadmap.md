@@ -10,10 +10,11 @@ Where the project stands at version 0.9.0 plus the unreleased changes in the
 - Analyst decisions kept through edits and preset changes.
 - Per-language counts of what each script checks, a build identifier, a Content
   Security Policy, and tests of the production build, offline use and CI.
+- Project files with published schemas, autosave and recovery in the browser,
+  deletion of stored data, and updates that wait for the analyst.
 
 ## Next
 
-- Save, reopen and recover a project, with versioned schemas.
 - Local results files and a basic report, once the format is agreed.
 
 ## Open
@@ -24,7 +25,6 @@ Where the project stands at version 0.9.0 plus the unreleased changes in the
   English.
 - Harden the DDI XML, Stata `.dta` and SPSS `.sav` importers on more files.
 - Accessibility checks for the wizard.
-- Keep an open tab from reloading, and losing work, when a new version arrives.
 
 ## Not Planned
 

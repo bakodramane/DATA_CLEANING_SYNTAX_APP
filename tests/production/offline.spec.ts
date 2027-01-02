@@ -3,7 +3,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { build } from 'vite'
 import { translate } from '../../src/i18n'
 import type { LanguageCode } from '../../src/i18n/types'
 import { SERVERS } from '../../playwright.production.config'
@@ -91,8 +90,19 @@ test('@offline the app opens and works with no network and no server', async ({
 
   for (const language of ['en', 'fr'] as LanguageCode[]) {
     if (language !== 'en') {
+      // The work of the closed tab is kept, and offered in the next one.
+      await expect(page.locator('.autosave-status')).toHaveAttribute(
+        'data-state',
+        'kept',
+      )
       await page.close()
       page = await openApp()
+      await page
+        .getByRole('button', {
+          name: translate('en', 'recovery.afresh'),
+          exact: true,
+        })
+        .click()
     }
     const t = (key: string) => translate(language, key)
     const button = (key: string) =>
@@ -156,94 +166,4 @@ test.describe('control', () => {
 
     await expect(page.goto(url)).rejects.toThrow(/net::ERR_/)
   })
-})
-
-test('@offline a new build replaces the old one whole', async ({
-  page,
-  context,
-}, info) => {
-  const { path, buildBase } = server(info.project.name)
-  const updated = '9.9.9 (second build of the test)'
-  const newer = info.outputPath('newer')
-  process.env.VITE_BASE_PATH = buildBase
-  await build({
-    logLevel: 'error',
-    define: { __BUILD_ID__: JSON.stringify(updated) },
-    build: { outDir: newer, emptyOutDir: true },
-  })
-  const mainScript = (root: string) =>
-    readFileSync(join(root, 'index.html'), 'utf8').match(
-      /assets\/index-[\w-]+\.js/,
-    )![0]
-  const older = directory(info.project.name)
-  expect(mainScript(newer)).not.toBe(mainScript(older))
-
-  // What each page load showed: the build named, and the script that ran.
-  const loads: { build: string; script: string }[] = []
-  await context.exposeBinding('reportLoad', (_source, load) => {
-    loads.push(load)
-  })
-  await context.addInitScript(() => {
-    addEventListener('load', () => {
-      setTimeout(() => {
-        const { reportLoad } = window as unknown as {
-          reportLoad: (load: unknown) => void
-        }
-        reportLoad({
-          build: document.querySelector('.build-id')?.textContent ?? '',
-          script:
-            document.querySelector<HTMLScriptElement>('script[type="module"]')
-              ?.src ?? '',
-        })
-      }, 100)
-    })
-  })
-  const problems: string[] = []
-  page.on('pageerror', (error) => problems.push(error.message))
-
-  const host = await startStaticServer(older, path)
-  await page.goto(host.url)
-  await serviceWorkerReady(page)
-  await page.reload()
-  await expect(page.locator('.build-id')).not.toContainText(updated)
-
-  host.serve(newer)
-  // The old build is served from the cache and finds the new one. The app then
-  // reloads itself, unless the new worker took over before the app was
-  // listening; in that case the next load shows the new build.
-  await page.reload()
-  await expect(async () => {
-    const footer = page.locator('.build-id')
-    try {
-      await expect(footer).toContainText(updated, { timeout: 5_000 })
-    } catch (error) {
-      await page.reload()
-      throw error
-    }
-  }).toPass({ timeout: 40_000 })
-  await expect.poll(() => loads.at(-1)?.build).toContain(updated)
-  for (const load of loads) {
-    const isNew = load.build.includes(updated)
-    expect(load.build).not.toBe('')
-    expect(load.script).toContain(mainScript(isNew ? newer : older))
-  }
-  expect(loads.some((load) => !load.build.includes(updated))).toBe(true)
-
-  await page.close()
-  await host.stop()
-  await context.setOffline(true)
-  const offline = await context.newPage()
-  await offline.goto(host.url)
-  await expect(offline.locator('.build-id')).toContainText(updated)
-  const cached = await offline.evaluate(async () =>
-    (
-      await Promise.all(
-        (await caches.keys()).map(async (name) =>
-          (await (await caches.open(name)).keys()).map(({ url }) => url),
-        ),
-      )
-    ).flat(),
-  )
-  expect(cached.some((url) => url.includes(mainScript(older)))).toBe(false)
-  expect(problems).toEqual([])
 })

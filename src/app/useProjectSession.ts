@@ -2,6 +2,7 @@
 // warnings, review history and what was last saved.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { DictionaryImportWarning } from '../importers'
+import type { SavedMark } from './state/autosave/record'
 import { BUILD_ID } from './state/buildId'
 import {
   contentFingerprint,
@@ -63,10 +64,7 @@ export function useProjectSession(content: ProjectContent) {
     DictionaryImportWarning[]
   >([])
   const [history, setHistory] = useState(emptyHistory)
-  const [saved, setSaved] = useState<{
-    revision: number
-    contentFingerprint: string
-  }>()
+  const [saved, setSaved] = useState<SavedMark>()
   // Read by events that finish after the render that started them.
   const latest = useRef({ content, mark, saved })
 
@@ -90,7 +88,18 @@ export function useProjectSession(content: ProjectContent) {
     importWarnings,
     setImportWarnings,
     history,
+    saved,
     savedRevision: saved?.revision,
+    /** Everything a project file holds. */
+    project: {
+      ...content,
+      projectId: origin.projectId,
+      createdAt: origin.createdAt,
+      revision: mark.revision,
+      importWarnings,
+      history,
+    },
+    contentFingerprint: mark.contentFingerprint,
     atRisk: hasWorkAtRisk(content, saved?.contentFingerprint),
     /** The content as it is now, for use after waiting. */
     current: () => latest.current.content,
@@ -140,7 +149,11 @@ export function useProjectSession(content: ProjectContent) {
       return { ok: true, filename: result.filename }
     },
     /** Takes on an opened project; the caller sets its content. */
-    load(project: SavedProject, source: 'project' | 'plan') {
+    load(
+      project: SavedProject,
+      source: 'project' | 'plan' | 'restore',
+      restoredMark?: SavedMark,
+    ) {
       const opened = {
         revision: project.revision,
         contentFingerprint: contentFingerprint(project),
@@ -153,14 +166,22 @@ export function useProjectSession(content: ProjectContent) {
       setLastMark(opened)
       setImportWarnings(project.importWarnings)
       setHistory(
-        recordHistory(project.history, {
-          at: new Date().toISOString(),
-          revision: project.revision,
-          code: source === 'plan' ? 'plan_converted' : 'project_opened',
-        }),
+        source === 'restore'
+          ? project.history
+          : recordHistory(project.history, {
+              at: new Date().toISOString(),
+              revision: project.revision,
+              code: source === 'plan' ? 'plan_converted' : 'project_opened',
+            }),
       )
       // A converted plan has never been saved as a project.
-      setSaved(source === 'project' ? opened : undefined)
+      setSaved(
+        source === 'restore'
+          ? restoredMark
+          : source === 'project'
+            ? opened
+            : undefined,
+      )
     },
     /** A new project with the given content. */
     reset(content: ProjectContent) {
