@@ -49,6 +49,9 @@ cases are listed in `docs/semantics.md`.
 
 ### Fixed
 
+- Rule choices are no longer reset by a type or role correction, a manual
+  variable change or a preset change. Rules are written in rule-library order,
+  also after a rule is unticked and ticked again.
 - Stata: value labels are attached only to integers and `.a` to `.z` on numeric
   variables; other labels are listed in a comment with a warning. The do-file no
   longer stops on labels of a text variable. A text variable is compared with

@@ -212,23 +212,6 @@ export function createDefaultSelectedRuleIds(
   )
 }
 
-export function toggleSelectedRule(
-  selectedRuleIdsByVariable: SelectedRuleIdsByVariable,
-  variableName: string,
-  ruleId: string,
-  selected: boolean,
-): SelectedRuleIdsByVariable {
-  const currentRuleIds = selectedRuleIdsByVariable[variableName] ?? []
-  const nextRuleIds = selected
-    ? unique([...currentRuleIds, ruleId])
-    : currentRuleIds.filter((currentRuleId) => currentRuleId !== ruleId)
-
-  return {
-    ...selectedRuleIdsByVariable,
-    [variableName]: nextRuleIds,
-  }
-}
-
 export function createCleaningPlanFromSelectedRules(
   project: ProjectMetadata,
   variables: SurveyVariable[],
@@ -453,7 +436,7 @@ export function getPresetRuleOptions(
   )
 }
 
-function getDefaultSelectedRuleIdsForPreset(
+export function getDefaultSelectedRuleIdsForPreset(
   rules: CleaningRule[],
   context: RuleEngineContext,
 ): string[] {

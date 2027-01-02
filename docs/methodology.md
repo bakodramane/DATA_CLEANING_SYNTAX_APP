@@ -53,7 +53,8 @@ Methodology presets help non-expert users choose a conservative starting point
 for rule selection. A preset controls which rule families are selected by
 default; it does not approve the rules, execute scripts, or prevent manual
 review. Users can still select or deselect individual rules before generating a
-Cleaning Plan.
+Cleaning Plan. These choices are kept across preset changes and metadata edits,
+and never override a protection.
 
 - **Documentation/reporting only** focuses on variable labels, value labels,
   metadata traceability, audit notes, and the summary report. It leaves

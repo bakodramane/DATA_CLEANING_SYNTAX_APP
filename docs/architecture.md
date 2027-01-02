@@ -121,8 +121,21 @@ download descriptions. These are UI/i18n concerns only; they do not change the
 statistical engine, importer behavior, renderer behavior, PWA/offline behavior,
 or validation contracts.
 The Rule Review step presents methodology presets before the per-variable rule
-list. Selecting a preset recalculates default checked rules but keeps individual
-rule checkboxes editable and keeps blocked-rule explanations visible.
+list and keeps blocked-rule explanations visible.
+
+App state stores the variables and the analyst's decisions, never the selected
+rules (`src/app/state/decisions.ts`):
+
+- Each variable has an internal ID, kept when it is edited or renamed and never
+  reused within a project. IDs are not written into the Cleaning Plan.
+- A decision is `selected` or `deselected` for one variable ID and rule ID. No
+  entry means the preset default applies.
+- `deriveRuleSelection` computes the selection from variables, context and
+  decisions. Protections and rule requirements are applied first, so no decision
+  re-enables a blocked rule. A decision that cannot take effect is kept and
+  returned with its reason. Removing a variable moves its decisions to a removed
+  list; importing a dictionary starts without decisions.
+- `compareSelections` reports what an edit or a preset change gains and loses.
 
 ### `src/i18n`
 

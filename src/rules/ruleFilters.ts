@@ -133,6 +133,51 @@ export function getRuleBlock(
   return undefined
 }
 
+/**
+ * Why a rule cannot be applied to a variable: a protection first, then the
+ * variable's type, role and metadata. Undefined when the rule applies.
+ */
+export function getRuleUnavailability(
+  variable: SurveyVariable,
+  rule: CleaningRule,
+  context: RuleEngineContext = {},
+): BlockedRule | undefined {
+  const protection = getRuleBlock(variable, rule, context)
+
+  if (protection) {
+    return protection
+  }
+
+  if (!matchesVariableType(variable, rule)) {
+    return block(
+      variable,
+      rule,
+      'variable_type_not_applicable',
+      `Rule "${rule.label}" does not apply to the type of "${variable.name}".`,
+    )
+  }
+
+  if (!matchesVariableRole(variable, rule)) {
+    return block(
+      variable,
+      rule,
+      'variable_role_not_applicable',
+      `Rule "${rule.label}" does not apply to the role of "${variable.name}".`,
+    )
+  }
+
+  if (!hasRequiredMetadata(variable, rule, context)) {
+    return block(
+      variable,
+      rule,
+      'missing_required_metadata',
+      `Rule "${rule.label}" needs metadata that "${variable.name}" does not have.`,
+    )
+  }
+
+  return undefined
+}
+
 export function matchesConfiguredApplicability(
   variable: SurveyVariable,
   rule: CleaningRule,

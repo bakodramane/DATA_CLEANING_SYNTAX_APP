@@ -15,10 +15,8 @@ import { WarningList } from './components/WarningList'
 import {
   buildRuleEngineContext,
   createCleaningPlanFromSelectedRules,
-  createDefaultSelectedRuleIds,
   createDownloadArtifacts,
   createInitialProjectMetadata,
-  getRuleReviewItems,
   importCsvDictionaryText,
   importDdiXmlDictionaryText,
   importDemoDictionary,
@@ -26,16 +24,23 @@ import {
   importSpssSavMetadataBytes,
   importStataDtaMetadataBytes,
   renderScriptsForPlan,
-  toggleSelectedRule,
-  updateVariableTypeRole,
   validatePlanForPreview,
   workflowSteps,
 } from './state/appState'
+import {
+  correctVariableInState,
+  createDecisionState,
+  deriveRuleSelection,
+  importVariables,
+  plainVariables,
+  removeVariableFromState,
+  saveVariableInState,
+  setRuleDecision,
+} from './state/decisions'
 import type {
   ManualVariableFormValues,
   ManualVariableSaveResult,
 } from './state/manualEntry'
-import { removeManualVariable, saveManualVariable } from './state/manualEntry'
 import type {
   ImportState,
   ProjectMetadata,
@@ -50,15 +55,13 @@ function App() {
     createInitialProjectMetadata,
   )
   const [importState, setImportState] = useState<ImportState>({ csvText: '' })
-  const [variables, setVariables] = useState<SurveyVariable[]>([])
-  const [selectedRuleIds, setSelectedRuleIds] = useState<
-    Record<string, string[]>
-  >({})
+  const [decisions, setDecisions] = useState(createDecisionState)
+  const variables = useMemo(() => plainVariables(decisions), [decisions])
   const [importError, setImportError] = useState('')
   const context = useMemo(() => buildRuleEngineContext(project), [project])
-  const ruleReviews = useMemo(
-    () => getRuleReviewItems(variables, context, selectedRuleIds),
-    [context, selectedRuleIds, variables],
+  const selection = useMemo(
+    () => deriveRuleSelection({ ...decisions, context }),
+    [context, decisions],
   )
   const cleaningPlan = useMemo(
     () =>
@@ -66,11 +69,11 @@ function App() {
         ? createCleaningPlanFromSelectedRules(
             project,
             variables,
-            selectedRuleIds,
+            selection.selectedByName,
             context,
           )
         : undefined,
-    [context, project, selectedRuleIds, variables],
+    [context, project, selection, variables],
   )
   const validation = useMemo(
     () => validatePlanForPreview(cleaningPlan),
@@ -104,8 +107,7 @@ function App() {
 
   const acceptImportResult = (result: NonNullable<ImportState['result']>) => {
     setImportState((current) => ({ ...current, result }))
-    setVariables(result.variables)
-    setSelectedRuleIds(createDefaultSelectedRuleIds(result.variables, context))
+    setDecisions((current) => importVariables(current, result.variables))
     setImportError('')
   }
 
@@ -125,8 +127,7 @@ function App() {
       csvText: '',
       result,
     })
-    setVariables(result.variables)
-    setSelectedRuleIds(createDefaultSelectedRuleIds(result.variables, context))
+    setDecisions((current) => importVariables(current, result.variables))
     setImportError('')
     setActiveStep('variables')
   }
@@ -157,23 +158,21 @@ function App() {
     variableName: string,
     patch: Partial<Pick<SurveyVariable, 'type' | 'role'>>,
   ) => {
-    const nextVariables = updateVariableTypeRole(variables, variableName, patch)
-
-    setVariables(nextVariables)
-    setSelectedRuleIds(createDefaultSelectedRuleIds(nextVariables, context))
+    setDecisions(correctVariableInState(decisions, variableName, patch))
   }
 
   const saveManualVariableInWorkflow = (
     formValues: ManualVariableFormValues,
     editingName?: string,
   ): ManualVariableSaveResult => {
-    const result = saveManualVariable(variables, formValues, editingName)
+    const { state, result } = saveVariableInState(
+      decisions,
+      formValues,
+      editingName,
+    )
 
     if (result.messages.length === 0) {
-      setVariables(result.variables)
-      setSelectedRuleIds(
-        createDefaultSelectedRuleIds(result.variables, context),
-      )
+      setDecisions(state)
       setImportError('')
     }
 
@@ -181,19 +180,12 @@ function App() {
   }
 
   const removeManualVariableFromWorkflow = (variableName: string) => {
-    const nextVariables = removeManualVariable(variables, variableName)
-
-    setVariables(nextVariables)
-    setSelectedRuleIds(createDefaultSelectedRuleIds(nextVariables, context))
+    setDecisions(removeVariableFromState(decisions, variableName))
     setImportError('')
   }
 
   const selectMethodologyPreset = (methodologyPreset: MethodologyPresetId) => {
-    const nextProject = { ...project, methodologyPreset }
-    const nextContext = buildRuleEngineContext(nextProject)
-
-    setProject(nextProject)
-    setSelectedRuleIds(createDefaultSelectedRuleIds(variables, nextContext))
+    setProject({ ...project, methodologyPreset })
   }
 
   const continueWorkflow = () => {
@@ -218,9 +210,16 @@ function App() {
     correctVariable,
     saveManualVariable: saveManualVariableInWorkflow,
     removeManualVariable: removeManualVariableFromWorkflow,
-    ruleReviews,
-    selectedRuleIds,
-    setSelectedRuleIds,
+    ruleReviews: selection.items,
+    decideRule: (variableId, ruleId, selected) =>
+      setDecisions((current) =>
+        setRuleDecision(
+          current,
+          variableId,
+          ruleId,
+          selected ? 'selected' : 'deselected',
+        ),
+      ),
     selectMethodologyPreset,
     cleaningPlan,
     validation,
@@ -278,9 +277,8 @@ interface RenderStepArgs {
     editingName?: string,
   ) => ManualVariableSaveResult
   removeManualVariable: (variableName: string) => void
-  ruleReviews: ReturnType<typeof getRuleReviewItems>
-  selectedRuleIds: Record<string, string[]>
-  setSelectedRuleIds: Dispatch<SetStateAction<Record<string, string[]>>>
+  ruleReviews: ReturnType<typeof deriveRuleSelection>['items']
+  decideRule: (variableId: string, ruleId: string, selected: boolean) => void
   selectMethodologyPreset: (methodologyPreset: MethodologyPresetId) => void
   cleaningPlan:
     | ReturnType<typeof createCleaningPlanFromSelectedRules>
@@ -332,11 +330,7 @@ function renderStepContent(step: WorkflowStepId, args: RenderStepArgs) {
           items={args.ruleReviews}
           methodologyPreset={args.project.methodologyPreset}
           onSelectMethodologyPreset={args.selectMethodologyPreset}
-          onToggleRule={(variableName, ruleId, selected) =>
-            args.setSelectedRuleIds((current) =>
-              toggleSelectedRule(current, variableName, ruleId, selected),
-            )
-          }
+          onToggleRule={args.decideRule}
         />
       )
     case 'plan':

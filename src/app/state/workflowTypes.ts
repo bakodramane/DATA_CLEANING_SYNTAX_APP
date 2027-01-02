@@ -47,6 +47,37 @@ export interface RuleReviewItem {
 
 export type SelectedRuleIdsByVariable = Record<string, string[]>
 
+/** An analyst's decision on one rule. No entry means no decision. */
+export type RuleDecision = 'selected' | 'deselected'
+
+/** Decisions by internal variable ID, then by rule ID. */
+export type RuleOverrides = Record<string, Record<string, RuleDecision>>
+
+/** A variable with its internal ID, which never enters the plan. */
+export interface ProjectVariable {
+  id: string
+  variable: SurveyVariable
+}
+
+export interface RemovedDecision {
+  variableId: string
+  variableName: string
+  ruleId: string
+  decision: RuleDecision
+}
+
+export interface DecisionState {
+  variables: ProjectVariable[]
+  overrides: RuleOverrides
+  removed: RemovedDecision[]
+  nextVariableNumber: number
+}
+
+export interface DecisionReviewItem extends RuleReviewItem {
+  variableId: string
+  decisions: Record<string, RuleDecision>
+}
+
 export type RenderedScriptsByLanguage = Partial<
   Record<TargetLanguage, RenderedScript>
 >

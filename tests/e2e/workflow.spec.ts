@@ -599,3 +599,29 @@ test('a condition the tool cannot read is shown as a review note in English and 
     ),
   ).toBeVisible()
 })
+
+test('keeps a rule decision after an edit elsewhere and a preset change', async ({
+  page,
+}) => {
+  await openMetadataStep(page)
+  await page.getByRole('button', { name: /demo/i }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Variable review' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Continue' }).click()
+
+  const duplicateRule = page
+    .locator('.rule-group', {
+      has: page.getByRole('heading', { name: 'household_id', exact: true }),
+    })
+    .getByRole('checkbox', { name: /duplicate/i })
+  await duplicateRule.uncheck()
+
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByLabel(/sex.*type|type.*sex/i).selectOption('binary')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(duplicateRule).not.toBeChecked()
+
+  await page.getByRole('radio', { name: /Analysis-ready/ }).check()
+  await expect(duplicateRule).not.toBeChecked()
+})

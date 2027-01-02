@@ -1,4 +1,4 @@
-import type { RuleReviewItem } from '../state/workflowTypes'
+import type { DecisionReviewItem } from '../state/workflowTypes'
 import {
   METHODOLOGY_PRESETS,
   getMethodologyPresetDefinition,
@@ -15,14 +15,10 @@ import { useI18n } from '../../i18n/useI18n'
 import { HelpText } from './HelpText'
 
 interface RuleReviewStepProps {
-  items: RuleReviewItem[]
+  items: DecisionReviewItem[]
   methodologyPreset: MethodologyPresetId
   onSelectMethodologyPreset: (methodologyPreset: MethodologyPresetId) => void
-  onToggleRule: (
-    variableName: string,
-    ruleId: string,
-    selected: boolean,
-  ) => void
+  onToggleRule: (variableId: string, ruleId: string, selected: boolean) => void
 }
 
 export function RuleReviewStep({
@@ -91,7 +87,7 @@ export function RuleReviewStep({
       ) : (
         <div className="rule-review-list">
           {items.map((item) => (
-            <section className="rule-group" key={item.variable.name}>
+            <section className="rule-group" key={item.variableId}>
               <div className="rule-group-heading">
                 <h3>
                   <code>{item.variable.name}</code>
@@ -112,7 +108,7 @@ export function RuleReviewStep({
                       checked={item.selectedRuleIds.includes(rule.id)}
                       onChange={(event) =>
                         onToggleRule(
-                          item.variable.name,
+                          item.variableId,
                           rule.id,
                           event.target.checked,
                         )

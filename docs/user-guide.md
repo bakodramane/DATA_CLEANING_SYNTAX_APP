@@ -184,6 +184,12 @@ At the top of Rule Review, choose a methodology preset. A preset changes which
 rules are selected by default; it does not remove the need to review each rule.
 You can still select or deselect individual rules after choosing a preset.
 
+A rule you tick or untick stays that way when you edit, add, rename or remove
+variables, or change the preset. Rules you have not touched follow the preset.
+If a change makes one of your choices impossible, the rule is blocked; your
+choice applies again if you reverse the change. Removing a variable sets its
+choices aside, and importing a dictionary starts again without choices.
+
 - **Documentation/reporting only**: use for audit handover or documentation
   when cleaning checks are not yet in scope. It focuses on labels, metadata
   traceability, audit notes, and the summary report.
