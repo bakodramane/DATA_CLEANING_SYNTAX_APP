@@ -1,9 +1,12 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { VERIFICATION } from '../../src/renderers/verification'
+import { PSPP } from './tools'
 import { PYTHON, RSCRIPT } from './tools'
 
 // Fails the whole run, never skips, when an interpreter or package is absent or
-// differs from the pinned version.
+// differs from the pinned version. PSPP is only an early warning: its tests are
+// marked as not run without it, unless REQUIRE_PSPP is set, as in CI.
 
 const read = (name: string) =>
   readFileSync(new URL(name, import.meta.url), 'utf8')
@@ -80,6 +83,15 @@ export default function setup() {
     ),
     ...compare('Python', pythonPins, pythonFound),
   ]
+
+  if (process.env.REQUIRE_PSPP) {
+    const wanted = VERIFICATION.spss18.version!
+    const found = run(PSPP, ['--version'], 'PSPP').split(/\r?\n/)[0]
+
+    if (found.split(' ').at(-1) !== wanted.split(' ').at(-1)) {
+      problems.push(`PSPP: need ${wanted}, found ${found}`)
+    }
+  }
 
   if (problems.length > 0) {
     throw new Error(

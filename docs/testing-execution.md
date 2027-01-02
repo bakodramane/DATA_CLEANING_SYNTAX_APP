@@ -54,3 +54,17 @@ a CSV file, loads it, and runs the generated file unchanged:
 `tests/exec/expected-failures.ts` lists the demo scripts that do not run yet, each with its fault
 number and the expected message. A listed script that runs, or fails differently, fails the run.
 While a script is listed, the R and Python comparison for that case is reported as skipped.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests to it:
+
+- `test`: format, lint, unit tests, build, then the browser tests and the offline test against the
+  production build, in Chromium.
+- `execution`: `npm run test:exec` in an `ubuntu:24.04` container, with R 4.3.3, its packages and
+  PSPP 2.0.0 installed from pinned Ubuntu packages, and Python 3.13 with
+  `tests/exec/requirements.txt`. A missing or different version fails the job.
+
+PSPP is required there (`REQUIRE_PSPP=1`). Elsewhere its tests are marked as not run when it is
+absent. PSPP is not SPSS, and neither SPSS nor Stata is run anywhere. A unit test keeps the
+versions in the workflow equal to those the app reports as run.

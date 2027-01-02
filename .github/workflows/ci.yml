@@ -6,9 +6,13 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -22,8 +26,70 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check formatting
+        run: npm run format
+
+      - name: Lint
+        run: npm run lint
+
       - name: Run tests
         run: npm test
 
       - name: Build app
         run: npm run build
+
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+
+      # The next two build the app themselves, at "/" and under a sub-path.
+      - name: Browser tests against the production build
+        run: npm run test:production:browser
+
+      - name: Offline test
+        run: npm run test:offline
+
+  # Runs the generated R and Python scripts, and the SPSS syntax in PSPP. The
+  # container gives the exact Ubuntu packages whose versions the app records.
+  # PSPP is not SPSS, and Stata is not run.
+  execution:
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    timeout-minutes: 30
+    steps:
+      - name: Install R, its packages and PSPP
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates \
+            r-base-core=4.3.3-2build2 \
+            r-cran-dplyr=1.1.4-1 \
+            r-cran-haven=2.5.4-1 \
+            r-cran-labelled=2.12.0-2 \
+            r-cran-mice=3.16.0-1 \
+            pspp=2.0.0-3build2
+
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      # GitHub's own action: Ubuntu 24.04 has no Python 3.13 package.
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.13'
+
+      - name: Install Python packages
+        run: python -m pip install -r tests/exec/requirements.txt
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run the execution tests
+        run: npm run test:exec
+        env:
+          REQUIRE_PSPP: '1'

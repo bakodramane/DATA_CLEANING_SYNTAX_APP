@@ -7,9 +7,9 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { renderScriptsForPlan } from '../../src/app/state/appState'
 import { parseFlags, type RunResult, type Scenario } from './harness'
+import { PSPP } from './tools'
 
 const execFileAsync = promisify(execFile)
-const PSPP = process.env.PSPP ?? 'pspp'
 
 export const psppInstalled = (() => {
   try {
